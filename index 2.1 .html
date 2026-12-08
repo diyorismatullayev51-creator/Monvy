@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Monvy</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#070b10;--card:#0f1620;--card2:#17212e;--text:#fff;--muted:#8b97a8;--acc:#2de2b6;--line:rgba(45,226,182,.22);color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,"SF Pro Text",Roboto,sans-serif}
+body{padding-bottom:116px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(70% 36% at 50% -6%,rgba(45,226,182,.24),transparent 70%),radial-gradient(60% 30% at 100% 100%,rgba(70,120,255,.14),transparent 70%)}
+header{padding:16px 18px 6px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:22px;font-weight:800;letter-spacing:4px}.logo b{color:var(--acc)}
+.demo{background:rgba(255,180,84,.12);border:1px solid rgba(255,180,84,.4);color:#ffb454;border-radius:12px;padding:8px 12px;margin:8px 16px 0;font-size:12.5px;line-height:1.35}
+h2{font-size:13px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin:24px 18px 12px;color:#cfd8e3}
+.card{margin:12px 16px 0;border-radius:20px;background:linear-gradient(170deg,#121c28,#0b1119);border:1px solid var(--line);padding:18px}
+.bal{text-align:center;padding:22px 18px}
+.bal small{color:var(--muted);font-size:13px;letter-spacing:1px}
+.bal .n{font-size:46px;font-weight:800;margin:6px 0;background:linear-gradient(#fff,#9fe9d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bal .s{color:var(--muted);font-size:13px}
+.bar{height:8px;border-radius:6px;background:var(--card2);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#1b9e84,var(--acc));border-radius:6px;transition:width .4s}
+.big{display:block;width:calc(100% - 32px);margin:14px 16px 0;border:0;border-radius:16px;padding:16px;font-size:15px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;background:linear-gradient(135deg,#34f0c1,#16a589);color:#04201a;box-shadow:0 0 22px rgba(45,226,182,.3)}
+.big:disabled{background:var(--card2);color:var(--muted);box-shadow:none}
+.big.alt{background:var(--card2);color:#fff;box-shadow:none}
+.steps{display:grid;gap:12px}.st{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#cfd8e3}
+.st i{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(45,226,182,.15);color:var(--acc);font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.item:last-child{border:0}.item small{display:block;color:var(--muted);margin-top:3px;font-size:12px}
+.pos{color:var(--acc);font-weight:700}.neg{color:#ff8a8a;font-weight:700}
+.empty{color:var(--muted);text-align:center;padding:36px 16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.chips button{background:var(--card2);border:1px solid transparent;border-radius:20px;color:#cfd8e3;padding:9px 14px;font-size:13px}
+.chips button.on{border-color:var(--acc);color:#fff;background:rgba(45,226,182,.12)}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 2px 6px}
+input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:#fff;padding:13px;font-size:16px;font-family:inherit}
+.me{display:flex;align-items:center;gap:14px}.av{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#34f0c1,#16758a);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px;color:#04201a;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+.lr,.rw{display:flex;align-items:center;gap:14px;width:100%;background:none;border:1px solid transparent;border-radius:14px;color:#fff;padding:12px;font-size:16px;text-align:left}
+.lr .cd{width:38px;height:30px;border-radius:9px;background:var(--card2);color:var(--muted);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}.lr span:nth-child(2){flex:1}
+.lr.on{border-color:var(--acc);background:rgba(45,226,182,.1)}.lr.on .cd{background:var(--acc);color:#04201a}
+.rw .tx{flex:1}.rw svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+nav{position:fixed;z-index:10;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;padding:6px;border-radius:34px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));backdrop-filter:blur(22px) saturate(190%);-webkit-backdrop-filter:blur(22px) saturate(190%);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.26)}
+nav button{position:relative;z-index:1;flex:1;background:none;border:0;color:#9aa6b6;font-size:10.5px;padding:8px 2px 7px;border-radius:27px}
+nav button svg{display:block;margin:0 auto 4px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:#fff}nav button.on svg{color:var(--acc);filter:drop-shadow(0 0 6px rgba(45,226,182,.9))}
+.pill{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/4);border-radius:27px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform .5s cubic-bezier(.3,1.35,.5,1)}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(3,6,10,.94);display:flex;align-items:center;justify-content:center;padding:24px}
+.adbox{width:100%;max-width:380px;text-align:center}
+.adfake{height:220px;border-radius:20px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;padding:20px;line-height:1.5}
+.ring{width:64px;height:64px;border-radius:50%;margin:18px auto 8px;border:3px solid var(--card2);border-top-color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.shd{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.65);display:flex;align-items:flex-end}
+.sh{background:#0c141d;border-top:1px solid var(--line);width:100%;max-height:88%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.sh h3{font-size:20px;margin-bottom:10px}.sh p{color:#b6c1cf;line-height:1.55;font-size:14.5px;white-space:pre-line}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}.fx{animation:up .35s cubic-bezier(.2,.8,.2,1)}
+</style>
+</head>
+<body>
+<header><div class="logo">MON<b>V</b>Y</div></header>
+<div class="demo" id="demo"></div>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="ov" style="display:none"></div>
+<div id="sheet" style="display:none"></div>
+<script>
+/* ===== НАСТРОЙКИ (примерные значения для демо) ===== */
+var CFG={COINS_PER_AD:10,DAILY_CAP:10,COOLDOWN:20,AD_SECONDS:5,SUM_PER_COIN:1,MIN_WITHDRAW:5000,SUPPORT:""};
+var T={
+ru:{home:"Главная",hist:"История",wd:"Вывод",prof:"Профиль",demo:"ДЕМО-РЕЖИМ: монеты и выплаты ненастоящие. Рекламы нет, показывается заглушка. Цифры и курс примерные.",coins:"монет",bal:"ВАШ БАЛАНС",today:"Сегодня просмотров",watch:"Смотреть рекламу",wait:"Подождите",capEnd:"Лимит на сегодня исчерпан",how:"Как это работает",s1:"Вы смотрите рекламу до конца.",s2:"Рекламная сеть подтверждает просмотр, и только тогда начисляются монеты.",s3:"Монеты можно вывести от минимальной суммы. Выплаты идут из дохода от рекламы, поэтому их курс может меняться.",note:"Мы не обещаем доход и не платим за приглашения.",adT:"Демо-реклама",adP:"Здесь будет настоящая реклама от рекламной сети.",close:"Закрыть",earned:"Монеты начислены",adLog:"Просмотр рекламы",wdLog:"Заявка на вывод",pending:"В обработке",noHist:"Пока ничего нет",method:"Способ вывода",card:"Карта",usdt:"USDT",phone:"Баланс телефона",req:"Реквизиты (карта, кошелёк или номер)",amount:"Сумма в монетах",min:"Минимум для вывода",send:"Запросить вывод",errMin:"Минимальная сумма вывода:",errBal:"Недостаточно монет",errReq:"Укажите реквизиты",sent:"Заявка отправлена. Выплаты обрабатываются по расписанию из правил.",lang:"Язык",support:"Поддержка",rules:"Правила",privacy:"Конфиденциальность",guest:"Гость",
+rulesT:"Как мы начисляем и платим\n• Монеты начисляются только за реальные просмотры рекламы, подтверждённые рекламной сетью.\n• Выплаты идут из дохода от рекламы. Курс монет рассчитывается по фактической выручке и может меняться.\n• Есть дневной лимит просмотров и минимальная сумма вывода.\n• Один аккаунт на человека. Накрутка и обман ведут к блокировке.\n• Мы не обещаем гарантированный доход и не платим за приглашения.\n• Выплаты обрабатываются по расписанию, а не мгновенно.",privT:"Мы храним ваш Telegram ID, имя, число просмотров, баланс и реквизиты для выплаты. Данные видит только владелец сервиса и используются для начислений и выплат. Рекламная сеть получает идентификатор для подтверждения просмотров. Удаление данных: напишите в поддержку."},
+uz:{home:"Bosh sahifa",hist:"Tarix",wd:"Yechish",prof:"Profil",demo:"DEMO REJIM: tangalar va toʻlovlar haqiqiy emas. Reklama oʻrniga namuna koʻrsatiladi. Raqamlar va kurs taxminiy.",coins:"tanga",bal:"BALANSINGIZ",today:"Bugungi koʻrishlar",watch:"Reklama koʻrish",wait:"Kuting",capEnd:"Bugungi limit tugadi",how:"Bu qanday ishlaydi",s1:"Reklamani oxirigacha koʻrasiz.",s2:"Reklama tarmogʻi koʻrishni tasdiqlaydi va shundagina tangalar qoʻshiladi.",s3:"Tangalarni minimal summadan boshlab yechish mumkin. Toʻlovlar reklama daromadidan qilinadi, shuning uchun kurs oʻzgarishi mumkin.",note:"Daromad va’da qilmaymiz, taklif uchun toʻlamaymiz.",adT:"Demo reklama",adP:"Bu yerda reklama tarmogʻining haqiqiy reklamasi boʻladi.",close:"Yopish",earned:"Tangalar qoʻshildi",adLog:"Reklama koʻrildi",wdLog:"Yechish arizasi",pending:"Koʻrib chiqilmoqda",noHist:"Hozircha boʻsh",method:"Yechish usuli",card:"Karta",usdt:"USDT",phone:"Telefon hisobi",req:"Rekvizitlar (karta, hamyon yoki raqam)",amount:"Tanga miqdori",min:"Yechish uchun minimum",send:"Yechishni soʻrash",errMin:"Minimal yechish summasi:",errBal:"Tangalar yetarli emas",errReq:"Rekvizitlarni kiriting",sent:"Ariza yuborildi. Toʻlovlar qoidalardagi jadval boʻyicha amalga oshiriladi.",lang:"Til",support:"Qoʻllab-quvvatlash",rules:"Qoidalar",privacy:"Maxfiylik",guest:"Mehmon",
+rulesT:"Qanday hisoblaymiz va toʻlaymiz\n• Tangalar faqat reklama tarmogʻi tasdiqlagan haqiqiy koʻrishlar uchun qoʻshiladi.\n• Toʻlovlar reklama daromadidan qilinadi. Tanga kursi haqiqiy tushumga qarab hisoblanadi va oʻzgarishi mumkin.\n• Kunlik koʻrish limiti va minimal yechish summasi bor.\n• Bir kishiga bitta akkaunt. Aldov bloklashga olib keladi.\n• Kafolatlangan daromad va’da qilinmaydi, taklif uchun toʻlanmaydi.\n• Toʻlovlar jadval boʻyicha, bir zumda emas.",privT:"Telegram ID, ism, koʻrishlar soni, balans va toʻlov rekvizitlari saqlanadi. Maʼlumotni faqat xizmat egasi koʻradi va hisoblash hamda toʻlov uchun ishlatiladi. Reklama tarmogʻi koʻrishlarni tasdiqlash uchun identifikator oladi. Oʻchirish: qoʻllab-quvvatlashga yozing."}};
+var tg=window.Telegram&&window.Telegram.WebApp;if(tg){try{tg.ready();tg.expand();}catch(e){}}
+var tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,lang="ru",view="home",S={coins:0,day:"",count:0,last:0,hist:[]},wm="card",fx=false,adT=null;
+try{var sl=localStorage.getItem("wl");if(sl&&T[sl])lang=sl;else if(tu&&tu.language_code==="uz")lang="uz";}catch(e){}
+try{var ss=JSON.parse(localStorage.getItem("ws")||"null");if(ss)S=ss;}catch(e){}
+function t(k){return (T[lang]&&T[lang][k])||T.ru[k]||k;}
+function el(i){return document.getElementById(i);}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function num(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ");}
+function save(){try{localStorage.setItem("ws",JSON.stringify(S));}catch(e){}}
+function today(){return new Date().toISOString().slice(0,10);}
+function hap(k){try{tg.HapticFeedback.impactOccurred(k||"light");}catch(e){}}
+function fdate(ts){try{return new Date(ts).toLocaleString(lang==="uz"?"uz-UZ":"ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}catch(e){return "";}}
+var IC={home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',hist:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',wd:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>',prof:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'};
+function dayState(){if(S.day!==today()){S.day=today();S.count=0;save();}}
+function leftWait(){return Math.max(0,CFG.COOLDOWN-Math.floor((Date.now()-S.last)/1000));}
+/* ===== просмотр рекламы (демо). В боевой версии начисляет только сервер после подтверждения рекламной сети ===== */
+function watch(){dayState();if(S.count>=CFG.DAILY_CAP||leftWait()>0)return;
+  var sec=CFG.AD_SECONDS;el("ov").style.display="flex";hap("light");
+  function draw(){el("ov").innerHTML='<div class="adbox"><div class="adfake">'+t("adP")+'</div><div class="ring">'+(sec>0?sec:"✓")+'</div><div style="color:var(--muted);font-size:13px;margin-bottom:14px">'+t("adT")+'</div>'+(sec>0?'':'<button class="big" style="margin:0;width:100%" onclick="adDone()">'+t("close")+'</button>')+'</div>';}
+  draw();clearInterval(adT);adT=setInterval(function(){sec--;draw();if(sec<=0)clearInterval(adT);},1000);}
+function adDone(){el("ov").style.display="none";el("ov").innerHTML="";dayState();S.coins+=CFG.COINS_PER_AD;S.count++;S.last=Date.now();S.hist.unshift({k:"ad",c:CFG.COINS_PER_AD,ts:Date.now()});S.hist=S.hist.slice(0,100);save();try{tg.HapticFeedback.notificationOccurred("success");}catch(e){}render();}
+function withdraw(){var a=parseInt((el("w_a").value||"").replace(/\D/g,""))||0,r=(el("w_r").value||"").trim();
+  if(a<CFG.MIN_WITHDRAW){alert(t("errMin")+" "+num(CFG.MIN_WITHDRAW)+" "+t("coins"));return;}
+  if(a>S.coins){alert(t("errBal"));return;}if(!r){alert(t("errReq"));return;}
+  S.coins-=a;S.hist.unshift({k:"wd",c:-a,ts:Date.now(),m:wm,r:r.slice(0,40)});save();alert(t("sent"));view="hist";fx=true;render();}
+function setWm(m){wm=m;var a=el("w_a"),r=el("w_r");window._wa=a?a.value:"";window._wr=r?r.value:"";render();}
+function setLang(c){lang=c;try{localStorage.setItem("wl",c);}catch(e){}el("nav").innerHTML="";render();}
+function sheet(h){el("sheet").innerHTML='<div class="shd" onclick="if(event.target===this)closeSheet()"><div class="sh">'+h+'<button class="big alt" style="width:100%;margin:14px 0 0" onclick="closeSheet()">'+t("close")+'</button></div></div>';el("sheet").style.display="block";try{tg.BackButton.show();}catch(e){}}
+function closeSheet(){el("sheet").style.display="none";el("sheet").innerHTML="";bb();}
+function info(k){var tt=k==="rules"?t("rulesT"):t("privT");var lines=tt.split("\n"),h=k==="rules"?lines.shift():t("privacy");sheet('<h3>'+esc(h)+'</h3><p>'+esc(lines.join("\n")||tt)+'</p>');}
+function support(){var u="https://t.me/"+CFG.SUPPORT;if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,"_blank");}
+function go(v){fx=fx||view!==v;view=v;render();window.scrollTo(0,0);}
+function bb(){try{if(view!=="home"||el("sheet").style.display==="block")tg.BackButton.show();else tg.BackButton.hide();}catch(e){}}
+try{if(tg&&tg.BackButton)tg.BackButton.onClick(function(){if(el("sheet").style.display==="block"){closeSheet();return;}go("home");});}catch(e){}
+function row(txt,fn){return '<button class="rw" onclick="'+fn+'"><span class="tx">'+txt+'</span>'+IC.chev+'</button>';}
+function render(){dayState();var h="";
+  el("demo").textContent=t("demo");
+  if(view==="home"){var cap=S.count>=CFG.DAILY_CAP,w=leftWait();
+    h='<div class="card bal"><small>'+t("bal")+'</small><div class="n">'+num(S.coins)+'</div><div class="s">'+t("coins")+' · ≈ '+num(S.coins*CFG.SUM_PER_COIN)+' сум*</div><div class="bar"><i style="width:'+Math.min(100,S.count*100/CFG.DAILY_CAP)+'%"></i></div><div class="s" style="margin-top:8px">'+t("today")+': '+S.count+'/'+CFG.DAILY_CAP+'</div></div>'+
+    '<button class="big" '+((cap||w>0)?'disabled':'')+' onclick="watch()">'+(cap?t("capEnd"):(w>0?t("wait")+' '+w+' c':'▶ '+t("watch")+' +'+CFG.COINS_PER_AD))+'</button>'+
+    '<h2>'+t("how")+'</h2><div class="card steps"><div class="st"><i>1</i>'+t("s1")+'</div><div class="st"><i>2</i>'+t("s2")+'</div><div class="st"><i>3</i>'+t("s3")+'</div></div><div class="card" style="color:var(--muted);font-size:13px">'+t("note")+' *</div>';
+    if(w>0&&!cap)setTimeout(function(){if(view==="home")render();},1000);}
+  else if(view==="hist"){h='<h2>'+t("hist")+'</h2>'+(S.hist.length?'<div class="card">'+S.hist.map(function(x){return '<div class="item"><div>'+t(x.k==="ad"?"adLog":"wdLog")+'<small>'+fdate(x.ts)+(x.k==="wd"?' · '+t("pending")+' · '+esc(x.r||""):'')+'</small></div><div class="'+(x.c>0?'pos':'neg')+'">'+(x.c>0?'+':'')+num(x.c)+'</div></div>';}).join("")+'</div>':'<div class="empty">'+t("noHist")+'</div>');}
+  else if(view==="wd"){h='<h2>'+t("wd")+'</h2><div class="card"><div class="s" style="color:var(--muted)">'+t("bal")+'</div><div style="font-size:30px;font-weight:800;margin:4px 0">'+num(S.coins)+' <span style="font-size:14px;color:var(--muted)">'+t("coins")+'</span></div><div style="color:var(--muted);font-size:13px">'+t("min")+': '+num(CFG.MIN_WITHDRAW)+' '+t("coins")+'</div>'+
+    '<label>'+t("method")+'</label><div class="chips">'+[["card","card"],["usdt","usdt"],["phone","phone"]].map(function(x){return '<button class="'+(wm===x[0]?'on':'')+'" onclick="setWm(\''+x[0]+'\')">'+t(x[1])+'</button>';}).join("")+'</div>'+
+    '<label>'+t("req")+'</label><input id="w_r" value="'+esc(window._wr||"")+'" autocomplete="off"><label>'+t("amount")+'</label><input id="w_a" inputmode="numeric" value="'+esc(window._wa||"")+'"></div><button class="big" onclick="withdraw()">'+t("send")+'</button>';}
+  else{var nm=tu?(tu.first_name+(tu.last_name?" "+tu.last_name:"")):t("guest"),av=tu&&tu.photo_url?'<img src="'+esc(tu.photo_url)+'" alt="">':esc(nm.charAt(0).toUpperCase());
+    h='<h2>'+t("prof")+'</h2><div class="card me"><div class="av">'+av+'</div><div><b style="font-size:17px">'+esc(nm)+'</b>'+(tu&&tu.username?'<div style="color:var(--muted);font-size:14px">@'+esc(tu.username)+'</div>':'')+'</div></div>'+
+    '<h2>'+t("lang")+'</h2><div class="card" style="padding:6px">'+[["ru","RU","Русский"],["uz","UZ","Oʻzbekcha"]].map(function(l){return '<button class="lr'+(lang===l[0]?' on':'')+'" onclick="setLang(\''+l[0]+'\')"><span class="cd">'+l[1]+'</span><span>'+l[2]+'</span></button>';}).join("")+'</div>'+
+    '<div class="card" style="padding:6px;margin-top:16px">'+(CFG.SUPPORT?row(t("support"),"support()"):"")+row(t("rules"),"info('rules')")+row(t("privacy"),"info('priv')")+'</div>';}
+  el("app").innerHTML=h;if(fx){var a=el("app");a.classList.remove("fx");void a.offsetWidth;a.classList.add("fx");fx=false;}
+  var tabs=["home","hist","wd","prof"],nv=el("nav");if(!nv.firstChild)nv.innerHTML='<i class="pill"></i>'+tabs.map(function(k){return '<button data-v="'+k+'" onclick="go(\''+k+'\')">'+IC[k]+t(k)+'</button>';}).join("");
+  var bs=nv.querySelectorAll("button");for(var i=0;i<bs.length;i++){var on=bs[i].getAttribute("data-v")===view;bs[i].classList.toggle("on",on);if(on)nv.querySelector(".pill").style.transform="translateX("+i*100+"%)";}
+  bb();}
+(function(){["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();},{passive:false});});document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});})();
+render();
+</script>
+</body>
+</html>
