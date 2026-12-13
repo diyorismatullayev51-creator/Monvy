@@ -3,30 +3,45 @@
 window.MyChart = (() => {
   const REST = 'https://data-api.binance.vision/api/v3';
   const WS = 'wss://data-stream.binance.vision/ws/';
-  const TZ = -new Date().getTimezoneOffset() * 60;   // показываем время в часовом поясе зрителя
+  const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
   const C = {
     bg: '#131315', grid: '#1b1b1e', text: '#a1a1aa', border: '#232327',
     up: '#4fd1a5', down: '#ff6b7f', ma: '#ffb300',
-    buy: [212, 194, 90], sell: [156, 39, 176], poc: '#ffffff', va: '#8a8a93',
+    buy: [79, 209, 165], sell: [168, 85, 247], vol: [245, 158, 11],
   };
   const MA_LEN = 20;
 
-  let host, chart, candles, volume, volMa, canvas, ctx;
-  let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0;
-  const show = { vol: true, vp: true };
-  let onTick = () => {}, onStatus = () => {};
+  let host, strip, sctx, legend, chart, candles, volume, volMa, canvas, ctx;
+  let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
+  const show = { vol: true, vp: true, delta: true };
+  let onTick = () => {}, onStatus = () => {}, onStats = () => {};
+
+  // ── Формат чисел: 0.84 · 12.5 · 3.4K · 1.2M ──
+  function num(v) {
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M';
+    if (a >= 1e4) return (v / 1e3).toFixed(1) + 'K';
+    if (a >= 100) return Math.round(v).toString();
+    if (a >= 10) return v.toFixed(1);
+    return v.toFixed(2);
+  }
+  const signed = v => (v > 0 ? '+' : '') + num(v);
 
   // ── Создание графика ───────────────────────
-  function mount(el, handlers = {}) {
+  function mount(el, opts = {}) {
     host = el;
-    onTick = handlers.onTick || onTick;
-    onStatus = handlers.onStatus || onStatus;
+    strip = opts.strip; sctx = strip.getContext('2d');
+    legend = opts.legend;
+    onTick = opts.onTick || onTick;
+    onStatus = opts.onStatus || onStatus;
+    onStats = opts.onStats || onStats;
+
     chart = LightweightCharts.createChart(host, {
       autoSize: true,
       layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontFamily: 'Inter, system-ui, sans-serif' },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
-      rightPriceScale: { borderColor: C.border, scaleMargins: { top: 0.08, bottom: 0.25 } },
-      timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      rightPriceScale: { borderColor: C.border, scaleMargins: { top: 0.1, bottom: 0.22 } },
+      timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       crosshair: { mode: 0 },
     });
     candles = chart.addCandlestickSeries({
@@ -34,7 +49,7 @@ window.MyChart = (() => {
     });
     volume = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
     volMa = chart.addLineSeries({ priceScaleId: 'vol', color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 
     canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3';
@@ -42,13 +57,16 @@ window.MyChart = (() => {
     ctx = canvas.getContext('2d');
 
     chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
-    chart.subscribeCrosshairMove(redraw);
-    const ro = new ResizeObserver(redraw);
-    ro.observe(host);
+    chart.subscribeCrosshairMove(p => {
+      hover = p && p.logical !== undefined && p.point ? Math.round(p.logical) : -1;
+      redraw();
+    });
+    new ResizeObserver(redraw).observe(host);
   }
 
   // ── Данные ─────────────────────────────────
-  const toBar = k => ({ time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9] });
+  // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
+  const toBar = k => ({ time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
 
   async function load(symbol, interval) {
     sym = symbol; tf = interval;
@@ -61,20 +79,20 @@ window.MyChart = (() => {
         fetch(`${REST}/ticker/24hr?symbol=${sym}`).then(r => r.json()),
       ]);
       if (my !== token) return;
-      if (!Array.isArray(kl)) throw new Error('bad data');
+      if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
       data = kl.map(toBar);
       day24 = +day.openPrice || data[0].open;
       candles.setData(data.map(candle));
-      volume.setData(data.map((_, i) => volBar(i)));
-      volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
-      chart.timeScale().setVisibleLogicalRange({ from: data.length - 160, to: data.length + 6 });
+      setVolume();
+      chart.priceScale('right').applyOptions({ autoScale: true });
+      const fitBars = Math.max(6, Math.floor((host.clientWidth - 80) / 40));   // ~40px на свечу — чтобы цифры читались
+      chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
       connect(my);
     } catch (e) {
       if (my === token) onStatus('error');
     }
   }
-  let day24 = 0;
 
   function connect(my) {
     if (my !== token) return;
@@ -84,7 +102,7 @@ window.MyChart = (() => {
     sock.onmessage = e => {
       if (my !== token) return;
       const k = JSON.parse(e.data).k;
-      const b = { time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V };
+      const b = { time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n };
       const last = data[data.length - 1];
       if (last && b.time === last.time) data[data.length - 1] = b;
       else if (!last || b.time > last.time) data.push(b);
@@ -114,9 +132,8 @@ window.MyChart = (() => {
     if (last) onTick({ price: last.close, change: day24 ? (last.close - day24) / day24 * 100 : 0 });
   }
 
-  // ── Индикатор 1: объём с подсветкой всплесков ─
+  // ── Объём под свечами ──────────────────────
   const candle = b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
-
   function ma(i) {
     if (i < MA_LEN - 1) return null;
     let s = 0;
@@ -129,43 +146,74 @@ window.MyChart = (() => {
     const m = ma(i);
     const rel = m ? b.vol / m : 1;
     const a = rel >= 2 ? 1 : rel <= 0.5 ? 0.3 : 0.6;     // всплеск — ярко, слабый объём — бледно
-    const rgb = b.close >= b.open ? '79,209,165' : '255,107,127';
+    const rgb = b.close >= b.open ? C.buy : [255, 107, 127];
     return { time: b.time, value: b.vol, color: `rgba(${rgb},${a})` };
   }
   function maPoint(i) {
     const m = ma(i);
     return show.vol && m !== null ? { time: data[i].time, value: m } : null;
   }
-
-  // ── Индикатор 2: профиль объёма видимой части ─
-  // Объём каждой свечи делится на покупки/продажи по реальным данным Binance
-  // (taker buy volume) и распределяется по ценовым строкам, которые свеча задела.
-  function redraw() {
-    if (raf) return;
-    raf = requestAnimationFrame(() => { raf = 0; drawProfile(); });
+  function setVolume() {
+    volume.setData(data.map((_, i) => volBar(i)));
+    volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
   }
 
-  function drawProfile() {
-    const dpr = window.devicePixelRatio || 1;
-    const w = host.clientWidth, h = host.clientHeight;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    if (!show.vp || !data.length) return;
+  // ── Перерисовка оверлеев ───────────────────
+  function redraw() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (!data.length) return;
+      const r = chart.timeScale().getVisibleLogicalRange();
+      if (!r) return;
+      const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
+      drawProfile(from, to);
+      drawStrip(from, to);
+      drawLegend();
+      stats(from, to);
+    });
+  }
 
-    const r = chart.timeScale().getVisibleLogicalRange();
-    if (!r) return;
-    const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
-    if (to <= from) return;
+  function fit(cv, c, w, h) {
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+  }
+
+  // ── Сводка по видимой части: ΣV, Δ, сделки ──
+  function stats(from, to) {
+    let v = 0, b = 0, n = 0;
+    for (let i = from; i <= to; i++) { v += data[i].vol; b += data[i].buy; n += data[i].n; }
+    onStats({ vol: num(v), delta: signed(2 * b - v), deltaUp: 2 * b >= v, trades: num(n), buyPct: v ? Math.round(b / v * 100) : 0 });
+  }
+
+  // ── Подпись свечи под курсором (или последней) ─
+  function drawLegend() {
+    const i = hover >= 0 && hover < data.length ? hover : data.length - 1;
+    const b = data[i];
+    const sell = b.vol - b.buy, d = b.buy - sell;
+    const dec = b.close >= 100 ? 2 : 4;
+    legend.innerHTML =
+      `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>` +
+      `<span>Объём <b>${num(b.vol)}</b> · Покупки <b class="up">${num(b.buy)}</b> · Продажи <b class="down">${num(sell)}</b> · Дельта <b class="${d >= 0 ? 'up' : 'down'}">${signed(d)}</b> · Сделок <b>${num(b.n)}</b></span>`;
+  }
+
+  // ── Профиль объёма видимой части с цифрами ──
+  // Покупки/продажи — реальные данные Binance (taker buy volume), распределённые по ценам свечи.
+  function drawProfile(from, to) {
+    const w = host.clientWidth, h = host.clientHeight;
+    fit(canvas, ctx, w, h);
+    if (!show.vp || to <= from) return;
 
     let top = -Infinity, bot = Infinity;
     for (let i = from; i <= to; i++) { top = Math.max(top, data[i].high); bot = Math.min(bot, data[i].low); }
     if (!(top > bot)) return;
 
-    const rows = Math.max(20, Math.min(60, Math.round(h / 14)));
+    const rows = Math.max(16, Math.min(48, Math.round(h / 16)));
     const step = (top - bot) / rows;
     const buy = new Array(rows).fill(0), sell = new Array(rows).fill(0);
     for (let i = from; i <= to; i++) {
@@ -179,7 +227,6 @@ window.MyChart = (() => {
     const max = Math.max(...tot);
     if (!max) return;
 
-    // POC и Value Area 70%
     const poc = tot.indexOf(max);
     const all = tot.reduce((a, b) => a + b, 0);
     let lo = poc, hi = poc, acc = max;
@@ -189,46 +236,104 @@ window.MyChart = (() => {
     }
 
     const right = w - chart.priceScale('right').width();
-    const width = Math.min(right * 0.3, 320);
+    const width = Math.min(right * 0.32, 300);
     const y = p => candles.priceToCoordinate(p);
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
 
     for (let k = 0; k < rows; k++) {
       const yTop = y(bot + step * (k + 1)), yBot = y(bot + step * k);
       if (yTop === null || yBot === null) continue;
       const hh = Math.max(1, yBot - yTop - 1);
       const len = tot[k] / max * width, lb = buy[k] / max * width;
-      const a = k >= lo && k <= hi ? 0.55 : 0.22;
+      const a = k >= lo && k <= hi ? 0.5 : 0.2;
       const x0 = right - len;
       ctx.fillStyle = `rgba(${C.buy},${a})`;
       ctx.fillRect(x0, yTop, lb, hh);
       ctx.fillStyle = `rgba(${C.sell},${a})`;
       ctx.fillRect(x0 + lb, yTop, len - lb, hh);
+      if (hh >= 11 || k === poc) {                          // цифра объёма на строке
+        ctx.fillStyle = k === poc ? '#fff' : 'rgba(242,242,243,.75)';
+        ctx.fillText(num(tot[k]), x0 - 4, yTop + hh / 2);
+      }
     }
 
+    ctx.textAlign = 'left';
     const line = (price, color, dash, label) => {
       const yy = y(price);
       if (yy === null) return;
       ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(dash);
       ctx.beginPath(); ctx.moveTo(0, Math.round(yy) + 0.5); ctx.lineTo(right, Math.round(yy) + 0.5); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '11px Inter, sans-serif';
       ctx.fillStyle = color;
-      ctx.fillText(label, 8, yy - 4);
+      ctx.fillText(label, 6, yy - 7);
     };
-    line(bot + step * (poc + 0.5), 'rgba(255,255,255,.7)', [], 'POC');
-    line(bot + step * (hi + 1), 'rgba(138,138,147,.6)', [4, 4], 'VAH');
-    line(bot + step * lo, 'rgba(138,138,147,.6)', [4, 4], 'VAL');
+    line(bot + step * (poc + 0.5), 'rgba(255,255,255,.75)', [], 'POC');
+    line(bot + step * (hi + 1), 'rgba(160,160,170,.6)', [4, 4], 'VAH');
+    line(bot + step * lo, 'rgba(160,160,170,.6)', [4, 4], 'VAL');
+  }
+
+  // ── Дельта-панель под графиком (как Deep Delta) ─
+  // Для каждой свечи: объём, дельта (покупки − продажи), число сделок.
+  const ROWS = [['Объём', 'vol'], ['Дельта', 'delta'], ['Сделки', 'n']];
+  function drawStrip(from, to) {
+    const w = strip.clientWidth, h = strip.clientHeight;
+    fit(strip, sctx, w, h);
+    if (!show.delta || to < from) return;
+    const right = w - chart.priceScale('right').width();
+    const rh = h / ROWS.length;
+    const ts = chart.timeScale();
+    const space = ts.options().barSpacing;
+    const cellW = Math.max(1, space - 1);
+    const text = space >= 24;
+
+    let mv = 0, md = 0, mn = 0;
+    for (let i = from; i <= to; i++) {
+      const b = data[i];
+      mv = Math.max(mv, b.vol); md = Math.max(md, Math.abs(2 * b.buy - b.vol)); mn = Math.max(mn, b.n);
+    }
+    sctx.font = `600 ${space >= 34 ? 10 : 9}px Inter, sans-serif`;
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+
+    for (let i = from; i <= to; i++) {
+      const b = data[i];
+      const x = ts.logicalToCoordinate(i);
+      if (x === null || x < -space || x > right) continue;
+      const d = 2 * b.buy - b.vol;
+      const cells = [
+        { v: b.vol, a: mv ? b.vol / mv : 0, rgb: C.vol, t: num(b.vol) },
+        { v: d, a: md ? Math.abs(d) / md : 0, rgb: d >= 0 ? C.buy : C.sell, t: signed(d) },
+        { v: b.n, a: mn ? b.n / mn : 0, rgb: [160, 160, 170], t: num(b.n) },
+      ];
+      cells.forEach((c, r) => {
+        sctx.fillStyle = `rgba(${c.rgb},${0.15 + c.a * 0.7})`;
+        sctx.fillRect(x - cellW / 2, r * rh + 1, cellW, rh - 2);
+        if (text) {
+          sctx.fillStyle = '#fff';
+          sctx.fillText(c.t, x, r * rh + rh / 2);
+        }
+      });
+      if (i === hover) {
+        sctx.strokeStyle = 'rgba(255,255,255,.6)';
+        sctx.strokeRect(x - cellW / 2 + 0.5, 0.5, cellW - 1, h - 1);
+      }
+    }
+    // подписи строк — справа, под шкалой цены
+    sctx.fillStyle = C.bg;
+    sctx.fillRect(right, 0, w - right, h);
+    sctx.textAlign = 'left';
+    sctx.fillStyle = C.text;
+    ROWS.forEach(([label], r) => sctx.fillText(label, right + 8, r * rh + rh / 2));
   }
 
   // ── Управление ─────────────────────────────
   function toggle(name, on) {
     show[name] = on;
-    if (name === 'vol' && data.length) {
-      volume.setData(data.map((_, i) => volBar(i)));
-      volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
-    }
+    if (name === 'vol' && data.length) setVolume();
     redraw();
   }
-
+  
   return { mount, load, stop, toggle, show };
 })();
