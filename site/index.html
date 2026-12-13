@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#140b18; --panel:#1d1122; --panel2:#24162a; --line:#34223c; --line2:#452d4f;
-  --ink:#f6eff8; --mute:#a894b6; --dim:#7a6787;
+  --bg:#0a0a0b; --panel:#131315; --panel2:#1c1c1f; --line:#232327; --line2:#303036;
+  --ink:#f2f2f3; --mute:#a1a1aa; --dim:#71717a;
   --rose:#ff8fa3; --rose2:#ff5f7e; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
   --rail:76px; --wide:236px; --right:340px; --r:16px;
 }
@@ -20,7 +20,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(900px 500px at 85% -10%,rgba(255,143,163,.10),transparent 60%),
+    radial-gradient(900px 500px at 85% -10%,rgba(255,255,255,.035),transparent 60%),
     linear-gradient(var(--bg),var(--bg));
 }
 a{color:inherit;text-decoration:none}
@@ -57,7 +57,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .main{display:flex;flex-direction:column;min-height:100vh}
 
 /* Верхняя панель */
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(20,11,24,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(10,10,11,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .crumb{display:flex;flex-direction:column;line-height:1.2}
 .crumb small{color:var(--dim);font-size:12px}
 .crumb b{font:600 17px/1.2 "Inter Tight",sans-serif}
@@ -71,10 +71,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .burger{display:none;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .burger svg{width:22px;height:22px}
-.scrim{position:fixed;inset:0;z-index:25;background:rgba(10,5,12,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
 
-/* Тикер-лента */
-.tape{min-height:46px;border-bottom:1px solid var(--line)}
 
 /* Рабочая сетка */
 .work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) var(--right);gap:16px;padding:16px 22px 22px}
@@ -90,7 +88,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tabs button small{font-size:11px;color:var(--dim)}
 .tabs button:hover{background:var(--panel2)}
 .tabs button[aria-selected=true]{background:var(--rose);}
-.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#1a0f1f}
+.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#0a0a0b}
 
 .chart{position:relative;flex:1;min-height:560px}
 .chart .host{position:absolute;inset:0}
@@ -154,7 +152,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   <aside class="side">
     <a class="brand" href="#chart">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#ff8fa3"/><path d="M7 20l5-6 4 4 7-9" stroke="#1a0f1f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#ff8fa3"/><path d="M7 20l5-6 4 4 7-9" stroke="#0a0a0b" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">Monvy</span>
     </a>
     <nav class="nav" id="nav"></nav>
@@ -177,8 +175,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div class="sessions" id="sessions"></div>
       <div class="clock mono" id="clock">--:--:-- UTC</div>
     </header>
-
-    <div class="tape" id="tape"></div>
 
     <section class="page" id="page-chart">
       <div class="work">
@@ -210,7 +206,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           </div>
         </div>
       </div>
-      <p class="note">Котировки, график, теханализ, календарь и новости — виджеты TradingView, обновляются в реальном времени. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
+      <p class="note">График, теханализ, календарь и новости — виджеты TradingView, обновляются в реальном времени. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
     </section>
 
     <section class="page" id="page-other" hidden>
@@ -286,10 +282,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     new TradingView.widget({
       container_id: 'tv', autosize: true, symbol: current.symbol,
       interval: load('monvy-interval') || '15', timezone: 'Etc/UTC',
-      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#1d1122',
+      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#131315',
       enable_publishing: false, allow_symbol_change: true, withdateranges: true,
       hide_side_toolbar: false, details: false,
-      overrides: { 'paneProperties.background': '#1d1122', 'paneProperties.backgroundType': 'solid' },
+      overrides: { 'paneProperties.background': '#131315', 'paneProperties.backgroundType': 'solid' },
     });
   }
 
@@ -302,15 +298,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   }
 
   function drawOnce() {
-    embed($('tape'), 'ticker-tape', {
-      symbols: pairs.map(p => ({ proName: p.symbol, title: p.label })).concat([
-        { proName: 'OANDA:XAGUSD', title: 'XAG/USD' },
-        { proName: 'FX:EURUSD', title: 'EUR/USD' },
-        { proName: 'TVC:US10Y', title: 'US 10Y' },
-        { proName: 'OANDA:SPX500USD', title: 'S&P 500' },
-      ]),
-      showSymbolLogo: true, displayMode: 'compact',
-    });
     embed($('cal'), 'events', { width: '100%', height: '100%', importanceFilter: '0,1', countryFilter: 'us' });
   }
 
