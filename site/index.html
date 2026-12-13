@@ -107,13 +107,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stats .up{color:var(--up)} .stats .down{color:var(--down)}
 .legend{position:absolute;z-index:4;top:6px;left:8px;right:80px;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim);pointer-events:none;text-shadow:0 1px 2px #000}
 .legend b{color:var(--ink);font-weight:500}
-.idea{position:absolute;z-index:5;left:6px;bottom:32px;max-width:min(400px,calc(100% - 80px));display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:5px 9px;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.92);text-align:left;font-size:12px;color:var(--mute)}
+.idea{position:absolute;z-index:5;left:6px;bottom:32px;max-width:min(400px,calc(100% - 80px));max-height:calc(100% - 40px);overflow-y:auto;padding:5px 9px;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.95);font-size:12px;color:var(--mute)}
+.idea-top{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;color:inherit}
+.idea-more{display:none;flex-direction:column;gap:6px;margin-top:6px}
+.idea[aria-expanded=true] .idea-more{display:flex}
+.idea-mt5{font-size:12px;color:var(--ink);line-height:1.45}
+.idea-mt5 em{font-style:normal;color:var(--dim)}
+.idea-set{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
+.idea-set label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim)}
+.idea-set label.chk{flex-direction:row;align-items:center;grid-column:1/-1;font-size:12px;color:var(--mute)}
+.idea-set input:not([type]),.idea-set input[inputmode]{height:32px;padding:0 8px;border-radius:7px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:16px "JetBrains Mono",monospace;width:100%}
+.idea-set button{grid-column:1/-1;height:34px;border-radius:8px;background:var(--rose);color:#0a0a0b;font-weight:600}
+.idea-set small{grid-column:1/-1;font-size:11px;color:var(--dim)}
 .idea[hidden]{display:none}
 .idea b{color:var(--ink);font:600 12px "Inter Tight",sans-serif}
 .idea span{font-size:11px}
 .idea b.long{color:var(--up)} .idea b.short{color:var(--down)}
-.idea ul{display:none;margin:4px 0 0;padding:0;list-style:none;gap:3px;flex-direction:column}
-.idea[aria-expanded=true] ul{display:flex}
+.idea ul{display:flex;margin:0;padding:0;list-style:none;gap:3px;flex-direction:column}
 .idea li{display:flex;gap:6px;line-height:1.35}
 .idea li i{font-style:normal;flex:none;width:14px}
 .idea li.ok i{color:var(--up)} .idea li.no i{color:var(--dim)}
@@ -299,7 +309,25 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
-              <button class="idea" id="idea" hidden aria-expanded="false"><b id="idea-head"></b><span id="idea-sub"></span><ul id="idea-list"></ul></button>
+              <div class="idea" id="idea" hidden aria-expanded="false">
+                <button class="idea-top" id="idea-top"><b id="idea-head"></b><span id="idea-sub"></span></button>
+                <div class="idea-more">
+                  <div class="idea-mt5" id="idea-mt5"></div>
+                  <ul id="idea-list"></ul>
+                  <form class="idea-set" id="idea-set">
+                    <label>Баланс, $<input id="set-bal" inputmode="decimal" placeholder="10000"></label>
+                    <label>Риск, %<input id="set-risk" inputmode="decimal" placeholder="1"></label>
+                    <label>Лот (если всегда один)<input id="set-lot" inputmode="decimal" placeholder="авто"></label>
+                    <label>Цена в MT5 сейчас<input id="set-mt5" inputmode="decimal" placeholder="для поправки"></label>
+                    <label class="chk"><input type="checkbox" id="set-fix"> Свои стоп и тейк (золото, в пипсах)</label>
+                    <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="35"></label>
+                    <label>Тейк, пипсов (от–до)<input id="set-tp" inputmode="text" placeholder="100-150"></label>
+                    <label class="chk"><input type="checkbox" id="set-sound"> Звук при новом сетапе</label>
+                    <button type="submit">Сохранить</button>
+                    <small id="set-note"></small>
+                  </form>
+                </div>
+              </div>
             </div>
             <canvas class="strip" id="strip"></canvas>
           </div>
@@ -366,8 +394,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script src="ict.js?v=3"></script>
-<script src="chart.js?v=7"></script>
+<script src="ict.js?v=4"></script>
+<script src="chart.js?v=9"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -443,24 +471,121 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (st === 'error') $('wait').textContent = 'Не удалось получить данные Binance. Проверьте интернет.';
   }
   const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* ── Сделка для MT5: поправка цены, лот, звук ── */
+  // Размер контракта на Exness (Standard): золото 100 унций, BTC и ETH — 1 монета на лот. Проверить в MT5: «Спецификация».
+  const MT5 = { xau: { sym: 'XAUUSD', contract: 100, pip: 0.1 }, btc: { sym: 'BTCUSD', contract: 1 }, eth: { sym: 'ETHUSD', contract: 1 } };
+  const sets = (() => { try { return JSON.parse(load('monvy-trade') || '{}'); } catch (e) { return {}; } })();
+  sets.off = sets.off || {};
+  if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 35, tp1: 100, tp2: 150 });   // правила пользователя по золоту
+  const saveSets = () => save('monvy-trade', JSON.stringify(sets));
+  let lastIdea = null, lastKey = {}, audio = null;
+  const num = v => { const x = parseFloat(String(v).replace(',', '.').replace(/\s/g, '')); return isFinite(x) ? x : null; };
+
+  function beep() {
+    if (!sets.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.18].forEach((at, k) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = k ? 1046 : 784;
+        g.gain.setValueAtTime(0.0001, audio.currentTime + at);
+        g.gain.exponentialRampToValueAtTime(0.3, audio.currentTime + at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + at + 0.16);
+        o.connect(g).connect(audio.destination);
+        o.start(audio.currentTime + at); o.stop(audio.currentTime + at + 0.17);
+      });
+    } catch (e) { /* без звука */ }
+  }
+  // iOS включает звук только после касания — «разбудим» его при первом касании страницы
+  document.addEventListener('touchend', () => { if (sets.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} } }, { once: true });
+
+  function mt5Plan(r) {
+    const t = r.trade, spec = MT5[current.id];
+    if (!t || !spec) return null;
+    const o = sets.off[current.id], off = o ? o.v : 0;
+    const p = { entry: t.entry + off, stop: t.stop + off, target: t.target + off, off: !!o };
+    const bal = num(sets.bal), risk = num(sets.risk) || 1, fixed = num(sets.lot);
+    p.dist = Math.abs(p.entry - p.stop); p.reach = Math.abs(p.target - p.entry); p.rr = p.reach / p.dist;
+    if (fixed) p.lot = fixed;
+    else if (bal) p.lot = Math.floor(bal * risk / 100 / (p.dist * spec.contract) * 100) / 100;
+    if (p.lot) {
+      p.loss = p.lot * p.dist * spec.contract;
+      p.gain = p.lot * p.reach * spec.contract;
+      p.pct = bal ? p.loss / bal * 100 : null;
+    }
+    return p;
+  }
+
   function renderIdea(r) {
     const box = $('idea');
     box.hidden = !r;
     if (!r) return;
-    if (r.error) { $('idea-head').textContent = 'Анализ: нет данных старшего ТФ'; $('idea-head').className = ''; $('idea-sub').textContent = 'Проверьте интернет'; $('idea-list').innerHTML = ''; return; }
-    const t = r.trade, f = r.fmt;
+    if (r.error) { $('idea-head').textContent = 'Анализ: нет данных старшего ТФ'; $('idea-head').className = ''; $('idea-sub').textContent = 'Проверьте интернет'; $('idea-list').innerHTML = ''; $('idea-mt5').innerHTML = ''; return; }
+    lastIdea = r;
+    const t = r.trade, f = r.fmt, p = mt5Plan(r), spec = MT5[current.id];
+    const open = box.getAttribute('aria-expanded') === 'true';
     $('idea-head').textContent = r.head;
     $('idea-head').className = t ? (t.dir > 0 ? 'long' : 'short') : '';
-    $('idea-sub').textContent = (t ? `Вход ${f(t.entry)} · стоп ${f(t.stop)} · цель ${f(t.target)} · ` : '') +
-      `${r.checks.filter(c => c.ok).length}/${r.checks.length} · ${box.getAttribute('aria-expanded') === 'true' ? 'скрыть' : 'почему?'}`;
+    const sp = spec && spec.pip ? x => Math.round(x / spec.pip) + 'п' : x => f(x) + '$';
+    $('idea-sub').textContent = (p ? `Вход ${f(p.entry)} · стоп ${sp(p.dist)} · цель ${sp(p.reach)}${p.lot ? ` · лот ${p.lot.toFixed(2)} (−${p.loss.toFixed(0)}$ / +${p.gain.toFixed(0)}$)` : ''} · ` : '') +
+      `${r.checks.filter(c => c.ok).length}/${r.checks.length} · ${open ? 'скрыть' : 'подробнее'}`;
+    let m = '';
+    if (p) {
+      m += `<b>Для MT5 (${spec.sym}):</b> ${t.dir > 0 ? 'Buy' : 'Sell'} ${p.lot ? p.lot.toFixed(2) + ' лота' : ''}<br>` +
+        `Вход ${f(p.entry)} · Стоп ${f(p.stop)} · Тейк ${f(p.target)}<br>`;
+      m += p.off ? `<em>С поправкой ${sets.off[current.id].v >= 0 ? '+' : ''}${sets.off[current.id].v.toFixed(2)} к цене Binance (обновлена ${ago(sets.off[current.id].at)}).</em><br>`
+        : current.id === 'xau' ? '<em>Цены Binance (PAXG). На Exness золото отличается на несколько $ — введите цену из MT5 ниже.</em><br>' : '';
+      const dd = x => spec.pip ? `${Math.round(x / spec.pip)} пипсов` : `${f(x)} $ по цене`;
+      m += `Стоп ${dd(p.dist)}${p.lot ? ` (−${p.loss.toFixed(2)} $)` : ''} · Цель ${dd(p.reach)}${p.lot ? ` (+${p.gain.toFixed(2)} $)` : ''} · <b>R:R 1:${p.rr.toFixed(1)}</b><br>`;
+      if (p.lot === 0) m += `<em>Риск ${num(sets.risk) || 1}% слишком мал для такого стопа: даже 0.01 лота рискует больше. Пропустите сделку или увеличьте риск.</em>`;
+      else if (p.lot && p.pct !== null) m += `<em>Это ${p.pct.toFixed(1)}% от баланса ${num(sets.bal)} $${p.pct > 2 ? ' — больше, чем советует курс (1–2%)' : ''}.</em>`;
+      else if (!p.lot) m += '<em>Введите баланс или лот ниже — посчитаю деньги.</em>';
+    }
+    $('idea-mt5').innerHTML = m;
     $('idea-list').innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'no'}"><i>${c.ok ? '✓' : '·'}</i>${escH(c.text)}</li>`).join('') +
       '<li class="warn">Авто-анализ по правилам курса, не совет. Решение и риск — ваши.</li>';
+    // Звук: новая идея по этому рынку
+    const key = t ? `${t.dir}|${t.i}|${f(t.entry)}` : '';
+    const k = current.id + tf;
+    if (key && lastKey[k] !== undefined && lastKey[k] !== key) beep();
+    lastKey[k] = key;
   }
-  $('idea').addEventListener('click', () => {
+  function ago(at) {
+    const min = Math.round((Date.now() - at) / 6e4);
+    return min < 2 ? 'только что' : min < 60 ? `${min} мин назад` : min < 1440 ? `${Math.round(min / 60)} ч назад` : `${Math.round(min / 1440)} дн назад`;
+  }
+  $('idea-top').addEventListener('click', () => {
     const box = $('idea');
-    box.setAttribute('aria-expanded', box.getAttribute('aria-expanded') !== 'true');
-    const sub = $('idea-sub');
-    sub.textContent = sub.textContent.replace(/(скрыть|почему\?)$/, box.getAttribute('aria-expanded') === 'true' ? 'скрыть' : 'почему?');
+    const open = box.getAttribute('aria-expanded') !== 'true';
+    box.setAttribute('aria-expanded', open);
+    if (open) { $('set-bal').value = sets.bal || ''; $('set-risk').value = sets.risk || ''; $('set-lot').value = sets.lot || ''; $('set-fix').checked = !!sets.fix; $('set-sl').value = sets.sl || ''; $('set-tp').value = sets.tp1 ? `${sets.tp1}-${sets.tp2}` : ''; $('set-mt5').value = ''; $('set-sound').checked = !!sets.sound; $('set-note').textContent = ''; }
+    if (lastIdea) renderIdea(lastIdea);
+  });
+  $('idea-set').addEventListener('submit', e => {
+    e.preventDefault();
+    const bal = num($('set-bal').value), risk = num($('set-risk').value), mt5 = num($('set-mt5').value);
+    const notes = [];
+    sets.bal = bal && bal > 0 ? bal : '';
+    sets.risk = risk && risk > 0 && risk <= 5 ? risk : '';
+    const lot = num($('set-lot').value);
+    sets.lot = lot && lot >= 0.01 && lot <= 100 ? Math.round(lot * 100) / 100 : '';
+    if (risk > 5) notes.push('Риск больше 5% не сохраняю — это слишком много.');
+    if (mt5 && lastIdea) {
+      const off = mt5 - lastIdea.price;
+      if (Math.abs(off) > lastIdea.price * 0.02) notes.push('Цена MT5 отличается больше чем на 2% — проверьте, тот ли рынок.');
+      else { sets.off[current.id] = { v: off, at: Date.now() }; notes.push(`Поправка ${off >= 0 ? '+' : ''}${off.toFixed(2)} сохранена.`); }
+    }
+    sets.fix = $('set-fix').checked;
+    const sl = num($('set-sl').value), tp = String($('set-tp').value).split(/[-–—\s]+/).map(num).filter(Boolean);
+    if (sl && sl >= 5 && sl <= 1000) sets.sl = sl;
+    if (tp.length) { sets.tp1 = Math.min(...tp); sets.tp2 = Math.max(...tp); }
+    if (window.MyChart && document.querySelector('.chip[data-ind=ict]').getAttribute('aria-pressed') === 'true') MyChart.toggle('ict', true);
+    sets.sound = $('set-sound').checked;
+    if (sets.sound) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (er) {} }
+    saveSets();
+    $('set-mt5').value = '';
+    $('set-note').textContent = notes.join(' ') || 'Сохранено.';
+    if (lastIdea) renderIdea(lastIdea);
   });
   function ensureLw() {
     if (lwReady) return true;
@@ -475,6 +600,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       },
       onStatus: setStatus,
       onIdea: renderIdea,
+      planOpts: () => {
+        const spec = MT5[current.id];
+        if (!spec || !spec.pip || !sets.fix) return {};
+        return { fixed: { stop: sets.sl * spec.pip, tpMin: sets.tp1 * spec.pip, tpMax: sets.tp2 * spec.pip } };
+      },
       onTick: q => {
         $('q-px').textContent = fmt(q.price);
         const ch = $('q-ch');

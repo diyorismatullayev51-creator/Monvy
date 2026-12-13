@@ -25,7 +25,7 @@ window.MyChart = (() => {
   let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
   let onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
-  let ict = null, ictBusy = false, ictAgain = false;
+  let ict = null, ictBusy = false, ictAgain = false, planOpts = () => ({});
   const htfCache = new Map();             // символ|интервал → {at, bars}
   const HTF = { '1m': '1h', '5m': '4h', '15m': '4h', '1h': '1d', '4h': '1d', '1d': '1w' };
   const HTF_NAME = { '1h': '1ч', '4h': '4ч', '1d': 'дневки', '1w': 'недели' };
@@ -59,6 +59,7 @@ window.MyChart = (() => {
     onStatus = opts.onStatus || onStatus;
     onStats = opts.onStats || onStats;
     onIdea = opts.onIdea || onIdea;
+    planOpts = opts.planOpts || planOpts;
 
     chart = LightweightCharts.createChart(host, {
       autoSize: true,
@@ -492,7 +493,7 @@ window.MyChart = (() => {
     try {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
-      ict = ICT.analyze(data, h, d, { htfName: HTF_NAME[htf] });
+      ict = ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) });
       onIdea(ict);
       redraw();
     } catch (e) {

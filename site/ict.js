@@ -183,7 +183,7 @@
   }
 
   /* Идея сделки по модели автора: sweep → displacement/MSS → FVG/IFVG → вход на ретесте. */
-  function idea(b, a, st, gs, lv, sw, d) {
+  function idea(b, a, st, gs, lv, sw, d, fx) {
     const last = b.length - 1, A = a[last], px = b[last].close;
     const sweep = sw.filter(s => s.dir === d).pop();
     if (!sweep) return { d, step: 0 };
@@ -195,27 +195,31 @@
     if (!zone) return { d, step: 2, sweep, mss };
     let ext = sweep.ext;
     for (let j = sweep.i; j <= Math.max(mss.i, zone.state === 'ifvg' ? zone.inv : zone.born); j++) ext = d > 0 ? Math.min(ext, b[j].low) : Math.max(ext, b[j].high);
-    const stop = ext - d * P.stopPad * A;
     const inZone = px <= zone.hi && px >= zone.lo;
     const entry = inZone ? px : d > 0 ? zone.hi : zone.lo;
+    const since = zone.state === 'ifvg' ? zone.inv : zone.born;
+    // Свои правила (fx): стоп фиксированный, тейк — ликвидность в коридоре min…max, иначе min
+    const stop = fx ? entry - d * fx.stop : ext - d * P.stopPad * A;
     const risk = (entry - stop) * d;
     if (risk <= 0) return { d, step: 2, sweep, mss };
-    const since = zone.state === 'ifvg' ? zone.inv : zone.born;
-    const targets = lv.filter(l => l.side === d && (l.sweptAt < 0 || l.sweptAt > since) && (l.p - entry) * d >= P.minRR * risk)
+    const open = lv.filter(l => l.side === d && (l.sweptAt < 0 || l.sweptAt > since) && (l.p - entry) * d > 0)
       .sort((p, q) => (p.p - q.p) * d);
-    const tg = targets[0];
-    const target = tg ? tg.p : entry + d * 2 * risk;
+    const tg = fx ? open.find(l => (l.p - entry) * d >= fx.tpMin && (l.p - entry) * d <= fx.tpMax)
+      : open.find(l => (l.p - entry) * d >= P.minRR * risk);
+    const target = tg ? tg.p : entry + d * (fx ? fx.tpMin : 2 * risk);
+    const blocker = fx ? open.find(l => (l.p - entry) * d < fx.tpMin) : null;   // ликвидность раньше цели
+    const tight = fx ? (ext - stop) * d < 0 : false;                           // стоп ближе экстремума sweep
     for (let j = since + 1; j <= last; j++) {
       if (d > 0 ? b[j].low <= stop : b[j].high >= stop) return { d, step: 2, sweep, mss, dead: 'стоп' };
       if (d > 0 ? b[j].high >= target : b[j].low <= target) return { d, step: 2, sweep, mss, dead: 'цель' };
     }
     return {
-      d, step: 3, sweep, mss, zone, entry, stop, target, targetKind: tg ? tg.kind : '2R',
-      rr: Math.abs(target - entry) / risk, inZone, i: since,
+      d, step: 3, sweep, mss, zone, entry, stop, target, targetKind: tg ? tg.kind : fx ? 'fixed' : '2R',
+      rr: Math.abs(target - entry) / risk, inZone, i: since, blocker, tight,
     };
   }
 
-  const NAMES = { swing: d => d > 0 ? 'Buyside' : 'Sellside', eq: d => d > 0 ? 'EQH' : 'EQL', PDH: () => 'PDH', PDL: () => 'PDL', PWH: () => 'PWH', PWL: () => 'PWL', '2R': () => '2R' };
+  const NAMES = { fixed: () => 'фикс.', swing: d => d > 0 ? 'Buyside' : 'Sellside', eq: d => d > 0 ? 'EQH' : 'EQL', PDH: () => 'PDH', PDL: () => 'PDL', PWH: () => 'PWH', PWL: () => 'PWL', '2R': () => '2R' };
   const KIND = { swing: d => d > 0 ? 'swing high' : 'swing low', eq: d => d > 0 ? 'равные вершины' : 'равные донья', PDH: () => 'максимум прошлого дня', PDL: () => 'минимум прошлого дня', PWH: () => 'максимум прошлой недели', PWL: () => 'минимум прошлой недели' };
   const fmtP = v => v >= 1000 ? v.toFixed(1) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
 
@@ -240,7 +244,8 @@
       .sort((p, q) => (p.p - q.p) * side)[0]).filter(Boolean);
 
     // Идея: сначала по направлению старшего ТФ
-    const longI = idea(b, a, st, gs, lv, sw, 1), shortI = idea(b, a, st, gs, lv, sw, -1);
+    const fx = opts.fixed || null;
+    const longI = idea(b, a, st, gs, lv, sw, 1, fx), shortI = idea(b, a, st, gs, lv, sw, -1, fx);
     const main = bs.dir > 0 ? longI : bs.dir < 0 ? shortI : (longI.step >= shortI.step ? longI : shortI);
     const d = main.d;
     const pd = bs.range && main.zone ? ((main.zone.lo + main.zone.hi) / 2 - bs.range.eq) * d < 0 : null;
@@ -255,6 +260,11 @@
       { ok: pd === true, text: pd === null ? 'Premium/discount: нет диапазона' : pd ? `Зона в ${d > 0 ? 'discount (дёшево)' : 'premium (дорого)'}` : `Зона в ${d > 0 ? 'premium — для лонга дорого' : 'discount — для шорта дёшево'}` },
       { ok: !!kz, text: kz ? `Сейчас киллзона: ${kz}` : 'Сейчас не киллзона: лучше ждать Лондон или Нью-Йорк' },
     ];
+    if (main.step === 3 && fx) {
+      if (main.blocker) checks.push({ ok: false, text: `Ликвидность ${fmtP(main.blocker.p)} ближе тейка — цена может развернуться там` });
+      if (main.tight) checks.push({ ok: false, text: 'Фиксированный стоп ближе экстремума sweep — его могут выбить' });
+      if (main.targetKind !== 'fixed') checks.push({ ok: true, text: `Тейк на ликвидности (${KIND[main.targetKind] ? KIND[main.targetKind](d) : main.targetKind})` });
+    }
     if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
 
     let trade = null;
