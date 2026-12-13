@@ -522,15 +522,6 @@ window.MyChart = (() => {
     };
     const GREEN = [79, 209, 165], RED = [255, 107, 127], BLUE = '#7c9cff', GOLD = '#f5b041';
 
-    // premium / discount: середина диапазона старшего ТФ
-    if (ict.range) {
-      const y = Y(ict.range.eq);
-      if (y !== null) {
-        ctx.strokeStyle = 'rgba(161,161,170,.35)'; ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]);
-        label('0.5 · выше premium, ниже discount', 6, y, '#a1a1aa', 'left');
-      }
-    }
     // FVG / IFVG
     ict.zones.forEach(z => {
       const x = Math.max(0, X(z.state === 'ifvg' ? z.inv : z.i) ?? 0), y1 = Y(z.hi), y2 = Y(z.lo);
@@ -545,7 +536,7 @@ window.MyChart = (() => {
       const yc = Y(z.ce);
       ctx.beginPath(); ctx.moveTo(x, yc); ctx.lineTo(right, yc); ctx.stroke();
       ctx.setLineDash([]);
-      label(`${z.dir > 0 ? 'Бычий' : 'Медвежий'} ${z.state === 'ifvg' ? 'IFVG' : 'FVG'}`, right - 4, Math.min(y1, y2) + 8, `rgb(${c})`);
+      label(z.state === 'ifvg' ? 'IFVG' : 'FVG', right - 4, Math.min(y1, y2) + 8, `rgb(${c})`);
     });
     // Ликвидность
     ict.levels.forEach(l => {
@@ -557,7 +548,7 @@ window.MyChart = (() => {
       ctx.strokeStyle = key ? GOLD : BLUE; ctx.globalAlpha = swept ? .35 : .9; ctx.lineWidth = 1;
       if (key || swept) ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-      const name = key ? `${l.kind} ${f(l.p)}${swept ? ' · снят' : ''}` : l.kind === 'eq' ? (l.side > 0 ? 'Равные вершины (EQH)' : 'Равные донья (EQL)') : (l.side > 0 ? 'Buyside ликвидность' : 'Sellside ликвидность');
+      const name = key ? l.kind : l.kind === 'eq' ? (l.side > 0 ? 'EQH' : 'EQL') : (l.side > 0 ? 'BSL' : 'SSL');
       label(name, right - 4, y - 9, key ? GOLD : BLUE);
     });
     // BOS / MSS
@@ -574,7 +565,7 @@ window.MyChart = (() => {
       const x = X(s.i), y = Y(s.ext);
       if (x === null || y === null || x < 0 || x > right) return;
       ctx.fillStyle = GOLD; ctx.textAlign = 'center';
-      ctx.fillText('$ sweep', x, y + (s.dir > 0 ? 12 : -10));
+      ctx.fillText('$', x, y + (s.dir > 0 ? 12 : -10));
     });
     // Идея сделки
     const t = ict.trade;
@@ -586,11 +577,10 @@ window.MyChart = (() => {
         ctx.fillStyle = 'rgba(255,107,127,.22)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
         ctx.strokeStyle = '#f2f2f3'; ctx.setLineDash([4, 3]);
         ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2, ye); ctx.stroke(); ctx.setLineDash([]);
-        const pct = p => ((p - t.entry) / t.entry * 100);
         const mid = (x1 + x2) / 2;
-        label(`Цель ${pct(t.target) >= 0 ? '+' : ''}${pct(t.target).toFixed(2)}% @ ${f(t.target)}`, mid, yt + (t.dir > 0 ? 9 : -9), 'rgb(79,209,165)', 'center');
-        label(`Стоп ${pct(t.stop) >= 0 ? '+' : ''}${pct(t.stop).toFixed(2)}% @ ${f(t.stop)}`, mid, ys + (t.dir > 0 ? -9 : 9), 'rgb(255,107,127)', 'center');
-        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · вход ${f(t.entry)}`, mid, ye + (t.dir > 0 ? -10 : 10), '#f2f2f3', 'center');
+        label(`Цель ${f(t.target)}`, mid, yt + (t.dir > 0 ? 9 : -9), 'rgb(79,209,165)', 'center');
+        label(`Стоп ${f(t.stop)}`, mid, ys + (t.dir > 0 ? -9 : 9), 'rgb(255,107,127)', 'center');
+        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} ${t.rr.toFixed(1)}R`, mid, ye + (t.dir > 0 ? -10 : 10), '#f2f2f3', 'center');
       }
     }
     ctx.restore();
