@@ -317,6 +317,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
                   <form class="idea-set" id="idea-set">
                     <label>Баланс, $<input id="set-bal" inputmode="decimal" placeholder="10000"></label>
                     <label>Риск, %<input id="set-risk" inputmode="decimal" placeholder="1"></label>
+                    <label>Лот (если всегда один)<input id="set-lot" inputmode="decimal" placeholder="авто"></label>
                     <label>Цена в MT5 сейчас<input id="set-mt5" inputmode="decimal" placeholder="для поправки"></label>
                     <label class="chk"><input type="checkbox" id="set-sound"> Звук при новом сетапе</label>
                     <button type="submit">Сохранить</button>
@@ -469,7 +470,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* ── Сделка для MT5: поправка цены, лот, звук ── */
   // Размер контракта на Exness (Standard): золото 100 унций, BTC и ETH — 1 монета на лот. Проверить в MT5: «Спецификация».
-  const MT5 = { xau: { sym: 'XAUUSD', contract: 100 }, btc: { sym: 'BTCUSD', contract: 1 }, eth: { sym: 'ETHUSD', contract: 1 } };
+  const MT5 = { xau: { sym: 'XAUUSD', contract: 100, pip: 0.1 }, btc: { sym: 'BTCUSD', contract: 1 }, eth: { sym: 'ETHUSD', contract: 1 } };
   const sets = (() => { try { return JSON.parse(load('monvy-trade') || '{}'); } catch (e) { return {}; } })();
   sets.off = sets.off || {};
   const saveSets = () => save('monvy-trade', JSON.stringify(sets));
@@ -499,13 +500,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (!t || !spec) return null;
     const o = sets.off[current.id], off = o ? o.v : 0;
     const p = { entry: t.entry + off, stop: t.stop + off, target: t.target + off, off: !!o };
-    const bal = num(sets.bal), risk = num(sets.risk) || 1;
-    if (bal) {
-      const money = bal * risk / 100, dist = Math.abs(p.entry - p.stop);
-      const raw = money / (dist * spec.contract);
-      p.lot = Math.floor(raw * 100) / 100;
-      p.money = money;
-      p.lossAtLot = p.lot * dist * spec.contract;
+    const bal = num(sets.bal), risk = num(sets.risk) || 1, fixed = num(sets.lot);
+    p.dist = Math.abs(p.entry - p.stop); p.reach = Math.abs(p.target - p.entry); p.rr = p.reach / p.dist;
+    if (fixed) p.lot = fixed;
+    else if (bal) p.lot = Math.floor(bal * risk / 100 / (p.dist * spec.contract) * 100) / 100;
+    if (p.lot) {
+      p.loss = p.lot * p.dist * spec.contract;
+      p.gain = p.lot * p.reach * spec.contract;
+      p.pct = bal ? p.loss / bal * 100 : null;
     }
     return p;
   }
@@ -520,7 +522,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const open = box.getAttribute('aria-expanded') === 'true';
     $('idea-head').textContent = r.head;
     $('idea-head').className = t ? (t.dir > 0 ? 'long' : 'short') : '';
-    $('idea-sub').textContent = (p ? `Вход ${f(p.entry)} · стоп ${f(p.stop)} · цель ${f(p.target)}${p.lot ? ` · лот ${p.lot.toFixed(2)}` : ''} · ` : '') +
+    const sp = spec && spec.pip ? x => Math.round(x / spec.pip) + 'п' : x => f(x) + '$';
+    $('idea-sub').textContent = (p ? `Вход ${f(p.entry)} · стоп ${sp(p.dist)} · цель ${sp(p.reach)}${p.lot ? ` · лот ${p.lot.toFixed(2)} (−${p.loss.toFixed(0)}$ / +${p.gain.toFixed(0)}$)` : ''} · ` : '') +
       `${r.checks.filter(c => c.ok).length}/${r.checks.length} · ${open ? 'скрыть' : 'подробнее'}`;
     let m = '';
     if (p) {
@@ -528,9 +531,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
         `Вход ${f(p.entry)} · Стоп ${f(p.stop)} · Тейк ${f(p.target)}<br>`;
       m += p.off ? `<em>С поправкой ${sets.off[current.id].v >= 0 ? '+' : ''}${sets.off[current.id].v.toFixed(2)} к цене Binance (обновлена ${ago(sets.off[current.id].at)}).</em><br>`
         : current.id === 'xau' ? '<em>Цены Binance (PAXG). На Exness золото отличается на несколько $ — введите цену из MT5 ниже.</em><br>' : '';
+      const dd = x => spec.pip ? `${Math.round(x / spec.pip)} пипсов` : `${f(x)} $ по цене`;
+      m += `Стоп ${dd(p.dist)}${p.lot ? ` (−${p.loss.toFixed(2)} $)` : ''} · Цель ${dd(p.reach)}${p.lot ? ` (+${p.gain.toFixed(2)} $)` : ''} · <b>R:R 1:${p.rr.toFixed(1)}</b><br>`;
       if (p.lot === 0) m += `<em>Риск ${num(sets.risk) || 1}% слишком мал для такого стопа: даже 0.01 лота рискует больше. Пропустите сделку или увеличьте риск.</em>`;
-      else if (p.lot) m += `<em>Риск ≈ ${p.lossAtLot.toFixed(2)} $ при стопе (${num(sets.risk) || 1}% от ${num(sets.bal)} $).</em>`;
-      else m += '<em>Введите баланс ниже — посчитаю лот.</em>';
+      else if (p.lot && p.pct !== null) m += `<em>Это ${p.pct.toFixed(1)}% от баланса ${num(sets.bal)} $${p.pct > 2 ? ' — больше, чем советует курс (1–2%)' : ''}.</em>`;
+      else if (!p.lot) m += '<em>Введите баланс или лот ниже — посчитаю деньги.</em>';
     }
     $('idea-mt5').innerHTML = m;
     $('idea-list').innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'no'}"><i>${c.ok ? '✓' : '·'}</i>${escH(c.text)}</li>`).join('') +
@@ -549,7 +554,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const box = $('idea');
     const open = box.getAttribute('aria-expanded') !== 'true';
     box.setAttribute('aria-expanded', open);
-    if (open) { $('set-bal').value = sets.bal || ''; $('set-risk').value = sets.risk || ''; $('set-mt5').value = ''; $('set-sound').checked = !!sets.sound; $('set-note').textContent = ''; }
+    if (open) { $('set-bal').value = sets.bal || ''; $('set-risk').value = sets.risk || ''; $('set-lot').value = sets.lot || ''; $('set-mt5').value = ''; $('set-sound').checked = !!sets.sound; $('set-note').textContent = ''; }
     if (lastIdea) renderIdea(lastIdea);
   });
   $('idea-set').addEventListener('submit', e => {
@@ -558,6 +563,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const notes = [];
     sets.bal = bal && bal > 0 ? bal : '';
     sets.risk = risk && risk > 0 && risk <= 5 ? risk : '';
+    const lot = num($('set-lot').value);
+    sets.lot = lot && lot >= 0.01 && lot <= 100 ? Math.round(lot * 100) / 100 : '';
     if (risk > 5) notes.push('Риск больше 5% не сохраняю — это слишком много.');
     if (mt5 && lastIdea) {
       const off = mt5 - lastIdea.price;
