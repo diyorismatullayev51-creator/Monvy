@@ -319,6 +319,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
                     <label>Риск, %<input id="set-risk" inputmode="decimal" placeholder="1"></label>
                     <label>Лот (если всегда один)<input id="set-lot" inputmode="decimal" placeholder="авто"></label>
                     <label>Цена в MT5 сейчас<input id="set-mt5" inputmode="decimal" placeholder="для поправки"></label>
+                    <label class="chk"><input type="checkbox" id="set-fix"> Свои стоп и тейк (золото, в пипсах)</label>
+                    <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="35"></label>
+                    <label>Тейк, пипсов (от–до)<input id="set-tp" inputmode="text" placeholder="100-150"></label>
                     <label class="chk"><input type="checkbox" id="set-sound"> Звук при новом сетапе</label>
                     <button type="submit">Сохранить</button>
                     <small id="set-note"></small>
@@ -391,8 +394,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script src="ict.js?v=3"></script>
-<script src="chart.js?v=8"></script>
+<script src="ict.js?v=4"></script>
+<script src="chart.js?v=9"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -473,6 +476,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   const MT5 = { xau: { sym: 'XAUUSD', contract: 100, pip: 0.1 }, btc: { sym: 'BTCUSD', contract: 1 }, eth: { sym: 'ETHUSD', contract: 1 } };
   const sets = (() => { try { return JSON.parse(load('monvy-trade') || '{}'); } catch (e) { return {}; } })();
   sets.off = sets.off || {};
+  if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 35, tp1: 100, tp2: 150 });   // правила пользователя по золоту
   const saveSets = () => save('monvy-trade', JSON.stringify(sets));
   let lastIdea = null, lastKey = {}, audio = null;
   const num = v => { const x = parseFloat(String(v).replace(',', '.').replace(/\s/g, '')); return isFinite(x) ? x : null; };
@@ -554,7 +558,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const box = $('idea');
     const open = box.getAttribute('aria-expanded') !== 'true';
     box.setAttribute('aria-expanded', open);
-    if (open) { $('set-bal').value = sets.bal || ''; $('set-risk').value = sets.risk || ''; $('set-lot').value = sets.lot || ''; $('set-mt5').value = ''; $('set-sound').checked = !!sets.sound; $('set-note').textContent = ''; }
+    if (open) { $('set-bal').value = sets.bal || ''; $('set-risk').value = sets.risk || ''; $('set-lot').value = sets.lot || ''; $('set-fix').checked = !!sets.fix; $('set-sl').value = sets.sl || ''; $('set-tp').value = sets.tp1 ? `${sets.tp1}-${sets.tp2}` : ''; $('set-mt5').value = ''; $('set-sound').checked = !!sets.sound; $('set-note').textContent = ''; }
     if (lastIdea) renderIdea(lastIdea);
   });
   $('idea-set').addEventListener('submit', e => {
@@ -571,6 +575,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       if (Math.abs(off) > lastIdea.price * 0.02) notes.push('Цена MT5 отличается больше чем на 2% — проверьте, тот ли рынок.');
       else { sets.off[current.id] = { v: off, at: Date.now() }; notes.push(`Поправка ${off >= 0 ? '+' : ''}${off.toFixed(2)} сохранена.`); }
     }
+    sets.fix = $('set-fix').checked;
+    const sl = num($('set-sl').value), tp = String($('set-tp').value).split(/[-–—\s]+/).map(num).filter(Boolean);
+    if (sl && sl >= 5 && sl <= 1000) sets.sl = sl;
+    if (tp.length) { sets.tp1 = Math.min(...tp); sets.tp2 = Math.max(...tp); }
+    if (window.MyChart && document.querySelector('.chip[data-ind=ict]').getAttribute('aria-pressed') === 'true') MyChart.toggle('ict', true);
     sets.sound = $('set-sound').checked;
     if (sets.sound) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (er) {} }
     saveSets();
@@ -591,6 +600,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       },
       onStatus: setStatus,
       onIdea: renderIdea,
+      planOpts: () => {
+        const spec = MT5[current.id];
+        if (!spec || !spec.pip || !sets.fix) return {};
+        return { fixed: { stop: sets.sl * spec.pip, tpMin: sets.tp1 * spec.pip, tpMax: sets.tp2 * spec.pip } };
+      },
       onTick: q => {
         $('q-px').textContent = fmt(q.price);
         const ch = $('q-ch');
