@@ -70,7 +70,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .clock{height:38px;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--mute)}
 
 /* Тикер-лента */
-.tape{height:46px;border-bottom:1px solid var(--line);overflow:hidden}
+.tape{min-height:46px;border-bottom:1px solid var(--line)}
 
 /* Рабочая сетка */
 .work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) var(--right);gap:16px;padding:16px 22px 22px}
@@ -79,7 +79,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* Шапка графика */
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 10px 10px 16px}
-.info{flex:1 1 320px;height:76px}
+.info{flex:1 1 320px;min-height:76px;overflow:hidden}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:96px;height:52px;padding:0 14px;border-radius:9px;color:var(--mute);text-align:left}
 .tabs button b{font:600 15px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
@@ -127,7 +127,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .nav a.on::before{display:none}
   .lbl{opacity:1}
   .bar{height:auto;flex-wrap:wrap;gap:10px;padding:10px 12px}
-  .sessions{margin-left:0;order:3;width:100%}
+  .sessions{margin-left:0;order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible}
+  .sess{height:34px;padding:0 6px;gap:5px;font-size:12px;justify-content:center;overflow:hidden}
+  .sess i{flex:none;width:7px;height:7px}
+  .info{display:none}
   .clock{margin-left:auto}
   .work{padding:12px 12px 90px}
   .head{padding:10px}
@@ -271,7 +274,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#1d1122',
       enable_publishing: false, allow_symbol_change: true, withdateranges: true,
       hide_side_toolbar: false, details: false,
-      studies: ['Volume@tv-basicstudies'],
       overrides: { 'paneProperties.background': '#1d1122', 'paneProperties.backgroundType': 'solid' },
     });
   }
@@ -292,7 +294,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         { proName: 'TVC:US10Y', title: 'US 10Y' },
         { proName: 'OANDA:SPX500USD', title: 'S&P 500' },
       ]),
-      showSymbolLogo: true, displayMode: 'adaptive',
+      showSymbolLogo: true, displayMode: 'compact',
     });
     embed($('cal'), 'events', { width: '100%', height: '100%', importanceFilter: '0,1', countryFilter: 'us' });
   }
