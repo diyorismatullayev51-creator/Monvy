@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#140b18; --panel:#1d1122; --panel2:#24162a; --line:#34223c; --line2:#452d4f;
-  --ink:#f6eff8; --mute:#a894b6; --dim:#7a6787;
+  --bg:#0a0a0b; --panel:#131315; --panel2:#1c1c1f; --line:#232327; --line2:#303036;
+  --ink:#f2f2f3; --mute:#a1a1aa; --dim:#71717a;
   --rose:#ff8fa3; --rose2:#ff5f7e; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
   --rail:76px; --wide:236px; --right:340px; --r:16px;
 }
@@ -20,7 +20,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(900px 500px at 85% -10%,rgba(255,143,163,.10),transparent 60%),
+    radial-gradient(900px 500px at 85% -10%,rgba(255,255,255,.035),transparent 60%),
     linear-gradient(var(--bg),var(--bg));
 }
 a{color:inherit;text-decoration:none}
@@ -57,7 +57,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .main{display:flex;flex-direction:column;min-height:100vh}
 
 /* Верхняя панель */
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(20,11,24,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(10,10,11,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .crumb{display:flex;flex-direction:column;line-height:1.2}
 .crumb small{color:var(--dim);font-size:12px}
 .crumb b{font:600 17px/1.2 "Inter Tight",sans-serif}
@@ -71,10 +71,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .burger{display:none;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .burger svg{width:22px;height:22px}
-.scrim{position:fixed;inset:0;z-index:25;background:rgba(10,5,12,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
 
-/* Тикер-лента */
-.tape{min-height:46px;border-bottom:1px solid var(--line)}
 
 /* Рабочая сетка */
 .work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) var(--right);gap:16px;padding:16px 22px 22px}
@@ -83,14 +81,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* Шапка графика */
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 10px 10px 16px}
-.info{flex:1 1 320px;min-height:76px;overflow:hidden}
+.quote{flex:1 1 240px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.quote b{font:600 30px/1.1 "Inter Tight",sans-serif;letter-spacing:-.01em}
+.quote .px{font:600 26px/1.1 "JetBrains Mono",monospace}
+.quote .ch{font-size:14px;font-weight:600}
+.quote .ch.up{color:var(--up)} .quote .ch.down{color:var(--down)}
+.quote small{width:100%;color:var(--dim);font-size:12px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 10px 10px 16px}
+.seg{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.seg button{min-width:40px;height:34px;padding:0 10px;border-radius:7px;color:var(--mute);font-size:13px;font-weight:600}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+.chip{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:600}
+.chip i{width:10px;height:10px;border-radius:3px;background:var(--line2)}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--line2)}
+.chip[aria-pressed=true] i{background:var(--c)}
+.status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.status.live i{background:var(--up);box-shadow:0 0 0 4px rgba(79,209,165,.15)}
+.status.error i{background:var(--down)}
+.tools[hidden],.chart .host[hidden]{display:none}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:96px;height:52px;padding:0 14px;border-radius:9px;color:var(--mute);text-align:left}
 .tabs button b{font:600 15px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
 .tabs button small{font-size:11px;color:var(--dim)}
 .tabs button:hover{background:var(--panel2)}
 .tabs button[aria-selected=true]{background:var(--rose);}
-.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#1a0f1f}
+.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#0a0a0b}
 
 .chart{position:relative;flex:1;min-height:560px}
 .chart .host{position:absolute;inset:0}
@@ -136,12 +153,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .sess{height:34px;padding:0 6px;gap:5px;font-size:12px;justify-content:center;overflow:hidden}
   .sess i{flex:none;width:7px;height:7px}
   .sess span{display:none}
-  .info{display:none}
   .clock{margin-left:auto}
   .work{padding:12px}
   .head{padding:10px}
-  .tabs{width:100%}
-  .tabs button{flex:1;min-width:0;height:44px}
+  .tabs{width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs button{flex:1 0 auto;min-width:68px;height:44px;padding:0 10px}
+  .quote b{font-size:24px} .quote .px{font-size:20px}
+  .tools{padding:0 10px 10px}
+  .status{margin-left:0}
   .tabs button small{display:none}
   .chart{min-height:66vh}
   .note{padding:0 12px 20px}
@@ -154,7 +173,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   <aside class="side">
     <a class="brand" href="#chart">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#ff8fa3"/><path d="M7 20l5-6 4 4 7-9" stroke="#1a0f1f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#ff8fa3"/><path d="M7 20l5-6 4 4 7-9" stroke="#0a0a0b" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">Monvy</span>
     </a>
     <nav class="nav" id="nav"></nav>
@@ -178,19 +197,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div class="clock mono" id="clock">--:--:-- UTC</div>
     </header>
 
-    <div class="tape" id="tape"></div>
-
     <section class="page" id="page-chart">
       <div class="work">
         <div class="col">
           <div class="card">
             <div class="head">
-              <div class="info" id="info"></div>
+              <div class="quote"><b id="q-name">Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src"></small></div>
               <div class="tabs" role="tablist" id="tabs"></div>
+            </div>
+            <div class="tools" id="tools">
+              <div class="seg" id="tfs"></div>
+              <button class="chip" data-ind="vol" style="--c:#4fd1a5" aria-pressed="true"><i></i>Объём</button>
+              <button class="chip" data-ind="vp" style="--c:#d4c25a" aria-pressed="true"><i></i>Профиль объёма</button>
+              <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
-              <div class="host" id="tv"></div>
+              <div class="host" id="lw"></div>
+              <div class="host" id="tv" hidden></div>
             </div>
           </div>
         </div>
@@ -210,7 +234,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           </div>
         </div>
       </div>
-      <p class="note">Котировки, график, теханализ, календарь и новости — виджеты TradingView, обновляются в реальном времени. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
+      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото через токен PAXG, его цена следует за унцией золота). Nasdaq, DXY, теханализ, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
     </section>
 
     <section class="page" id="page-other" hidden>
@@ -222,20 +246,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   </div>
 </div>
 
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="chart.js"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
 {
   // ── Данные ───────────────────────────────
   const pairs = [
-    { id: 'xau', label: 'XAU/USD', name: 'Золото',         symbol: 'OANDA:XAUUSD' },
-    { id: 'nas', label: 'Nasdaq',  name: 'Nasdaq 100',     symbol: 'OANDA:NAS100USD' },
-    { id: 'dxy', label: 'DXY',     name: 'Индекс доллара', symbol: 'TVC:DXY' },
+    // bn — свой график на данных Binance, иначе — виджет TradingView. symbol — для теханализа и новостей.
+    { id: 'xau', label: 'Золото', name: 'PAXG/USDT',      bn: 'PAXGUSDT', symbol: 'OANDA:XAUUSD' },
+    { id: 'btc', label: 'BTC',    name: 'BTC/USDT',       bn: 'BTCUSDT',  symbol: 'BINANCE:BTCUSDT' },
+    { id: 'eth', label: 'ETH',    name: 'ETH/USDT',       bn: 'ETHUSDT',  symbol: 'BINANCE:ETHUSDT' },
+    { id: 'nas', label: 'Nasdaq', name: 'TradingView',    symbol: 'OANDA:NAS100USD' },
+    { id: 'dxy', label: 'DXY',    name: 'TradingView',    symbol: 'TVC:DXY' },
   ];
   const icon = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const pages = [
     { id: 'chart',      name: 'График',      svg: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>' },
     { id: 'settings',   name: 'Настройки',   svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', soon: 1 },
   ];
+  const tfList = ['1m', '5m', '15m', '1h', '4h', '1d'];
   const sessions = [
     { name: 'Сидней',   tz: 'Australia/Sydney' },
     { name: 'Токио',    tz: 'Asia/Tokyo' },
@@ -280,37 +310,87 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     el.appendChild(s);
   }
 
+  // ── Свой график ──────────────────────────
+  let tf = tfList.includes(load('monvy-tf')) ? load('monvy-tf') : '15m';
+  const fmt = n => n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const statusText = { load: 'Загрузка…', live: 'Live', off: 'Переподключаюсь…', error: 'Нет данных от Binance' };
+  let lwReady = false;
+  function setStatus(st) {
+    $('status').className = 'status ' + st;
+    $('status').lastElementChild.textContent = statusText[st];
+    if (st === 'error') $('wait').textContent = 'Не удалось получить данные Binance. Проверьте интернет.';
+  }
+  function ensureLw() {
+    if (lwReady) return true;
+    if (!window.LightweightCharts || !window.MyChart) { $('wait').textContent = 'Не удалось загрузить график. Проверьте интернет.'; return false; }
+    MyChart.mount($('lw'), {
+      onStatus: setStatus,
+      onTick: q => {
+        $('q-px').textContent = fmt(q.price);
+        const ch = $('q-ch');
+        ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '% за 24ч';
+        ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
+      },
+    });
+    lwReady = true;
+    return true;
+  }
+  $('tfs').innerHTML = tfList.map(t => `<button data-tf="${t}" aria-pressed="${t === tf}">${t}</button>`).join('');
+  $('tfs').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.tf === tf) return;
+    tf = b.dataset.tf; save('monvy-tf', tf);
+    $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (current.bn) MyChart.load(current.bn, tf);
+  });
+  document.querySelectorAll('.chip').forEach(c => {
+    const k = 'monvy-ind-' + c.dataset.ind;
+    if (load(k) === 'off') c.setAttribute('aria-pressed', 'false');
+    c.addEventListener('click', () => {
+      const on = c.getAttribute('aria-pressed') !== 'true';
+      c.setAttribute('aria-pressed', on);
+      save(k, on ? 'on' : 'off');
+      if (lwReady) MyChart.toggle(c.dataset.ind, on);
+    });
+  });
+
   function drawChart() {
+    const own = !!current.bn;
+    $('lw').hidden = !own;
+    $('tv').hidden = own;
+    $('tools').hidden = !own;
+    $('q-name').textContent = current.label;
+    $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
+    $('q-px').textContent = own ? '—' : '';
+    $('q-ch').textContent = '';
+    if (own) {
+      if (window.TradingView) $('tv').innerHTML = '';
+      if (!ensureLw()) return;
+      document.querySelectorAll('.chip').forEach(c => MyChart.toggle(c.dataset.ind, c.getAttribute('aria-pressed') === 'true'));
+      MyChart.load(current.bn, tf);
+      return;
+    }
+    if (lwReady) MyChart.stop();
     $('tv').innerHTML = '';
     if (!window.TradingView) { $('wait').textContent = 'Не удалось загрузить TradingView. Проверьте интернет.'; return; }
     new TradingView.widget({
       container_id: 'tv', autosize: true, symbol: current.symbol,
       interval: load('monvy-interval') || '15', timezone: 'Etc/UTC',
-      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#1d1122',
+      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#131315',
       enable_publishing: false, allow_symbol_change: true, withdateranges: true,
       hide_side_toolbar: false, details: false,
-      overrides: { 'paneProperties.background': '#1d1122', 'paneProperties.backgroundType': 'solid' },
+      overrides: { 'paneProperties.background': '#131315', 'paneProperties.backgroundType': 'solid' },
     });
   }
 
   function drawSymbol() {
     $('ta-sym').textContent = current.label;
-    embed($('info'), 'symbol-info', { symbol: current.symbol, width: '100%' });
     embed($('ta'), 'technical-analysis', { symbol: current.symbol, interval: '15m', width: '100%', height: '100%', showIntervalTabs: true, displayMode: 'single' });
     embed($('news'), 'timeline', { feedMode: 'symbol', symbol: current.symbol, displayMode: 'regular', width: '100%', height: '100%' });
     drawChart();
   }
 
   function drawOnce() {
-    embed($('tape'), 'ticker-tape', {
-      symbols: pairs.map(p => ({ proName: p.symbol, title: p.label })).concat([
-        { proName: 'OANDA:XAGUSD', title: 'XAG/USD' },
-        { proName: 'FX:EURUSD', title: 'EUR/USD' },
-        { proName: 'TVC:US10Y', title: 'US 10Y' },
-        { proName: 'OANDA:SPX500USD', title: 'S&P 500' },
-      ]),
-      showSymbolLogo: true, displayMode: 'compact',
-    });
     embed($('cal'), 'events', { width: '100%', height: '100%', importanceFilter: '0,1', countryFilter: 'us' });
   }
 
