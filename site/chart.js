@@ -2,7 +2,7 @@
 // Библиотека: TradingView Lightweight Charts (открытый код, Apache 2.0).
 window.MyChart = (() => {
   const REST = 'https://data-api.binance.vision/api/v3';
-  const WS = 'wss://data-stream.binance.vision/ws/';
+  const WS = 'wss://data-stream.binance.vision/stream?streams=';
   const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
   const C = {
     bg: '#131315', grid: '#1b1b1e', text: '#a1a1aa', border: '#232327',
@@ -10,6 +10,16 @@ window.MyChart = (() => {
     buy: [79, 209, 165], sell: [168, 85, 247], vol: [245, 158, 11],
   };
   const MA_LEN = 20;
+
+  // Футпринт: цифры покупок/продаж по ценам внутри свечи.
+  // Строится из мелких свечей Binance (1 секунда / 1 минута) с реальным делением на покупки и продажи.
+  const TF_MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
+  const SUB = { '1m': '1s', '5m': '1s', '15m': '1s', '1h': '1m', '4h': '1m', '1d': '15m' };
+  const SUB_MS = { '1s': 1e3, '1m': 6e4, '15m': 9e5 };
+  const FP_SPACING = 60;          // с какой ширины свечи (px) включается футпринт
+  const fp = new Map();           // открытие свечи (мс) → Map(открытие мелкой свечи → {h,l,v,b})
+  const fpLoaded = new Set(), fpPending = new Set();
+  let fpMode = false;
 
   let host, strip, sctx, legend, chart, candles, volume, volMa, canvas, ctx;
   let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
@@ -66,7 +76,7 @@ window.MyChart = (() => {
 
   // ── Данные ─────────────────────────────────
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
-  const toBar = k => ({ time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
+  const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
 
   async function load(symbol, interval) {
     sym = symbol; tf = interval;
@@ -81,6 +91,7 @@ window.MyChart = (() => {
       if (my !== token) return;
       if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
       data = kl.map(toBar);
+      fp.clear(); fpLoaded.clear(); fpPending.clear();
       day24 = +day.openPrice || data[0].open;
       candles.setData(data.map(candle));
       setVolume();
@@ -96,13 +107,15 @@ window.MyChart = (() => {
 
   function connect(my) {
     if (my !== token) return;
-    const sock = new WebSocket(`${WS}${sym.toLowerCase()}@kline_${tf}`);
+    const s = sym.toLowerCase();
+    const sock = new WebSocket(`${WS}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
     ws = sock;
     sock.onopen = () => my === token && onStatus('live');
     sock.onmessage = e => {
       if (my !== token) return;
-      const k = JSON.parse(e.data).k;
-      const b = { time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n };
+      const k = JSON.parse(e.data).data.k;
+      if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
+      const b = { t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n };
       const last = data[data.length - 1];
       if (last && b.time === last.time) data[data.length - 1] = b;
       else if (!last || b.time > last.time) data.push(b);
@@ -120,6 +133,115 @@ window.MyChart = (() => {
       onStatus('off');
       retry = setTimeout(() => connect(my), 3000);
     };
+  }
+
+  // ── Футпринт: загрузка мелких свечей ───────
+  function addSub(t, h, l, v, b, loaded) {
+    const ct = Math.floor(t / TF_MS[tf]) * TF_MS[tf];
+    const last = data[data.length - 1];
+    if (!fp.has(ct)) {
+      if (!loaded && (!last || ct < last.t)) return;   // из живого потока храним только текущую свечу
+      fp.set(ct, new Map());
+    }
+    fp.get(ct).set(t, { h, l, v, b });
+    if (fpMode) redraw();
+  }
+
+  async function ensureFootprint(from, to) {
+    const need = [];
+    for (let i = Math.max(from, to - 40); i <= to; i++) {
+      const t = data[i].t;
+      if (!fpLoaded.has(t) && !fpPending.has(t)) need.push(t);
+    }
+    if (!need.length) return;
+    need.forEach(t => fpPending.add(t));
+    const my = token, sub = SUB[tf], chunk = 1000 * SUB_MS[sub];
+    const start = Math.min(...need), end = Math.max(...need) + TF_MS[tf] - 1;
+    try {
+      for (let a = start; a <= end; a += chunk) {
+        const kl = await fetch(`${REST}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`).then(r => r.json());
+        if (my !== token) return;
+        if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2], +k[3], +k[5], +k[9], true));
+      }
+      need.forEach(t => { fpLoaded.add(t); if (!fp.has(t)) fp.set(t, new Map()); });
+    } catch (e) { /* попробуем снова при следующей перерисовке */ }
+    need.forEach(t => fpPending.delete(t));
+    if (my === token) redraw();
+  }
+
+  const nice = x => {
+    const p = 10 ** Math.floor(Math.log10(x));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= x) return m * p;
+    return 10 * p;
+  };
+
+  function setFpMode(on) {
+    if (on === fpMode) return;
+    fpMode = on;
+    const clear = 'rgba(0,0,0,0)';
+    candles.applyOptions(on
+      ? { upColor: clear, downColor: clear, wickUpColor: 'rgba(79,209,165,.6)', wickDownColor: 'rgba(255,107,127,.6)' }
+      : { upColor: C.up, downColor: C.down, wickUpColor: C.up, wickDownColor: C.down });
+  }
+
+  function drawFootprint(from, to, right) {
+    const ts = chart.timeScale();
+    const space = ts.options().barSpacing;
+    const p0 = candles.coordinateToPrice(0), p1 = candles.coordinateToPrice(15);
+    if (p0 === null || p1 === null) return;
+    const step = nice(Math.abs(p0 - p1));             // высота строки ~15px
+    const y = p => candles.priceToCoordinate(p);
+    const cw = Math.max(10, space - 6);
+    const font = cw >= 70 ? 11 : 10;
+    ctx.font = `600 ${font}px Inter, sans-serif`;
+    ctx.textBaseline = 'middle';
+
+    for (let i = from; i <= to; i++) {
+      const bar = data[i];
+      const x = ts.logicalToCoordinate(i);
+      if (x === null || x + cw / 2 < 0 || x - cw / 2 > right) continue;
+      const x0 = x - cw / 2;
+      const subs = fp.get(bar.t);
+      const ready = fpLoaded.has(bar.t) || i === data.length - 1;
+      if (!subs || !ready) {
+        ctx.fillStyle = 'rgba(161,161,170,.6)'; ctx.textAlign = 'center';
+        ctx.fillText('…', x, y((bar.high + bar.low) / 2));
+        continue;
+      }
+      // объём по ценам внутри свечи
+      const rows = new Map();
+      subs.forEach(s => {
+        const lo = Math.floor(s.l / step), hi = Math.floor(s.h / step), n = hi - lo + 1;
+        for (let k = lo; k <= hi; k++) {
+          const r = rows.get(k) || { b: 0, s: 0 };
+          r.b += s.b / n; r.s += (s.v - s.b) / n;
+          rows.set(k, r);
+        }
+      });
+      let max = 0, poc = null;
+      rows.forEach((r, k) => { if (r.b + r.s > max) { max = r.b + r.s; poc = k; } });
+      rows.forEach((r, k) => {
+        const yTop = y((k + 1) * step), yBot = y(k * step);
+        if (yTop === null || yBot === null) return;
+        const hh = yBot - yTop;
+        const tot = r.b + r.s, a = 0.12 + 0.55 * (max ? tot / max : 0);
+        ctx.fillStyle = `rgba(${r.b >= r.s ? C.buy : C.sell},${a})`;
+        ctx.fillRect(x0, yTop + 0.5, cw, hh - 1);
+        if (k === poc) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, yTop + 1, cw - 1, hh - 2); }
+        if (hh >= 11 && cw >= 44) {
+          ctx.fillStyle = '#f0b9ff'; ctx.textAlign = 'left';
+          ctx.fillText(num(r.s), x0 + 3, yTop + hh / 2);       // продавцы — слева
+          ctx.fillStyle = '#b6f5df'; ctx.textAlign = 'right';
+          ctx.fillText(num(r.b), x0 + cw - 3, yTop + hh / 2);  // покупатели — справа
+        }
+      });
+      // контур тела свечи (открытие → закрытие)
+      const yo = y(bar.open), yc = y(bar.close);
+      if (yo !== null && yc !== null) {
+        ctx.strokeStyle = bar.close >= bar.open ? C.up : C.down; ctx.lineWidth = 1.5;
+        ctx.strokeRect(x0 - 1, Math.min(yo, yc), cw + 2, Math.max(1, Math.abs(yo - yc)));
+      }
+    }
   }
 
   function stop() {
@@ -167,7 +289,11 @@ window.MyChart = (() => {
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
-      drawProfile(from, to);
+      const on = chart.timeScale().options().barSpacing >= FP_SPACING;
+      setFpMode(on);
+      fit(canvas, ctx, host.clientWidth, host.clientHeight);
+      if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
+      if (!on) drawProfile(from, to);   // при футпринте профиль справа не нужен — он закрыл бы свечи
       drawStrip(from, to);
       drawLegend();
       stats(from, to);
@@ -206,7 +332,6 @@ window.MyChart = (() => {
   // Покупки/продажи — реальные данные Binance (taker buy volume), распределённые по ценам свечи.
   function drawProfile(from, to) {
     const w = host.clientWidth, h = host.clientHeight;
-    fit(canvas, ctx, w, h);
     if (!show.vp || to <= from) return;
 
     let top = -Infinity, bot = Infinity;
