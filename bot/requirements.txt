@@ -1,0 +1,4 @@
+# Версии rpyc/plumbum должны совпадать с RPyC-сервером в контейнере MT5 (gmag11/metatrader5_vnc).
+rpyc==5.0.1
+plumbum==1.7.0
+PyYAML==6.0.2

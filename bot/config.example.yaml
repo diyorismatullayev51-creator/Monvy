@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────
+#  Настройки бота Monvy. После изменения: docker compose restart bot
+# ─────────────────────────────────────────────────────────────
+
+# mt5   — торговать через терминал MT5 (демо или реальный счёт Exness)
+# paper — бумажная торговля: сделки только внутри бота, цены с Binance
+broker: mt5
+
+mt5:
+  host: mt5          # имя контейнера с терминалом
+  port: 8001
+  magic: 770077      # метка сделок бота: так он отличает их от ваших ручных
+
+paper:
+  balance: 10000
+
+poll_seconds: 5      # как часто бот проверяет рынок
+
+risk:
+  percent: 0.5           # риск на сделку, % от средств (стоп = 0.5% депозита)
+  max_positions: 3       # максимум открытых сделок бота одновременно
+  one_per_symbol: true   # не больше одной сделки на инструмент
+  daily_loss_percent: 3  # после убытка 3% за день — новых входов нет до завтра (UTC)
+  max_lot: 1.0           # верхний предел лота на всякий случай
+
+# Рынки. symbol — точное имя в MT5 (у Exness на демо-счетах часто с буквой m:
+# XAUUSDm, BTCUSDm, USTECm — проверьте в «Обзоре рынка»).
+# data — пара Binance для бумажной торговли.
+markets:
+  - symbol: BTCUSDm
+    data: BTCUSDT
+    timeframe: 15m
+    strategies: [example_ema]
+  - symbol: XAUUSDm
+    data: PAXGUSDT
+    timeframe: 15m
+    strategies: [example_ema]
+
+# Стратегии. enabled: true — включена.
+strategies:
+  # ПРИМЕР для проверки, что бот работает. Не торговая система — только для демо.
+  example_ema:
+    enabled: false
+    fast: 9
+    slow: 21
+    atr_mult: 1.5
+    rr: 2
