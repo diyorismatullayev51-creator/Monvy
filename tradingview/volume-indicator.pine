@@ -1,0 +1,48 @@
+//@version=6
+indicator("Smart Volume", shorttitle = "SVOL", overlay = false, format = format.volume)
+
+// ─── Настройки ──────────────────────────────────────────────
+maLen      = input.int(20, "Длина средней (MA)", minval = 1, group = "Основное")
+maType     = input.string("SMA", "Тип средней", options = ["SMA", "EMA"], group = "Основное")
+spikeMult  = input.float(2.0, "Всплеск объёма: во сколько раз выше средней", minval = 1.0, step = 0.1, group = "Всплески")
+lowMult    = input.float(0.5, "Слабый объём: ниже средней в", minval = 0.05, maxval = 1.0, step = 0.05, group = "Всплески")
+showMA     = input.bool(true, "Показывать среднюю", group = "Вид")
+showSpikes = input.bool(true, "Отмечать всплески на графике", group = "Вид")
+
+upCol      = input.color(color.new(#26a69a, 0), "Рост", group = "Цвета")
+downCol    = input.color(color.new(#ef5350, 0), "Падение", group = "Цвета")
+maCol      = input.color(color.new(#ffb300, 0), "Средняя", group = "Цвета")
+
+// ─── Проверка, есть ли объём у инструмента ─────────────────
+if barstate.islast and na(volume)
+    runtime.error("У этого инструмента нет данных об объёме.")
+
+// ─── Расчёты ────────────────────────────────────────────────
+vol    = volume
+volMA  = maType == "EMA" ? ta.ema(vol, maLen) : ta.sma(vol, maLen)
+relVol = volMA > 0 ? vol / volMA : na
+
+isUp    = close >= open
+isSpike = relVol >= spikeMult
+isLow   = relVol <= lowMult
+
+// Яркость столбика: всплеск — яркий, обычный — средний, слабый — бледный
+transp = isSpike ? 0 : isLow ? 70 : 35
+barCol = color.new(isUp ? upCol : downCol, transp)
+
+// ─── Отрисовка ──────────────────────────────────────────────
+plot(vol, "Объём", style = plot.style_columns, color = barCol)
+plot(showMA ? volMA : na, "Средняя объёма", color = maCol, linewidth = 2)
+plotshape(showSpikes and isSpike, "Всплеск", shape.triangledown, location.top, isUp ? upCol : downCol, size = size.tiny)
+
+// ─── Табличка с текущими значениями ─────────────────────────
+var table info = table.new(position.top_right, 2, 2, bgcolor = color.new(color.black, 80), border_width = 1)
+if barstate.islast
+    table.cell(info, 0, 0, "Объём", text_color = color.gray, text_size = size.small)
+    table.cell(info, 1, 0, str.tostring(vol, format.volume), text_color = color.white, text_size = size.small)
+    table.cell(info, 0, 1, "x средней", text_color = color.gray, text_size = size.small)
+    table.cell(info, 1, 1, str.tostring(relVol, "#.##") + "x", text_color = isSpike ? maCol : color.white, text_size = size.small)
+
+// ─── Алерты ─────────────────────────────────────────────────
+alertcondition(isSpike and isUp, "Всплеск объёма — покупки", "Всплеск объёма на зелёной свече: {{ticker}} {{interval}}")
+alertcondition(isSpike and not isUp, "Всплеск объёма — продажи", "Всплеск объёма на красной свече: {{ticker}} {{interval}}")

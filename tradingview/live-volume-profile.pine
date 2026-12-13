@@ -1,0 +1,161 @@
+//@version=6
+indicator("Live Volume Profile", shorttitle = "LVP", overlay = true, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 50)
+
+// ─── Настройки ──────────────────────────────────────────────
+rows       = input.int(30, "Строк в профиле", minval = 5, maxval = 100, group = "Профиль")
+vaPct      = input.float(70, "Value Area, %", minval = 10, maxval = 100, group = "Профиль") / 100
+sessTf     = input.timeframe("D", "Период профиля (сессия)", group = "Профиль")
+maxSess    = input.int(5, "Сколько прошлых сессий показывать", minval = 0, maxval = 15, group = "Профиль")
+widthPct   = input.int(60, "Ширина профиля сессии, %", minval = 10, maxval = 100, group = "Профиль")
+showVA     = input.bool(true, "Показывать VAH / VAL", group = "Профиль")
+
+showLive   = input.bool(true, "Живой профиль справа", group = "Живой профиль")
+liveBars   = input.int(300, "По скольким последним свечам", minval = 20, maxval = 5000, group = "Живой профиль")
+liveWidth  = input.int(40, "Ширина (в свечах)", minval = 5, maxval = 200, group = "Живой профиль")
+liveOffset = input.int(5, "Отступ от последней свечи", minval = 0, maxval = 50, group = "Живой профиль")
+
+buyCol     = input.color(#d4c25a, "Покупки", group = "Цвета")
+sellCol    = input.color(#9c27b0, "Продажи", group = "Цвета")
+pocCol     = input.color(#ffffff, "POC", group = "Цвета")
+vaCol      = input.color(#787b86, "VAH / VAL", group = "Цвета")
+
+// ─── Проверки ───────────────────────────────────────────────
+if barstate.isfirst and timeframe.in_seconds() >= timeframe.in_seconds(sessTf)
+    runtime.error("Таймфрейм графика должен быть меньше периода профиля. Например: график 1–15 минут, профиль D.")
+if barstate.islast and na(volume)
+    runtime.error("У этого инструмента нет данных об объёме.")
+
+// ─── Хранилище рисунков одного профиля ──────────────────────
+type Profile
+    array<box>  boxes
+    array<line> lines
+
+method wipe(Profile p) =>
+    for b in p.boxes
+        b.delete()
+    for l in p.lines
+        l.delete()
+
+// ─── Построение профиля по набору свечей ────────────────────
+// Объём каждой свечи делится на покупки/продажи по положению закрытия
+// внутри свечи и распределяется по ценовым строкам, которые она задела.
+drawProfile(array<float> hs, array<float> ls, array<float> vs, array<float> bs, int x0, int widthBars, int pocRight) =>
+    Profile p = Profile.new(array.new<box>(), array.new<line>())
+    n = hs.size()
+    if n > 0 and widthBars > 0
+        float top = hs.max()
+        float bot = ls.min()
+        if top > bot
+            step = (top - bot) / rows
+            rb = array.new<float>(rows, 0.0)
+            rs = array.new<float>(rows, 0.0)
+            for i = 0 to n - 1
+                i0 = math.min(rows - 1, int((ls.get(i) - bot) / step))
+                i1 = math.min(rows - 1, int((hs.get(i) - bot) / step))
+                cnt = i1 - i0 + 1
+                bv = bs.get(i) / cnt
+                sv = (vs.get(i) - bs.get(i)) / cnt
+                for r = i0 to i1
+                    rb.set(r, rb.get(r) + bv)
+                    rs.set(r, rs.get(r) + sv)
+            tot = array.new<float>(rows, 0.0)
+            for r = 0 to rows - 1
+                tot.set(r, rb.get(r) + rs.get(r))
+            maxV = tot.max()
+            if maxV > 0
+                // POC и Value Area
+                poc   = tot.indexof(maxV)
+                total = tot.sum()
+                lo    = poc
+                hi    = poc
+                acc   = maxV
+                while acc < total * vaPct and (lo > 0 or hi < rows - 1)
+                    up = hi < rows - 1 ? tot.get(hi + 1) : -1.0
+                    dn = lo > 0 ? tot.get(lo - 1) : -1.0
+                    if up >= dn
+                        hi += 1
+                        acc += up
+                    else
+                        lo -= 1
+                        acc += dn
+                // Строки профиля: слева покупки, справа продажи
+                for r = 0 to rows - 1
+                    y1   = bot + step * r
+                    y2   = y1 + step
+                    tr   = r >= lo and r <= hi ? 15 : 60
+                    lenB = int(math.round(rb.get(r) / maxV * widthBars))
+                    lenT = int(math.round(tot.get(r) / maxV * widthBars))
+                    if lenB > 0
+                        p.boxes.push(box.new(x0, y2, x0 + lenB, y1, border_width = 0, bgcolor = color.new(buyCol, tr)))
+                    if lenT > lenB
+                        p.boxes.push(box.new(x0 + lenB, y2, x0 + lenT, y1, border_width = 0, bgcolor = color.new(sellCol, tr)))
+                pocY = bot + step * (poc + 0.5)
+                p.lines.push(line.new(x0, pocY, pocRight, pocY, color = pocCol, width = 2))
+                if showVA
+                    vah = bot + step * (hi + 1)
+                    val = bot + step * lo
+                    p.lines.push(line.new(x0, vah, pocRight, vah, color = vaCol, style = line.style_dashed))
+                    p.lines.push(line.new(x0, val, pocRight, val, color = vaCol, style = line.style_dashed))
+    p
+
+// ─── Данные ─────────────────────────────────────────────────
+rng  = high - low
+buyV = rng > 0 ? volume * (close - low) / rng : volume * 0.5
+
+// текущая сессия
+var sh = array.new<float>()
+var sl = array.new<float>()
+var sv = array.new<float>()
+var sb = array.new<float>()
+// последние N свечей для живого профиля
+var lh = array.new<float>()
+var ll = array.new<float>()
+var lv = array.new<float>()
+var lb = array.new<float>()
+
+var Profile cur   = na
+var Profile live  = na
+var past          = array.new<Profile>()
+var int sessStart = 0
+var int lastLen   = 0
+
+// ─── Новая сессия: фиксируем профиль прошедшей ─────────────
+if timeframe.change(sessTf) and sh.size() > 0
+    lastLen := bar_index - sessStart
+    if maxSess > 0
+        past.push(drawProfile(sh, sl, sv, sb, sessStart, int(lastLen * widthPct / 100), bar_index - 1))
+    while past.size() > maxSess
+        past.shift().wipe()
+    sh.clear()
+    sl.clear()
+    sv.clear()
+    sb.clear()
+    sessStart := bar_index
+
+if not na(volume)
+    sh.push(high)
+    sl.push(low)
+    sv.push(volume)
+    sb.push(buyV)
+    lh.push(high)
+    ll.push(low)
+    lv.push(volume)
+    lb.push(buyV)
+    while lh.size() > liveBars
+        lh.shift()
+        ll.shift()
+        lv.shift()
+        lb.shift()
+
+// ─── Последняя свеча: перерисовка на каждом тике ───────────
+if barstate.islast
+    if not na(cur)
+        cur.wipe()
+    curLen = math.max(bar_index - sessStart + 1, lastLen)
+    cur := drawProfile(sh, sl, sv, sb, sessStart, int(curLen * widthPct / 100), bar_index)
+
+    if not na(live)
+        live.wipe()
+    if showLive
+        x0 = bar_index + liveOffset
+        live := drawProfile(lh, ll, lv, lb, x0, liveWidth, x0 + liveWidth)
