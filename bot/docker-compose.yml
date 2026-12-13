@@ -1,0 +1,38 @@
+# Бот Monvy: терминал MT5 + бот + две защищённые ссылки Cloudflare.
+# Запуск: docker compose up -d     Ссылки и ключ: ./links.sh
+services:
+  mt5:
+    image: gmag11/metatrader5_vnc:2.4
+    container_name: mt5
+    restart: unless-stopped
+    volumes:
+      - ./mt5:/config
+    environment:
+      - CUSTOM_USER=${VNC_USER}
+      - PASSWORD=${VNC_PASSWORD}
+    profiles: ["mt5"]
+
+  bot:
+    build: .
+    container_name: monvy-bot
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/data
+    environment:
+      - API_KEY=${API_KEY}
+
+  # ссылка для сайта (раздел «Бот»)
+  tunnel-bot:
+    image: cloudflare/cloudflared:2026.9.3
+    container_name: monvy-tunnel-bot
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://monvy-bot:8080
+
+  # ссылка на терминал MT5 в браузере (вход в счёт, просмотр сделок)
+  tunnel-mt5:
+    image: cloudflare/cloudflared:2026.9.3
+    container_name: monvy-tunnel-mt5
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://mt5:3000
+    profiles: ["mt5"]
