@@ -69,6 +69,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sess span{color:var(--dim);font-size:12px}
 .clock{height:38px;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--mute)}
 
+.burger{display:none;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.burger svg{width:22px;height:22px}
+.scrim{position:fixed;inset:0;z-index:25;background:rgba(10,5,12,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+
 /* Тикер-лента */
 .tape{min-height:46px;border-bottom:1px solid var(--line)}
 
@@ -120,26 +124,27 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 @media (max-width:800px){
   .app,.app.open{grid-template-columns:minmax(0,1fr)}
-  .side{position:fixed;z-index:20;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--line)}
-  .brand,.sep,.side .bottom,.soon{display:none}
-  .nav{flex-direction:row;flex:1;justify-content:space-around}
-  .nav a{flex-direction:column;justify-content:center;gap:2px;height:56px;padding:0 6px;font-size:11px}
-  .nav a.on::before{display:none}
+  /* меню — выезжающая панель слева */
+  .side{position:fixed;z-index:30;inset:0 auto 0 0;width:270px;height:100%;padding:16px 12px;transform:translateX(-100%);transition:transform .22s ease;box-shadow:none}
+  .app.drawer .side{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+  .app.drawer .scrim{opacity:1;pointer-events:auto}
+  .side .bottom{display:none}
   .lbl{opacity:1}
+  .burger{display:grid}
   .bar{height:auto;flex-wrap:wrap;gap:10px;padding:10px 12px}
   .sessions{margin-left:0;order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible}
   .sess{height:34px;padding:0 6px;gap:5px;font-size:12px;justify-content:center;overflow:hidden}
   .sess i{flex:none;width:7px;height:7px}
+  .sess span{display:none}
   .info{display:none}
   .clock{margin-left:auto}
-  .work{padding:12px 12px 90px}
+  .work{padding:12px}
   .head{padding:10px}
   .tabs{width:100%}
   .tabs button{flex:1;min-width:0;height:44px}
   .tabs button small{display:none}
-  .sess span{display:none}
-  .chart{min-height:62vh}
-  .note{padding:0 12px 90px}
+  .chart{min-height:66vh}
+  .note{padding:0 12px 20px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -162,8 +167,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     </div>
   </aside>
 
+  <div class="scrim" id="scrim"></div>
   <div class="main">
     <header class="bar">
+      <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
       <div class="crumb"><small>Monvy · Терминал</small><b id="crumb">График</b></div>
       <div class="sessions" id="sessions"></div>
       <div class="clock mono" id="clock">--:--:-- UTC</div>
@@ -225,9 +234,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   const icon = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const pages = [
     { id: 'chart',      name: 'График',      svg: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>' },
-    { id: 'watch',      name: 'Watchlist',   svg: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', soon: 1 },
-    { id: 'indicators', name: 'Индикаторы',  svg: '<path d="M6 20V10M12 20V4M18 20v-7"/>', soon: 1 },
-    { id: 'journal',    name: 'Журнал',      svg: '<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/>', soon: 1 },
     { id: 'settings',   name: 'Настройки',   svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', soon: 1 },
   ];
   const sessions = [
@@ -254,6 +260,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     save('monvy-menu', open ? 'open' : 'closed');
     $('toggle').setAttribute('aria-label', open ? 'Свернуть меню' : 'Развернуть меню');
   });
+
+  const setDrawer = on => {
+    app.classList.toggle('drawer', on);
+    $('burger').setAttribute('aria-expanded', on);
+  };
+  $('burger').addEventListener('click', () => setDrawer(!app.classList.contains('drawer')));
+  $('scrim').addEventListener('click', () => setDrawer(false));
+  $('nav').addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 
   // ── Виджеты TradingView ──────────────────
   function embed(el, file, config) {
