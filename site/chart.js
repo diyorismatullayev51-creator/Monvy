@@ -7,7 +7,7 @@ window.MyChart = (() => {
   const C = {
     bg: '#131315', grid: '#1b1b1e', text: '#a1a1aa', border: '#232327',
     up: '#4fd1a5', down: '#ff6b7f', ma: '#ffb300',
-    buy: [79, 209, 165], sell: [168, 85, 247], vol: [245, 158, 11],
+    buy: [79, 209, 165], sell: [255, 107, 127], vol: [245, 158, 11],
   };
   const MA_LEN = 20;
 
@@ -16,7 +16,7 @@ window.MyChart = (() => {
   const TF_MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
   const SUB = { '1m': '1s', '5m': '1s', '15m': '1s', '1h': '1m', '4h': '1m', '1d': '15m' };
   const SUB_MS = { '1s': 1e3, '1m': 6e4, '15m': 9e5 };
-  const FP_SPACING = 60;          // с какой ширины свечи (px) включается футпринт
+  const FP_SPACING = 32;          // с какой ширины свечи (px) включается футпринт
   const fp = new Map();           // открытие свечи (мс) → Map(открытие мелкой свечи → {h,l,v,b})
   const fpLoaded = new Set(), fpPending = new Set();
   let fpMode = false;
@@ -34,6 +34,15 @@ window.MyChart = (() => {
     if (a >= 100) return Math.round(v).toString();
     if (a >= 10) return v.toFixed(1);
     return v.toFixed(2);
+  }
+  // короткий формат для ячеек футпринта: 12 · 4.2 · 0.08 · 1.3K
+  function short(v) {
+    const a = Math.abs(v);
+    if (a >= 1e4) return Math.round(v / 1e3) + 'K';
+    if (a >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+    if (a >= 10) return Math.round(v).toString();
+    if (a >= 0.1) return v.toFixed(1);
+    return a ? v.toFixed(2) : '0';
   }
   const signed = v => (v > 0 ? '+' : '') + num(v);
 
@@ -96,7 +105,7 @@ window.MyChart = (() => {
       candles.setData(data.map(candle));
       setVolume();
       chart.priceScale('right').applyOptions({ autoScale: true });
-      const fitBars = Math.max(6, Math.floor((host.clientWidth - 80) / 40));   // ~40px на свечу — чтобы цифры читались
+      const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
       connect(my);
@@ -191,8 +200,8 @@ window.MyChart = (() => {
     if (p0 === null || p1 === null) return;
     const step = nice(Math.abs(p0 - p1));             // высота строки ~15px
     const y = p => candles.priceToCoordinate(p);
-    const cw = Math.max(10, space - 6);
-    const font = cw >= 70 ? 11 : 10;
+    const cw = Math.max(10, space - 4);
+    const font = cw >= 70 ? 11 : cw >= 46 ? 10 : 9;
     ctx.font = `600 ${font}px Inter, sans-serif`;
     ctx.textBaseline = 'middle';
 
@@ -228,11 +237,12 @@ window.MyChart = (() => {
         ctx.fillStyle = `rgba(${r.b >= r.s ? C.buy : C.sell},${a})`;
         ctx.fillRect(x0, yTop + 0.5, cw, hh - 1);
         if (k === poc) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, yTop + 1, cw - 1, hh - 2); }
-        if (hh >= 11 && cw >= 44) {
-          ctx.fillStyle = '#f0b9ff'; ctx.textAlign = 'left';
-          ctx.fillText(num(r.s), x0 + 3, yTop + hh / 2);       // продавцы — слева
+        const ts_ = short(r.s), tb_ = short(r.b);
+        if (hh >= 10 && ctx.measureText(ts_).width + ctx.measureText(tb_).width + 6 <= cw) {   // цифры — только если помещаются
+          ctx.fillStyle = '#ffc2cc'; ctx.textAlign = 'left';
+          ctx.fillText(ts_, x0 + 2, yTop + hh / 2);       // продавцы — слева
           ctx.fillStyle = '#b6f5df'; ctx.textAlign = 'right';
-          ctx.fillText(num(r.b), x0 + cw - 3, yTop + hh / 2);  // покупатели — справа
+          ctx.fillText(tb_, x0 + cw - 2, yTop + hh / 2);  // покупатели — справа
         }
       });
       // контур тела свечи (открытие → закрытие)
@@ -378,10 +388,6 @@ window.MyChart = (() => {
       ctx.fillRect(x0, yTop, lb, hh);
       ctx.fillStyle = `rgba(${C.sell},${a})`;
       ctx.fillRect(x0 + lb, yTop, len - lb, hh);
-      if (hh >= 11 || k === poc) {                          // цифра объёма на строке
-        ctx.fillStyle = k === poc ? '#fff' : 'rgba(242,242,243,.75)';
-        ctx.fillText(num(tot[k]), x0 - 4, yTop + hh / 2);
-      }
     }
 
     ctx.textAlign = 'left';

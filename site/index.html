@@ -104,10 +104,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tools[hidden],.chart .host[hidden],.stats[hidden],.strip[hidden],.legend[hidden]{display:none}
 .stats{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 16px 8px;font-size:12px;color:var(--dim)}
 .stats b{color:var(--ink);font-weight:600}
-.stats .up{color:var(--up)} .stats .down{color:#c084fc}
+.stats .up{color:var(--up)} .stats .down{color:var(--down)}
 .legend{position:absolute;z-index:4;top:6px;left:8px;right:80px;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim);pointer-events:none;text-shadow:0 1px 2px #000}
 .legend b{color:var(--ink);font-weight:500}
-.legend .up{color:var(--up)} .legend .down{color:#c084fc}
+.legend .up{color:var(--up)} .legend .down{color:var(--down)}
 .strip{display:block;width:100%;height:66px;border-top:1px solid var(--line)}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:96px;height:52px;padding:0 14px;border-radius:9px;color:var(--mute);text-align:left}
@@ -229,7 +229,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             <div class="tools" id="tools">
               <div class="seg" id="tfs"></div>
               <button class="chip" data-ind="vol" style="--c:#4fd1a5" aria-pressed="true"><i></i>Объём</button>
-              <button class="chip" data-ind="vp" style="--c:#a855f7" aria-pressed="true"><i></i>Профиль</button>
+              <button class="chip" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
@@ -255,7 +255,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           </div>
         </div>
       </div>
-      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото через токен PAXG, его цена следует за унцией золота). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график ещё сильнее — внутри свечей появятся цифры продавцов (слева) и покупателей (справа) по каждой цене; отдалите — обычный график. Nasdaq, DXY, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
+      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото через токен PAXG, его цена следует за унцией золота). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график — внутри свечей появятся цифры продавцов (слева, красным) и покупателей (справа, зелёным) по каждой цене; отдалите — обычный график. Nasdaq, DXY, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
     </section>
 
     <section class="page" id="page-other" hidden>
@@ -268,7 +268,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script src="chart.js?v=4"></script>
+<script src="chart.js?v=5"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
 {
