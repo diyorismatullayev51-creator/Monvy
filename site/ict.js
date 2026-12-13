@@ -230,17 +230,14 @@
     const kz = killzone(opts.now);
 
     // Что рисовать: ближайшие живые зоны и уровни
-    const live = gs.filter(g => g.end < 0 && g.state !== 'weak' && g.born > last - 400);
-    const above = live.filter(g => g.lo > px).sort((p, q) => p.lo - q.lo).slice(0, 2);
-    const below = live.filter(g => g.hi < px).sort((p, q) => q.hi - p.hi).slice(0, 2);
-    const inside = live.filter(g => g.lo <= px && g.hi >= px).slice(-1);
-    const levels = [];
-    [1, -1].forEach(side => {
-      const open = lv.filter(l => l.side === side && l.sweptAt < 0 && (l.kind === 'swing' || l.kind === 'eq') && (l.p - px) * side > 0)
-        .sort((p, q) => (p.p - q.p) * side).slice(0, 2);
-      levels.push(...open);
-    });
-    levels.push(...lv.filter(l => ['PDH', 'PDL', 'PWH', 'PWL'].includes(l.kind)));
+    // Рисуем минимум: по одной ближайшей FVG и одному уровню ликвидности сверху и снизу
+    const live = gs.filter(g => g.end < 0 && g.state === 'fvg' && g.born > last - 400);
+    const nearZones = [
+      live.filter(g => g.hi >= px).sort((p, q) => p.lo - q.lo)[0],
+      live.filter(g => g.lo < px).sort((p, q) => q.hi - p.hi)[0],
+    ].filter(Boolean);
+    const levels = [1, -1].map(side => lv.filter(l => l.side === side && l.sweptAt < 0 && (l.p - px) * side > 0)
+      .sort((p, q) => (p.p - q.p) * side)[0]).filter(Boolean);
 
     // Идея: сначала по направлению старшего ТФ
     const longI = idea(b, a, st, gs, lv, sw, 1), shortI = idea(b, a, st, gs, lv, sw, -1);
@@ -270,12 +267,13 @@
     }
     const head = trade
       ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
-      : bs.dir === 0 ? 'Сетапа нет: тренд неясен, лучше подождать' : `Сетапа нет: ищем ${sideName}`;
+      : bs.dir === 0 ? 'Сетапа нет · тренд неясен' : `Сетапа нет · ищем ${sideName}`;
 
     return {
       price: px, atr: a[last], bias: bs, killzone: kz,
-      zones: [...above, ...inside, ...below], levels, events: st.events.slice(-3),
-      sweeps: sw.slice(-3), range: bs.range, trade, checks, head, fmt: fmtP,
+      zones: trade ? [main.zone] : [...new Set(nearZones)], levels,
+      events: trade ? [main.mss] : st.events.slice(-1),
+      sweeps: trade ? [main.sweep] : [], range: bs.range, trade, checks, head, fmt: fmtP,
     };
   }
 
