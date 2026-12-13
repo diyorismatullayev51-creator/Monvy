@@ -107,6 +107,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stats .up{color:var(--up)} .stats .down{color:var(--down)}
 .legend{position:absolute;z-index:4;top:6px;left:8px;right:80px;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim);pointer-events:none;text-shadow:0 1px 2px #000}
 .legend b{color:var(--ink);font-weight:500}
+.idea{position:absolute;z-index:5;left:8px;bottom:34px;max-width:min(420px,calc(100% - 90px));display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 11px;border-radius:10px;border:1px solid var(--line2);background:rgba(19,19,21,.92);text-align:left;font-size:12px;color:var(--mute)}
+.idea[hidden]{display:none}
+.idea b{color:var(--ink);font:600 13px "Inter Tight",sans-serif}
+.idea b.long{color:var(--up)} .idea b.short{color:var(--down)}
+.idea ul{display:none;margin:4px 0 0;padding:0;list-style:none;gap:3px;flex-direction:column}
+.idea[aria-expanded=true] ul{display:flex}
+.idea li{display:flex;gap:6px;line-height:1.35}
+.idea li i{font-style:normal;flex:none;width:14px}
+.idea li.ok i{color:var(--up)} .idea li.no i{color:var(--dim)}
+.idea .warn{color:var(--dim);font-size:11px;margin-top:2px}
 .legend .up{color:var(--up)} .legend .down{color:var(--down)}
 .strip{display:block;width:100%;height:66px;border-top:1px solid var(--line)}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
@@ -276,6 +286,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
             </div>
             <div class="tools" id="tools">
               <div class="seg" id="tfs"></div>
+              <button class="chip" data-ind="ict" style="--c:#7c9cff" aria-pressed="false"><i></i>Анализ</button>
               <button class="chip" data-ind="vol" style="--c:#4fd1a5" aria-pressed="true"><i></i>Объём</button>
               <button class="chip" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
@@ -287,6 +298,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
+              <button class="idea" id="idea" hidden aria-expanded="false"><b id="idea-head"></b><span id="idea-sub"></span><ul id="idea-list"></ul></button>
             </div>
             <canvas class="strip" id="strip"></canvas>
           </div>
@@ -353,7 +365,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script src="chart.js?v=5"></script>
+<script src="ict.js?v=2"></script>
+<script src="chart.js?v=6"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -428,6 +441,26 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('status').lastElementChild.textContent = statusText[st];
     if (st === 'error') $('wait').textContent = 'Не удалось получить данные Binance. Проверьте интернет.';
   }
+  const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function renderIdea(r) {
+    const box = $('idea');
+    box.hidden = !r;
+    if (!r) return;
+    if (r.error) { $('idea-head').textContent = 'Анализ: нет данных старшего ТФ'; $('idea-head').className = ''; $('idea-sub').textContent = 'Проверьте интернет'; $('idea-list').innerHTML = ''; return; }
+    const t = r.trade, f = r.fmt;
+    $('idea-head').textContent = r.head;
+    $('idea-head').className = t ? (t.dir > 0 ? 'long' : 'short') : '';
+    $('idea-sub').textContent = (t ? `Вход ${f(t.entry)} · стоп ${f(t.stop)} · цель ${f(t.target)} (${t.targetName}) · ` : '') +
+      `${r.checks.filter(c => c.ok).length} из ${r.checks.length} условий · ${box.getAttribute('aria-expanded') === 'true' ? 'скрыть' : 'почему?'}`;
+    $('idea-list').innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'no'}"><i>${c.ok ? '✓' : '·'}</i>${escH(c.text)}</li>`).join('') +
+      '<li class="warn">Авто-анализ по правилам курса, не совет. Решение и риск — ваши.</li>';
+  }
+  $('idea').addEventListener('click', () => {
+    const box = $('idea');
+    box.setAttribute('aria-expanded', box.getAttribute('aria-expanded') !== 'true');
+    const sub = $('idea-sub');
+    sub.textContent = sub.textContent.replace(/(скрыть|почему\?)$/, box.getAttribute('aria-expanded') === 'true' ? 'скрыть' : 'почему?');
+  });
   function ensureLw() {
     if (lwReady) return true;
     if (!window.LightweightCharts || !window.MyChart) { $('wait').textContent = 'Не удалось загрузить график. Проверьте интернет.'; return false; }
@@ -440,6 +473,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
           `<span>Покупки <b>${st.buyPct}%</b></span><span>Сделок <b>${st.trades}</b></span>`;
       },
       onStatus: setStatus,
+      onIdea: renderIdea,
       onTick: q => {
         $('q-px').textContent = fmt(q.price);
         const ch = $('q-ch');
@@ -461,6 +495,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
     if (load(k) === 'off') c.setAttribute('aria-pressed', 'false');
+    if (load(k) === 'on') c.setAttribute('aria-pressed', 'true');
     c.addEventListener('click', () => {
       const on = c.getAttribute('aria-pressed') !== 'true';
       c.setAttribute('aria-pressed', on);
@@ -477,6 +512,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('stats').hidden = !own;
     $('strip').hidden = !own;
     $('legend').hidden = !own;
+    if (!own) $('idea').hidden = true;
     $('q-name').textContent = current.label;
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
     $('q-px').textContent = own ? '—' : '';

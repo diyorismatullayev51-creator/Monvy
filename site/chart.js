@@ -23,8 +23,12 @@ window.MyChart = (() => {
 
   let host, strip, sctx, legend, chart, candles, volume, volMa, canvas, ctx;
   let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
-  const show = { vol: true, vp: true, delta: true };
-  let onTick = () => {}, onStatus = () => {}, onStats = () => {};
+  const show = { vol: true, vp: true, delta: true, ict: false };
+  let onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
+  let ict = null, ictBusy = false, ictAgain = false;
+  const htfCache = new Map();             // символ|интервал → {at, bars}
+  const HTF = { '1m': '1h', '5m': '4h', '15m': '4h', '1h': '1d', '4h': '1d', '1d': '1w' };
+  const HTF_NAME = { '1h': '1ч', '4h': '4ч', '1d': 'дневки', '1w': 'недели' };
 
   // ── Формат чисел: 0.84 · 12.5 · 3.4K · 1.2M ──
   function num(v) {
@@ -54,6 +58,7 @@ window.MyChart = (() => {
     onTick = opts.onTick || onTick;
     onStatus = opts.onStatus || onStatus;
     onStats = opts.onStats || onStats;
+    onIdea = opts.onIdea || onIdea;
 
     chart = LightweightCharts.createChart(host, {
       autoSize: true,
@@ -108,6 +113,7 @@ window.MyChart = (() => {
       const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
+      if (show.ict) analyze();
       connect(my);
     } catch (e) {
       if (my === token) onStatus('error');
@@ -127,7 +133,7 @@ window.MyChart = (() => {
       const b = { t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n };
       const last = data[data.length - 1];
       if (last && b.time === last.time) data[data.length - 1] = b;
-      else if (!last || b.time > last.time) data.push(b);
+      else if (!last || b.time > last.time) { data.push(b); if (show.ict) analyze(); }
       else return;
       const i = data.length - 1;
       candles.update(candle(b));
@@ -303,7 +309,8 @@ window.MyChart = (() => {
       setFpMode(on);
       fit(canvas, ctx, host.clientWidth, host.clientHeight);
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
-      if (!on) drawProfile(from, to);   // при футпринте профиль справа не нужен — он закрыл бы свечи
+      if (!on && !(show.ict && ict)) drawProfile(from, to);   // анализ рисует свои зоны справа — профиль бы их закрыл   // при футпринте профиль справа не нужен — он закрыл бы свечи
+      drawAnalysis(host.clientWidth - chart.priceScale('right').width());
       drawStrip(from, to);
       drawLegend();
       stats(from, to);
@@ -463,7 +470,130 @@ window.MyChart = (() => {
   function toggle(name, on) {
     show[name] = on;
     if (name === 'vol' && data.length) setVolume();
+    if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; onIdea(null); } }
     redraw();
+  }
+
+  // ── Авто-анализ ICT ────────────────────────
+  async function bars(symbol, interval, limit) {
+    const key = symbol + '|' + interval, c = htfCache.get(key);
+    if (c && Date.now() - c.at < 60e3) return c.bars;
+    const kl = await fetch(`${REST}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`).then(r => r.json());
+    if (!Array.isArray(kl)) throw new Error('bad data');
+    const out = kl.map(toBar);
+    htfCache.set(key, { at: Date.now(), bars: out });
+    return out;
+  }
+  async function analyze() {
+    if (!window.ICT) return;
+    if (ictBusy) { ictAgain = true; return; }
+    ictBusy = true;
+    const my = token, htf = HTF[tf];
+    try {
+      const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
+      if (my !== token || !show.ict) return;
+      ict = ICT.analyze(data, h, d, { htfName: HTF_NAME[htf] });
+      onIdea(ict);
+      redraw();
+    } catch (e) {
+      if (my === token && show.ict) onIdea({ error: true });
+    } finally {
+      ictBusy = false;
+      if (ictAgain) { ictAgain = false; analyze(); }
+    }
+  }
+
+  function drawAnalysis(right) {
+    if (!show.ict || !ict || ict.error) return;
+    const ts = chart.timeScale(), h = host.clientHeight;
+    const X = i => ts.logicalToCoordinate(i), Y = p => candles.priceToCoordinate(p);
+    const f = ict.fmt;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, right, h); ctx.clip();
+    ctx.font = '600 10px Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    const label = (text, x, y, color, align = 'right') => {
+      ctx.textAlign = align;
+      ctx.fillStyle = 'rgba(10,10,11,.75)';
+      const w = ctx.measureText(text).width + 8;
+      ctx.fillRect(align === 'right' ? x - w : align === 'center' ? x - w / 2 : x, y - 7, w, 14);
+      ctx.fillStyle = color;
+      ctx.fillText(text, align === 'right' ? x - 4 : align === 'center' ? x : x + 4, y);
+    };
+    const GREEN = [79, 209, 165], RED = [255, 107, 127], BLUE = '#7c9cff', GOLD = '#f5b041';
+
+    // premium / discount: середина диапазона старшего ТФ
+    if (ict.range) {
+      const y = Y(ict.range.eq);
+      if (y !== null) {
+        ctx.strokeStyle = 'rgba(161,161,170,.35)'; ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]);
+        label('0.5 · выше premium, ниже discount', 6, y, '#a1a1aa', 'left');
+      }
+    }
+    // FVG / IFVG
+    ict.zones.forEach(z => {
+      const x = Math.max(0, X(z.state === 'ifvg' ? z.inv : z.i) ?? 0), y1 = Y(z.hi), y2 = Y(z.lo);
+      if (y1 === null || y2 === null || x >= right) return;
+      const c = z.dir > 0 ? GREEN : RED;
+      ctx.fillStyle = `rgba(${c},.14)`;
+      ctx.fillRect(x, y1, right - x, Math.max(2, y2 - y1));
+      ctx.strokeStyle = `rgba(${c},.55)`; ctx.lineWidth = 1;
+      if (z.state === 'ifvg') ctx.setLineDash([4, 3]);
+      ctx.strokeRect(x + .5, y1 + .5, right - x - 1, Math.max(1, y2 - y1 - 1));
+      ctx.setLineDash([1, 3]);
+      const yc = Y(z.ce);
+      ctx.beginPath(); ctx.moveTo(x, yc); ctx.lineTo(right, yc); ctx.stroke();
+      ctx.setLineDash([]);
+      label(`${z.dir > 0 ? 'Бычий' : 'Медвежий'} ${z.state === 'ifvg' ? 'IFVG' : 'FVG'}`, right - 4, Math.min(y1, y2) + 8, `rgb(${c})`);
+    });
+    // Ликвидность
+    ict.levels.forEach(l => {
+      const y = Y(l.p);
+      if (y === null || y < 0 || y > h) return;
+      const key = ['PDH', 'PDL', 'PWH', 'PWL'].includes(l.kind);
+      const x = key ? 0 : Math.max(0, X(l.i) ?? 0);
+      const swept = l.sweptAt >= 0;
+      ctx.strokeStyle = key ? GOLD : BLUE; ctx.globalAlpha = swept ? .35 : .9; ctx.lineWidth = 1;
+      if (key || swept) ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      const name = key ? `${l.kind} ${f(l.p)}${swept ? ' · снят' : ''}` : l.kind === 'eq' ? (l.side > 0 ? 'Равные вершины (EQH)' : 'Равные донья (EQL)') : (l.side > 0 ? 'Buyside ликвидность' : 'Sellside ликвидность');
+      label(name, right - 4, y - 9, key ? GOLD : BLUE);
+    });
+    // BOS / MSS
+    ict.events.forEach(e => {
+      const x1 = X(e.from), x2 = X(e.i), y = Y(e.level);
+      if (x1 === null || x2 === null || y === null || x2 < 0) return;
+      ctx.strokeStyle = 'rgba(242,242,243,.5)'; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#e4e4e7'; ctx.textAlign = 'center';
+      ctx.fillText(e.type, (x1 + x2) / 2, y + (e.dir > 0 ? -7 : 8));
+    });
+    // Сбор ликвидности
+    ict.sweeps.forEach(s => {
+      const x = X(s.i), y = Y(s.ext);
+      if (x === null || y === null || x < 0 || x > right) return;
+      ctx.fillStyle = GOLD; ctx.textAlign = 'center';
+      ctx.fillText('$ sweep', x, y + (s.dir > 0 ? 12 : -10));
+    });
+    // Идея сделки
+    const t = ict.trade;
+    if (t) {
+      const x1 = Math.max(0, X(t.i) ?? 0), x2 = Math.min(right, Math.max(x1 + 70, X(data.length - 1 + 12) ?? right));
+      const ye = Y(t.entry), yt = Y(t.target), ys = Y(t.stop);
+      if (ye !== null && yt !== null && ys !== null) {
+        ctx.fillStyle = 'rgba(79,209,165,.22)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
+        ctx.fillStyle = 'rgba(255,107,127,.22)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.strokeStyle = '#f2f2f3'; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2, ye); ctx.stroke(); ctx.setLineDash([]);
+        const pct = p => ((p - t.entry) / t.entry * 100);
+        const mid = (x1 + x2) / 2;
+        label(`Цель ${pct(t.target) >= 0 ? '+' : ''}${pct(t.target).toFixed(2)}% @ ${f(t.target)}`, mid, yt + (t.dir > 0 ? 9 : -9), 'rgb(79,209,165)', 'center');
+        label(`Стоп ${pct(t.stop) >= 0 ? '+' : ''}${pct(t.stop).toFixed(2)}% @ ${f(t.stop)}`, mid, ys + (t.dir > 0 ? -9 : 9), 'rgb(255,107,127)', 'center');
+        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · вход ${f(t.entry)}`, mid, ye + (t.dir > 0 ? -10 : 10), '#f2f2f3', 'center');
+      }
+    }
+    ctx.restore();
   }
   
   return { mount, load, stop, toggle, show };

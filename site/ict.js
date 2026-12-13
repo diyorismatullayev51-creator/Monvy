@@ -1,0 +1,284 @@
+/* Monvy — авто-анализ по модели ICT (конспект Bootcamp 2.0).
+   Чистые функции: на входе свечи {t, open, high, low, close}, на выходе зоны, уровни и идея сделки.
+   Числовые параметры (ATR-множители, допуски) — подбираемые, в курсе их нет. */
+(function (root) {
+  'use strict';
+
+  const P = {
+    atrLen: 14,
+    dispK: 1.5,        // displacement: тело > 1.5·ATR
+    eqTol: 0.1,        // equal highs/lows: разница ≤ 0.1·ATR
+    fvgMin: 0.05,      // FVG меньше 0.05·ATR не считаем
+    lookback: 80,      // сколько последних свечей ищем сбор ликвидности
+    mssWithin: 30,     // MSS должен случиться не позже чем через 30 свечей после сбора
+    stopPad: 0.1,      // запас стопа за экстремумом, в ATR
+    minRR: 1,          // цель — ликвидность не ближе 1R
+  };
+
+  /* ── базовые расчёты ── */
+  function atr(b, n = P.atrLen) {
+    const out = new Array(b.length).fill(0);
+    let s = 0;
+    for (let i = 0; i < b.length; i++) {
+      const tr = i ? Math.max(b[i].high - b[i].low, Math.abs(b[i].high - b[i - 1].close), Math.abs(b[i].low - b[i - 1].close)) : b[i].high - b[i].low;
+      if (i < n) { s += tr; out[i] = s / (i + 1); } else out[i] = (out[i - 1] * (n - 1) + tr) / n;
+    }
+    return out;
+  }
+  function ema(vals, n) {
+    const k = 2 / (n + 1), out = [];
+    vals.forEach((v, i) => out.push(i ? v * k + out[i - 1] * (1 - k) : v));
+    return out;
+  }
+  const body = x => Math.abs(x.close - x.open);
+
+  /* Swing: фрактал. side=1 — классические 3 свечи, side=2 — 5 свечей (для ликвидности, меньше шума). */
+  function swings(b, side = 1) {
+    const hi = [], lo = [];
+    for (let i = side; i < b.length - side; i++) {
+      let h = true, l = true;
+      for (let k = 1; k <= side; k++) {
+        if (!(b[i].high > b[i - k].high && b[i].high >= b[i + k].high)) h = false;
+        if (!(b[i].low < b[i - k].low && b[i].low <= b[i + k].low)) l = false;
+      }
+      if (h) hi.push({ i, p: b[i].high, conf: i + side });
+      if (l) lo.push({ i, p: b[i].low, conf: i + side });
+    }
+    return { hi, lo };
+  }
+
+  /* Структура: BOS — закрытие телом за swing по тренду; MSS (CHoCH) — первое закрытие против тренда. */
+  function structure(b, a) {
+    const sw = swings(b, 1);
+    const byConf = new Map();
+    sw.hi.forEach(s => byConf.set('h' + s.conf, s));
+    sw.lo.forEach(s => byConf.set('l' + s.conf, s));
+    let sh = null, sl = null, trend = 0;
+    const events = [];
+    for (let j = 0; j < b.length; j++) {
+      const nh = byConf.get('h' + j), nl = byConf.get('l' + j);
+      if (nh) sh = nh;
+      if (nl) sl = nl;
+      const disp = Math.max(body(b[j]), j ? body(b[j - 1]) : 0) > P.dispK * a[j];
+      if (sh && b[j].close > sh.p) {
+        events.push({ type: trend === -1 ? 'MSS' : 'BOS', dir: 1, i: j, from: sh.i, level: sh.p, disp });
+        trend = 1; sh = null;
+      } else if (sl && b[j].close < sl.p) {
+        events.push({ type: trend === 1 ? 'MSS' : 'BOS', dir: -1, i: j, from: sl.i, level: sl.p, disp });
+        trend = -1; sl = null;
+      }
+    }
+    return { trend, events, sw };
+  }
+
+  /* FVG и IFVG. Бычий: low[i] > high[i-2]; медвежий: high[i] < low[i-2].
+     Закрытие телом за серединой — зона слабая; закрытие насквозь — IFVG (роль меняется). */
+  function gaps(b, a) {
+    const out = [];
+    for (let i = 2; i < b.length; i++) {
+      const x = b[i - 2], z = b[i];
+      let g = null;
+      if (z.low > x.high && z.low - x.high >= P.fvgMin * a[i]) g = { dir: 1, lo: x.high, hi: z.low };
+      else if (z.high < x.low && x.low - z.high >= P.fvgMin * a[i]) g = { dir: -1, lo: z.high, hi: x.low };
+      if (!g) continue;
+      g.i = i - 1; g.born = i; g.ce = (g.lo + g.hi) / 2; g.state = 'fvg'; g.inv = -1; g.end = -1; g.touched = false;
+      for (let j = i + 1; j < b.length && g.end < 0; j++) {
+        const c = b[j].close;
+        if (g.state === 'ifvg') {                        // после инверсии зона работает в обратную сторону
+          if (g.dir === 1 ? c > g.hi : c < g.lo) g.end = j;
+          else if (g.dir === 1 ? b[j].high >= g.lo : b[j].low <= g.hi) g.touched = true;
+          continue;
+        }
+        if (g.dir === 1 ? c < g.lo : c > g.hi) {         // пробит телом насквозь → IFVG
+          g.dir = -g.dir; g.state = 'ifvg'; g.inv = j; g.touched = false;
+        } else if (g.state === 'fvg' && (g.dir === 1 ? c < g.ce : c > g.ce)) g.state = 'weak';
+        else if (g.dir === 1 ? b[j].low <= g.hi : b[j].high >= g.lo) g.touched = true;
+      }
+      out.push(g);
+    }
+    return out;
+  }
+
+  /* Ликвидность: swing high/low (5 свечей), равные вершины/донья, PDH/PDL, PWH/PWL. */
+  function liquidity(b, a, daily) {
+    const sw = swings(b, 2), last = b.length - 1, A = a[last];
+    const lv = [];
+    const take = (s, side) => {
+      let sweptAt = -1;
+      for (let j = s.conf + 1; j <= last; j++) if (side > 0 ? b[j].high > s.p : b[j].low < s.p) { sweptAt = j; break; }
+      lv.push({ side, p: s.p, i: s.i, from: s.conf, kind: 'swing', sweptAt });
+    };
+    sw.hi.forEach(s => take(s, 1));
+    sw.lo.forEach(s => take(s, -1));
+    // Equal highs/lows среди нетронутых
+    [1, -1].forEach(side => {
+      const open = lv.filter(l => l.side === side && l.kind === 'swing' && l.sweptAt < 0);
+      open.forEach((l, k) => {
+        const twin = open.slice(k + 1).find(o => Math.abs(o.p - l.p) <= P.eqTol * A);
+        if (twin) { l.kind = 'eq'; twin.kind = 'eq-dup'; }
+      });
+    });
+    if (daily && daily.length > 2) {
+      const dayStart = daily[daily.length - 1].t;
+      const firstToday = b.findIndex(x => x.t >= dayStart);
+      const pd = daily[daily.length - 2];
+      const wk = t => Math.floor((t / 864e5 + 3) / 7);
+      const cw = wk(dayStart);
+      const prevW = daily.filter(d => wk(d.t) === cw - 1);
+      const lvl = (side, p, kind, from) => {
+        let sweptAt = -1;
+        for (let j = Math.max(0, from); j <= last; j++) if (side > 0 ? b[j].high > p : b[j].low < p) { sweptAt = j; break; }
+        lv.push({ side, p, i: Math.max(0, from), from: Math.max(0, from), kind, sweptAt });
+      };
+      const fromDay = firstToday < 0 ? last : firstToday;
+      lvl(1, pd.high, 'PDH', fromDay); lvl(-1, pd.low, 'PDL', fromDay);
+      if (prevW.length) {
+        const wStart = b.findIndex(x => wk(x.t) === cw);
+        const from = wStart < 0 ? last : wStart;
+        lvl(1, Math.max(...prevW.map(d => d.high)), 'PWH', from);
+        lvl(-1, Math.min(...prevW.map(d => d.low)), 'PWL', from);
+      }
+    }
+    return lv.filter(l => l.kind !== 'eq-dup');
+  }
+
+  /* Сбор ликвидности: тень за уровнем и закрытие телом обратно. */
+  function sweeps(b, lv) {
+    const out = [], from = Math.max(0, b.length - P.lookback);
+    lv.forEach(l => {
+      const j = l.sweptAt;
+      if (j < from || j < 0) return;
+      const x = b[j];
+      if (l.side > 0 ? x.close < l.p : x.close > l.p) out.push({ dir: -l.side, i: j, level: l.p, ext: l.side > 0 ? x.high : x.low, kind: l.kind });
+    });
+    return out.sort((p, q) => p.i - q.i);
+  }
+
+  function killzone(now = new Date()) {
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23', weekday: 'short' });
+    const parts = Object.fromEntries(f.formatToParts(now).map(p => [p.type, p.value]));
+    if (parts.weekday === 'Sat' || parts.weekday === 'Sun') return null;
+    const m = +parts.hour * 60 + +parts.minute;
+    const zones = [['Лондон', 120, 300], ['Нью-Йорк', 420, 600], ['Нью-Йорк PM', 810, 960]];
+    const z = zones.find(([, s, e]) => m >= s && m < e);
+    return z ? z[0] : null;
+  }
+
+  /* Направление старшего ТФ: структура + EMA 50/200. */
+  function bias(h) {
+    if (!h || h.length < 60) return { dir: 0, text: 'мало данных старшего ТФ' };
+    const a = atr(h), st = structure(h, a);
+    const closes = h.map(x => x.close);
+    const e50 = ema(closes, 50), e200 = ema(closes, 200);
+    const last = h.length - 1, c = closes[last];
+    const score = st.trend + Math.sign(c - e50[last]) + (h.length >= 200 ? Math.sign(e50[last] - e200[last]) : 0);
+    const dir = Math.abs(score) >= 2 ? Math.sign(score) : 0;
+    const parts = [st.trend > 0 ? 'структура вверх' : st.trend < 0 ? 'структура вниз' : 'структуры нет',
+      c > e50[last] ? 'цена выше EMA 50' : 'цена ниже EMA 50'];
+    if (h.length >= 200) parts.push(e50[last] > e200[last] ? 'EMA 50 выше 200' : 'EMA 50 ниже 200');
+    // Диапазон для premium/discount: последний swing high и swing low старшего ТФ
+    const sh = st.sw.hi[st.sw.hi.length - 1], sl = st.sw.lo[st.sw.lo.length - 1];
+    const range = sh && sl && sh.p > sl.p ? { hi: sh.p, lo: sl.p, eq: (sh.p + sl.p) / 2 } : null;
+    return { dir, text: parts.join(', '), range, ema50: e50[last] };
+  }
+
+  /* Идея сделки по модели автора: sweep → displacement/MSS → FVG/IFVG → вход на ретесте. */
+  function idea(b, a, st, gs, lv, sw, d) {
+    const last = b.length - 1, A = a[last], px = b[last].close;
+    const sweep = sw.filter(s => s.dir === d).pop();
+    if (!sweep) return { d, step: 0 };
+    const mss = st.events.find(e => e.dir === d && e.i >= sweep.i && e.i - sweep.i <= P.mssWithin);
+    if (!mss) return { d, step: 1, sweep };
+    const zones = gs.filter(g => g.dir === d && g.end < 0 && g.state !== 'weak' &&
+      (g.state === 'ifvg' ? g.inv >= sweep.i : g.born >= sweep.i));
+    const zone = zones.pop();
+    if (!zone) return { d, step: 2, sweep, mss };
+    let ext = sweep.ext;
+    for (let j = sweep.i; j <= Math.max(mss.i, zone.state === 'ifvg' ? zone.inv : zone.born); j++) ext = d > 0 ? Math.min(ext, b[j].low) : Math.max(ext, b[j].high);
+    const stop = ext - d * P.stopPad * A;
+    const inZone = px <= zone.hi && px >= zone.lo;
+    const entry = inZone ? px : d > 0 ? zone.hi : zone.lo;
+    const risk = (entry - stop) * d;
+    if (risk <= 0) return { d, step: 2, sweep, mss };
+    const since = zone.state === 'ifvg' ? zone.inv : zone.born;
+    const targets = lv.filter(l => l.side === d && (l.sweptAt < 0 || l.sweptAt > since) && (l.p - entry) * d >= P.minRR * risk)
+      .sort((p, q) => (p.p - q.p) * d);
+    const tg = targets[0];
+    const target = tg ? tg.p : entry + d * 2 * risk;
+    for (let j = since + 1; j <= last; j++) {
+      if (d > 0 ? b[j].low <= stop : b[j].high >= stop) return { d, step: 2, sweep, mss, dead: 'стоп' };
+      if (d > 0 ? b[j].high >= target : b[j].low <= target) return { d, step: 2, sweep, mss, dead: 'цель' };
+    }
+    return {
+      d, step: 3, sweep, mss, zone, entry, stop, target, targetKind: tg ? tg.kind : '2R',
+      rr: Math.abs(target - entry) / risk, inZone, i: since,
+    };
+  }
+
+  const NAMES = { swing: d => d > 0 ? 'Buyside' : 'Sellside', eq: d => d > 0 ? 'EQH' : 'EQL', PDH: () => 'PDH', PDL: () => 'PDL', PWH: () => 'PWH', PWL: () => 'PWL', '2R': () => '2R' };
+  const KIND = { swing: d => d > 0 ? 'swing high' : 'swing low', eq: d => d > 0 ? 'равные вершины' : 'равные донья', PDH: () => 'максимум прошлого дня', PDL: () => 'минимум прошлого дня', PWH: () => 'максимум прошлой недели', PWL: () => 'минимум прошлой недели' };
+  const fmtP = v => v >= 1000 ? v.toFixed(1) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
+
+  function analyze(b, htf, daily, opts = {}) {
+    if (!b || b.length < 50) return null;
+    const a = atr(b), last = b.length - 1, px = b[last].close;
+    const st = structure(b, a);
+    const gs = gaps(b, a);
+    const lv = liquidity(b, a, daily);
+    const sw = sweeps(b, lv);
+    const bs = bias(htf);
+    const kz = killzone(opts.now);
+
+    // Что рисовать: ближайшие живые зоны и уровни
+    const live = gs.filter(g => g.end < 0 && g.state !== 'weak' && g.born > last - 400);
+    const above = live.filter(g => g.lo > px).sort((p, q) => p.lo - q.lo).slice(0, 2);
+    const below = live.filter(g => g.hi < px).sort((p, q) => q.hi - p.hi).slice(0, 2);
+    const inside = live.filter(g => g.lo <= px && g.hi >= px).slice(-1);
+    const levels = [];
+    [1, -1].forEach(side => {
+      const open = lv.filter(l => l.side === side && l.sweptAt < 0 && (l.kind === 'swing' || l.kind === 'eq') && (l.p - px) * side > 0)
+        .sort((p, q) => (p.p - q.p) * side).slice(0, 2);
+      levels.push(...open);
+    });
+    levels.push(...lv.filter(l => ['PDH', 'PDL', 'PWH', 'PWL'].includes(l.kind)));
+
+    // Идея: сначала по направлению старшего ТФ
+    const longI = idea(b, a, st, gs, lv, sw, 1), shortI = idea(b, a, st, gs, lv, sw, -1);
+    const main = bs.dir > 0 ? longI : bs.dir < 0 ? shortI : (longI.step >= shortI.step ? longI : shortI);
+    const d = main.d;
+    const pd = bs.range && main.zone ? ((main.zone.lo + main.zone.hi) / 2 - bs.range.eq) * d < 0 : null;
+    const sideName = d > 0 ? 'лонг' : 'шорт';
+    const lastSweep = main.sweep;
+
+    const checks = [
+      { ok: bs.dir !== 0 && bs.dir === d, text: bs.dir === 0 ? `Тренд старшего ТФ неясен (${bs.text})` : `Тренд ${opts.htfName || 'старшего ТФ'}: ${bs.dir > 0 ? 'вверх' : 'вниз'} — ${bs.text}` },
+      { ok: !!lastSweep, text: lastSweep ? `Снята ${d > 0 ? 'sell-side' : 'buy-side'} ликвидность ${fmtP(lastSweep.level)} (${KIND[lastSweep.kind] ? KIND[lastSweep.kind](-d) : lastSweep.kind})` : `Ждём сбор ${d > 0 ? 'sell-side ликвидности снизу' : 'buy-side ликвидности сверху'}` },
+      { ok: !!main.mss, text: main.mss ? `${main.mss.type === 'MSS' ? 'MSS (смена структуры)' : 'BOS'} ${d > 0 ? 'вверх' : 'вниз'}${main.mss.disp ? ' с импульсом' : ', импульс слабый'}` : 'Ждём слом структуры (MSS) с импульсом' },
+      { ok: !!main.zone, text: main.zone ? `${main.zone.state === 'ifvg' ? 'IFVG' : 'FVG'} для входа ${fmtP(main.zone.lo)}–${fmtP(main.zone.hi)}` : 'Ждём FVG/IFVG после слома' },
+      { ok: pd === true, text: pd === null ? 'Premium/discount: нет диапазона' : pd ? `Зона в ${d > 0 ? 'discount (дёшево)' : 'premium (дорого)'}` : `Зона в ${d > 0 ? 'premium — для лонга дорого' : 'discount — для шорта дёшево'}` },
+      { ok: !!kz, text: kz ? `Сейчас киллзона: ${kz}` : 'Сейчас не киллзона: лучше ждать Лондон или Нью-Йорк' },
+    ];
+    if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
+
+    let trade = null;
+    if (main.step === 3 && bs.dir === d) {
+      trade = {
+        dir: d, entry: main.entry, stop: main.stop, target: main.target, rr: main.rr, i: main.i,
+        targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
+        score: checks.filter(c => c.ok).length,
+      };
+    }
+    const head = trade
+      ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
+      : bs.dir === 0 ? 'Сетапа нет: тренд неясен, лучше подождать' : `Сетапа нет: ищем ${sideName}`;
+
+    return {
+      price: px, atr: a[last], bias: bs, killzone: kz,
+      zones: [...above, ...inside, ...below], levels, events: st.events.slice(-3),
+      sweeps: sw.slice(-3), range: bs.range, trade, checks, head, fmt: fmtP,
+    };
+  }
+
+  const api = { analyze, atr, ema, swings, structure, gaps, liquidity, sweeps, bias, killzone, P };
+  if (typeof module !== 'undefined') module.exports = api; else root.ICT = api;
+})(this);
