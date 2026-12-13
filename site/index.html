@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monvy — графики</title>
+<meta name="description" content="Торговый терминал: живые графики XAU/USD, Nasdaq и DXY.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a0f1f; --panel:#221528; --line:#33233b; --ink:#f4eef6; --mute:#a593b3;
+  --rose:#ff8fa3; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
+  --side:232px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+
+/* Каркас */
+.app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+
+/* Меню слева */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:20px 14px;background:var(--panel);border-right:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 22px;font:600 22px/1 "Inter Tight",sans-serif;letter-spacing:-.02em}
+.logo svg{flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--mute);font-weight:500}
+.nav a svg{flex:none;width:20px;height:20px}
+.nav a:hover{background:#2c1d33;color:var(--ink)}
+.nav a.on{background:#3a2340;color:var(--ink)}
+.nav a.on svg{color:var(--rose)}
+.nav .soon{margin-left:auto;font-size:12px;color:var(--dusk)}
+.side .foot{margin-top:auto;padding:12px;font-size:13px;color:var(--dusk)}
+
+/* Основная часть */
+.main{display:flex;flex-direction:column;min-height:100vh;padding:20px 24px 24px;gap:16px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.top h1{margin:0;font:300 clamp(28px,4vw,44px)/1.05 "Inter Tight",sans-serif;letter-spacing:-.02em}
+.top h1 b{font-weight:600}
+.tabs{display:flex;gap:6px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.tabs button{min-height:40px;padding:0 16px;border-radius:9px;color:var(--mute);font-weight:600;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--rose);color:#1a0f1f}
+
+.tickers{min-height:46px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+
+.chart{position:relative;flex:1;min-height:520px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#131722}
+.chart > div{position:absolute;inset:0}
+.wait{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--mute);font-size:14px;pointer-events:none}
+
+.note{margin:0;font-size:13px;color:var(--dusk)}
+
+/* Заглушки разделов */
+.page{flex:1;display:flex;flex-direction:column;gap:16px}
+.page[hidden]{display:none}
+.empty{flex:1;display:grid;place-content:center;gap:8px;text-align:center;border:1px dashed var(--line);border-radius:14px;padding:40px;color:var(--mute)}
+.empty h2{margin:0;color:var(--ink);font:500 28px/1.1 "Inter Tight",sans-serif}
+
+/* Телефон: меню становится нижней панелью */
+@media (max-width:800px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:10;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--line)}
+  .logo,.side .foot,.nav .soon{display:none}
+  .nav{flex-direction:row;flex:1;justify-content:space-around}
+  .nav a{flex-direction:column;justify-content:center;gap:2px;padding:4px 8px;font-size:11px;min-height:52px}
+  .main{padding:14px 12px 84px}
+  .chart{min-height:62vh}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:0 8px}
+}
+@media (prefers-reduced-motion:no-preference){.nav a,.tabs button{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="side">
+    <a class="logo" href="#chart">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#ff8fa3"/><path d="M6 19l5-6 4 4 7-9" stroke="#1a0f1f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Monvy
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#chart" data-page="chart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+        График
+      </a>
+      <a href="#indicators" data-page="indicators">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>
+        Индикаторы <span class="soon">скоро</span>
+      </a>
+      <a href="#journal" data-page="journal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>
+        Журнал <span class="soon">скоро</span>
+      </a>
+      <a href="#news" data-page="news">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>
+        Новости <span class="soon">скоро</span>
+      </a>
+      <a href="#settings" data-page="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Настройки <span class="soon">скоро</span>
+      </a>
+    </nav>
+    <div class="foot">Данные: TradingView</div>
+  </aside>
+
+  <main class="main">
+
+    <section class="page" id="page-chart">
+      <div class="top">
+        <h1><b id="title">XAU/USD</b> <span id="sub">Золото</span></h1>
+        <div class="tabs" role="tablist" id="tabs"></div>
+      </div>
+      <div class="tickers" id="tickers"></div>
+      <div class="chart">
+        <div class="wait">Загружаю график…</div>
+        <div id="tv"></div>
+      </div>
+      <p class="note">Котировки и график в реальном времени — виджет TradingView. Объём на XAU/USD и DXY тиковый: у форекса нет биржевого объёма.</p>
+    </section>
+
+    <section class="page" id="page-other" hidden>
+      <div class="empty">
+        <h2 id="other-title">Раздел</h2>
+        <p>Этот раздел появится на следующем шаге.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+{
+  // Пары на главной. symbol — тикер TradingView.
+  const pairs = [
+    { id: 'xau', label: 'XAU/USD', name: 'Золото',      symbol: 'OANDA:XAUUSD' },
+    { id: 'nas', label: 'Nasdaq',  name: 'Nasdaq 100',  symbol: 'OANDA:NAS100USD' },
+    { id: 'dxy', label: 'DXY',     name: 'Индекс доллара', symbol: 'TVC:DXY' },
+  ];
+  const pageNames = { indicators: 'Индикаторы', journal: 'Журнал сделок', news: 'Новости', settings: 'Настройки' };
+
+  const tabs = document.getElementById('tabs');
+  const save = (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} };
+  const load = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+
+  let current = pairs.find(p => p.id === load('monvy-pair')) || pairs[0];
+  let interval = load('monvy-interval') || '15';
+
+  tabs.innerHTML = pairs.map(p =>
+    `<button role="tab" id="tab-${p.id}" data-id="${p.id}" aria-selected="${p.id === current.id}">${p.label}</button>`
+  ).join('');
+
+  function drawChart() {
+    document.getElementById('title').textContent = current.label;
+    document.getElementById('sub').textContent = current.name;
+    const box = document.getElementById('tv');
+    box.innerHTML = '';
+    if (!window.TradingView) {
+      document.querySelector('.wait').textContent = 'Не удалось загрузить TradingView. Проверьте интернет.';
+      return;
+    }
+    new TradingView.widget({
+      container_id: 'tv',
+      autosize: true,
+      symbol: current.symbol,
+      interval: interval,
+      timezone: 'Etc/UTC',
+      theme: 'dark',
+      style: '1',
+      locale: 'ru',
+      toolbar_bg: '#131722',
+      enable_publishing: false,
+      allow_symbol_change: true,
+      hide_side_toolbar: false,
+      withdateranges: true,
+      details: false,
+      studies: ['Volume@tv-basicstudies'],
+    });
+  }
+
+  function drawTickers() {
+    const el = document.getElementById('tickers');
+    el.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
+    const s = document.createElement('script');
+    s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
+    s.async = true;
+    s.textContent = JSON.stringify({
+      symbols: pairs.map(p => ({ proName: p.symbol, title: p.label })),
+      showSymbolLogo: true,
+      isTransparent: true,
+      displayMode: 'regular',
+      colorTheme: 'dark',
+      locale: 'ru',
+    });
+    el.appendChild(s);
+  }
+
+  tabs.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.id === current.id) return;
+    current = pairs.find(p => p.id === b.dataset.id);
+    save('monvy-pair', current.id);
+    tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+    drawChart();
+  });
+
+  // Простая навигация по разделам через #адрес
+  let chartReady = false;
+  function route() {
+    const page = location.hash.slice(1) || 'chart';
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page));
+    const isChart = !pageNames[page];
+    document.getElementById('page-chart').hidden = !isChart;
+    document.getElementById('page-other').hidden = isChart;
+    if (isChart && !chartReady) { drawTickers(); drawChart(); chartReady = true; }
+    if (!isChart) document.getElementById('other-title').textContent = pageNames[page];
+  }
+  window.addEventListener('hashchange', route);
+  route();
+}
+</script>
+</body>
+</html>
