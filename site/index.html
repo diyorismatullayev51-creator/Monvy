@@ -34,6 +34,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 }
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px;border-radius:8px}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
 
@@ -154,7 +155,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .vlegend{position:absolute;z-index:4;top:4px;left:8px;right:84px;font-size:11px;color:var(--mute);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vlegend b{color:var(--ink);font-weight:600}
 .vlegend .up{color:var(--up)} .vlegend .down{color:var(--down)}
-.card.full .volpane{flex:none;height:120px}
+.card.full .volpane{flex:none;height:22%}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:96px;height:52px;padding:0 14px;border-radius:9px;color:var(--mute);text-align:left}
 .tabs button b{font:600 15px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
@@ -347,7 +348,13 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .head .view{order:3}
 .head .tabs{order:4}
 .head .view{margin:0}
-.chip.xtra{display:none}
+.tools .chip{display:none}
+.aib{display:none !important}
+.botpill{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
+.botpill i{width:11px;height:11px}
+/* Полный экран — только график, объём и инструменты рисования */
+.card.full{background:var(--bg) !important}
+.card.full .head,.card.full .tools,.card.full .agent{display:none !important}
 .tools .status{display:none}
 .dtools{position:absolute;z-index:6;left:0;top:0;bottom:0;width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-right:1px solid var(--line);background:var(--bg);overflow-y:auto;scrollbar-width:none}
 .dtools button{flex:none;width:36px;height:34px;display:grid;place-items:center;border-radius:8px;color:#d4d4d8}
@@ -471,7 +478,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .seg button{min-width:34px;height:30px;padding:0 6px}
   .chip{height:36px;padding:0 9px}
   .legend{right:64px;font-size:10px}
-  .chart{height:300px;min-height:0}
+  .chart{height:max(300px,calc(100svh - 470px));min-height:0}
   .volpane{height:130px}
   .sessions{display:none !important}
   .bar{flex-wrap:nowrap}
@@ -497,7 +504,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .head{gap:8px}
   .head .view{flex:none;padding:2px}
   .head .view button{height:32px;padding:0 9px;font-size:13px}
-  .head .tabs{flex:1;overflow-x:auto;scrollbar-width:none;padding:2px}
+  .head .tabs{flex:1 1 100%;overflow-x:auto;scrollbar-width:none;padding:2px}
+  .qsel{flex:none}
+  .quote .px{font-size:20px}
   .head .tabs button{min-width:0;height:36px;padding:0 10px;flex:none}
   .head .tabs button b{font-size:14px}
   .seg button{min-width:30px;padding:0 8px}
@@ -556,10 +565,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <a class="tbrand" href="#home"><svg class="mlogo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="none" stroke="url(#mg)" stroke-width="3"/><path d="M8 23V11l5 8 3-6 3 6 5-8v12" fill="none" stroke="url(#mg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Monvy AI Bot</b></a>
-      <a class="botpill" href="#bot"><i></i>Бот активен</a>
+      <a class="tbrand" href="#home"><svg class="mlogo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="none" stroke="url(#mg)" stroke-width="3"/><path d="M8 23V11l5 8 3-6 3 6 5-8v12" fill="none" stroke="url(#mg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Monvy</b></a>
+      <a class="botpill" href="#bot" aria-label="Бот активен" title="Бот активен"><i></i></a>
       <a class="bell" href="#signals" aria-label="Сигналы"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
-      <span class="pro">PRO</span>
       <b id="crumb" hidden>График</b>
       <div class="sessions" id="sessions"></div>
       <div class="clock mono" id="clock">--:--:-- UTC</div>
@@ -575,12 +583,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
           <div class="card" id="chart-card">
             <div class="head">
               <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small></div>
-              <nav class="ctabs" id="ctabs">
-                <a href="#chart" class="on"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg>График</a>
-                <a href="#signals"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg>Сделки<i class="gdot"></i></a>
-                <a href="#stats"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Статистика</a>
-                <a href="#settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Настройки</a>
-              </nav>
               <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Monvy</button><button data-v="tv" aria-selected="false">TradingView</button></div>
               <div class="tabs" role="tablist" id="tabs"></div>
             </div>
@@ -774,7 +776,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=19"></script>
+<script src="chart.js?v=20"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -1005,7 +1007,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
         $('q-px').textContent = fmt(q.price);
         lastPx = q.price; renderBot();
         const ch = $('q-ch');
-        ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '% за 24ч';
+        ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '%';
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
     });
@@ -1052,6 +1054,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   });
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
+    if (c.dataset.ind === 'ict' || c.dataset.ind === 'vol') { c.setAttribute('aria-pressed', 'true'); return; }
     if (load(k) === 'off') c.setAttribute('aria-pressed', 'false');
     if (load(k) === 'on') c.setAttribute('aria-pressed', 'true');
     c.addEventListener('click', () => {
@@ -1064,13 +1067,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   });
 
   // Вид для Золота/BTC/ETH: свой график с анализом или TradingView с инструментами рисования (настоящий XAUUSD).
-  let view = load('monvy-view') === 'tv' ? 'tv' : 'own';
-  $('view').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b || b.dataset.v === view) return;
-    view = b.dataset.v; save('monvy-view', view);
-    drawChart();
-  });
+  const view = 'own';   // один график: библиотека TradingView + ICT; TradingView-виджет — только для Nasdaq/DXY
   // ── Облачный агент: его последнее решение (пишет agent/run.js в ветку agent-data) ──
   const AGENT_URL = 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json';
   let agentLast = null;
@@ -1257,7 +1254,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   function drawChart() {
     showAgent();
     const own = !!current.bn && view === 'own';
-    $('view').hidden = !current.bn;
+    $('view').hidden = true;
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own;
     $('tv').hidden = own;
