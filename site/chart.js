@@ -169,36 +169,75 @@ window.MyChart = (() => {
     }
   }
 
+  // Новая или обновлённая свеча (из живого потока или из опроса). true — график изменился.
+  function applyBar(b) {
+    const last = data[data.length - 1];
+    if (last && b.time === last.time) data[data.length - 1] = b;
+    else if (!last || b.time > last.time) { data.push(b); if (show.ict) analyze(); }
+    else return false;
+    const i = data.length - 1;
+    candles.update(candle(b));
+    volume.update(volBar(i));
+    const m = maPoint(i);
+    if (m) volMa.update(m);
+    return true;
+  }
+
+  // Подстраховка живого потока: iPhone рвёт WebSocket при сворачивании Safari, а у некоторых провайдеров
+  // поток не открывается совсем. Тогда раз в 3 с догружаем последние свечи обычным запросом.
+  let lastMsg = 0, lastPoll = 0, polling = false;
+  async function poll() {
+    const last = data[data.length - 1];
+    if (polling || !last || !sym || document.hidden) return;
+    polling = true;
+    const my = token;
+    try {
+      const limit = Math.min(1000, Math.ceil((Date.now() - last.t) / TF_MS[tf]) + 2);
+      const kl = await getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=${limit}`, 8000);
+      if (my !== token || !Array.isArray(kl)) return;
+      let changed = false;
+      kl.map(toBar).forEach(b => { changed = applyBar(b) || changed; });
+      if (changed) { emit(); redraw(); }
+      lastPoll = Date.now();
+      if (!ws || ws.readyState !== 1) onStatus('poll');
+    } catch (e) { /* попробуем через 3 с */ }
+    finally { polling = false; }
+  }
+  function pulse() {
+    if (document.hidden || !data.length) return;
+    const quiet = Date.now() - lastMsg;
+    if (ws && ws.readyState === 1 && quiet > 30000) ws.close();   // «живой» поток молчит — переподключаемся
+    if (!ws || ws.readyState !== 1 || quiet > 10000) poll();
+  }
+  setInterval(pulse, 3000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !data.length) return;
+    poll();                                                         // догоняем то, что пропустили в фоне
+    if (!ws || ws.readyState > 1) { clearTimeout(retry); connect(token); }
+  });
+
   function connect(my) {
     if (my !== token) return;
     const s = sym.toLowerCase();
     let opened = false;
     const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
     ws = sock;
-    sock.onopen = () => { opened = true; wsFails = 0; if (my === token) onStatus('live'); };
+    sock.onopen = () => { opened = true; wsFails = 0; lastMsg = Date.now(); if (my === token) onStatus('live'); };
     const wait = setTimeout(() => { if (!opened) sock.close(); }, 8000);   // молчит — закрываем и пробуем снова
     sock.onmessage = e => {
       if (my !== token) return;
+      lastMsg = Date.now();
       const k = JSON.parse(e.data).data.k;
       if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
-      const b = { t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n };
-      const last = data[data.length - 1];
-      if (last && b.time === last.time) data[data.length - 1] = b;
-      else if (!last || b.time > last.time) { data.push(b); if (show.ict) analyze(); }
-      else return;
-      const i = data.length - 1;
-      candles.update(candle(b));
-      volume.update(volBar(i));
-      const m = maPoint(i);
-      if (m) volMa.update(m);
-      emit();
-      redraw();
+      if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
     };
     sock.onclose = () => {
       clearTimeout(wait);
       if (my !== token) return;
       if (!opened && FALLBACK[sym] && ++wsFails >= 2) { markBad(); onSource(FALLBACK[sym]); load(FALLBACK[sym], tf); return; }
-      onStatus('off');
+      if (ws === sock) ws = null;
+      onStatus(Date.now() - lastPoll < 10000 ? 'poll' : 'off');
+      clearTimeout(retry);
       retry = setTimeout(() => connect(my), 3000);
     };
   }
