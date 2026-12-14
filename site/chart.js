@@ -8,6 +8,15 @@ window.MyChart = (() => {
   const FUTURES = new Set(['XAUUSDT']);
   const FALLBACK = { XAUUSDT: 'PAXGUSDT' };
   const rest = s => FUTURES.has(s) ? FUT.rest : REST;
+  // Запрос с таймаутом: если сервер молчит (например, заблокирован провайдером), не ждём вечно.
+  const getJson = (url, ms = 15000) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    return fetch(url, { signal: c.signal }).then(r => r.json()).finally(() => clearTimeout(t));
+  };
+  // Фьючерсы не открылись — на час запоминаем и сразу идём на запасной символ.
+  const BAD_KEY = 'monvy-fut-bad';
+  const futBad = () => { try { return Date.now() - (+localStorage.getItem(BAD_KEY) || 0) < 3600e3; } catch (e) { return false; } };
+  const markBad = () => { try { localStorage.setItem(BAD_KEY, String(Date.now())); } catch (e) {} };
   const wsUrl = s => FUTURES.has(s) ? FUT.ws : WS;
   const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
   const C = {
@@ -28,7 +37,7 @@ window.MyChart = (() => {
   let fpMode = false;
 
   let host, strip, sctx, legend, chart, candles, volume, volMa, canvas, ctx;
-  let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
+  let wsFails = 0, data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
   let onSource = () => {}, onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
   let ict = null, ictBusy = false, ictAgain = false, planOpts = () => ({}), onScale = () => {}, autoWas = true;
@@ -129,14 +138,16 @@ window.MyChart = (() => {
   const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
 
   async function load(symbol, interval) {
-    sym = symbol; tf = interval;
+    if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
+    sym = symbol; tf = interval; wsFails = 0;
     const my = ++token;
+    const ms = FUTURES.has(sym) ? 6000 : 15000;
     stop();
     onStatus('load');
     try {
       const [kl, day] = await Promise.all([
-        fetch(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`).then(r => r.json()),
-        fetch(`${rest(sym)}/ticker/24hr?symbol=${sym}`).then(r => r.json()),
+        getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`, ms),
+        getJson(`${rest(sym)}/ticker/24hr?symbol=${sym}`, ms),
       ]);
       if (my !== token) return;
       if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
@@ -153,7 +164,7 @@ window.MyChart = (() => {
       connect(my);
     } catch (e) {
       if (my !== token) return;
-      if (FALLBACK[sym]) { onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
+      if (FALLBACK[sym]) { markBad(); onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
       onStatus('error');
     }
   }
@@ -161,9 +172,11 @@ window.MyChart = (() => {
   function connect(my) {
     if (my !== token) return;
     const s = sym.toLowerCase();
+    let opened = false;
     const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
     ws = sock;
-    sock.onopen = () => my === token && onStatus('live');
+    sock.onopen = () => { opened = true; wsFails = 0; if (my === token) onStatus('live'); };
+    const wait = setTimeout(() => { if (!opened) sock.close(); }, 8000);   // молчит — закрываем и пробуем снова
     sock.onmessage = e => {
       if (my !== token) return;
       const k = JSON.parse(e.data).data.k;
@@ -182,7 +195,9 @@ window.MyChart = (() => {
       redraw();
     };
     sock.onclose = () => {
+      clearTimeout(wait);
       if (my !== token) return;
+      if (!opened && FALLBACK[sym] && ++wsFails >= 2) { markBad(); onSource(FALLBACK[sym]); load(FALLBACK[sym], tf); return; }
       onStatus('off');
       retry = setTimeout(() => connect(my), 3000);
     };
@@ -212,7 +227,7 @@ window.MyChart = (() => {
     const start = Math.min(...need), end = Math.max(...need) + TF_MS[tf] - 1;
     try {
       for (let a = start; a <= end; a += chunk) {
-        const kl = await fetch(`${rest(sym)}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`).then(r => r.json());
+        const kl = await getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`);
         if (my !== token) return;
         if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2], +k[3], +k[5], +k[9], true));
       }
@@ -518,7 +533,7 @@ window.MyChart = (() => {
   async function bars(symbol, interval, limit) {
     const key = symbol + '|' + interval, c = htfCache.get(key);
     if (c && Date.now() - c.at < 60e3) return c.bars;
-    const kl = await fetch(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`).then(r => r.json());
+    const kl = await getJson(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
     if (!Array.isArray(kl)) throw new Error('bad data');
     const out = kl.map(toBar);
     htfCache.set(key, { at: Date.now(), bars: out });
