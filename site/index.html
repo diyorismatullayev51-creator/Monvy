@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* Рабочая сетка */
 .work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) var(--right);gap:16px;padding:16px 22px 22px}
+.work.solo{grid-template-columns:minmax(0,1fr)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .col{display:flex;flex-direction:column;gap:16px}
 
@@ -164,13 +165,6 @@ body.fs-on{overflow:hidden}
 .wait{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--dim);font-size:14px}
 
 /* Правая панель */
-.ptabs{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--line)}
-.ptabs button{flex:1;height:40px;border-radius:9px;color:var(--mute);font-weight:600;font-size:14px}
-.ptabs button:hover{color:var(--ink)}
-.ptabs button[aria-selected=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--rose)}
-.pane{position:relative;height:440px}
-.pane[hidden]{display:none}
-.pane .host{position:absolute;inset:0}
 
 .ttl{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px;font:600 15px/1.2 "Inter Tight",sans-serif}
 .ttl small{font:500 12px Inter,sans-serif;color:var(--dim)}
@@ -232,7 +226,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 /* ── Адаптив ────────────────────────────── */
 @media (max-width:1180px){
   .work{grid-template-columns:minmax(0,1fr)}
-  .side-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 }
 @media (max-width:800px){
   .app,.app.open{grid-template-columns:minmax(0,1fr)}
@@ -309,7 +302,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     </header>
 
     <section class="page" id="page-chart">
-      <div class="work">
+      <div class="work solo">
         <div class="col">
           <div class="card" id="chart-card">
             <div class="head">
@@ -358,19 +351,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
             <canvas class="strip" id="strip"></canvas>
           </div>
         </div>
-
-        <div class="col side-col">
-          <div class="card">
-            <div class="ptabs" role="tablist" id="ptabs">
-              <button role="tab" data-p="cal" aria-selected="true">Календарь</button>
-              <button role="tab" data-p="news" aria-selected="false">Новости</button>
-            </div>
-            <div class="pane" id="pane-cal"><div class="host" id="cal"></div></div>
-            <div class="pane" id="pane-news" hidden><div class="host" id="news"></div></div>
-          </div>
-        </div>
       </div>
-      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото — фьючерс XAUUSDT, он идёт вровень со спотовым золотом; если он недоступен — токен PAXG). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график — внутри свечей появятся цифры продавцов (слева, красным) и покупателей (справа, зелёным) по каждой цене; отдалите — обычный график. Nasdaq, DXY, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
+      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото — фьючерс XAUUSDT, он идёт вровень со спотовым золотом; если он недоступен — токен PAXG). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график — внутри свечей появятся цифры продавцов (слева, красным) и покупателей (справа, зелёным) по каждой цене; отдалите — обычный график. Nasdaq и DXY — виджет TradingView: у Binance нет этих рынков. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
     </section>
 
     <section class="page" id="page-bot" hidden>
@@ -707,12 +689,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
 
   function drawSymbol() {
-    embed($('news'), 'timeline', { feedMode: 'symbol', symbol: current.symbol, displayMode: 'regular', width: '100%', height: '100%' });
     drawChart();
-  }
-
-  function drawOnce() {
-    embed($('cal'), 'events', { width: '100%', height: '100%', importanceFilter: '0,1', countryFilter: 'us' });
   }
 
   // ── Вкладки пар ──────────────────────────
@@ -727,15 +704,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     save('monvy-pair', current.id);
     tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
     drawSymbol();
-  });
-
-  // ── Вкладки правой панели ────────────────
-  $('ptabs').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    $('ptabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
-    $('pane-cal').hidden = b.dataset.p !== 'cal';
-    $('pane-news').hidden = b.dataset.p !== 'news';
   });
 
   // ── Торговые сессии и часы ───────────────
@@ -773,7 +741,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('page-chart').hidden = !isChart;
     $('page-bot').hidden = !isBot;
     $('page-other').hidden = isChart || isBot;
-    if (isChart && !ready) { drawOnce(); drawSymbol(); ready = true; }
+    if (isChart && !ready) { drawSymbol(); ready = true; }
     if (window.MonvyBot) MonvyBot.active(isBot);
     if (!isChart && !isBot) $('other-title').textContent = page.name;
   }
