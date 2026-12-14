@@ -40,8 +40,8 @@ window.MyChart = (() => {
   const fpLoaded = new Set(), fpPending = new Set();
   let fpMode = false;
 
-  let host, strip, sctx, legend, chart, candles, volume, volBuy, volMa, canvas, ctx, vchart, vlegend, ema1, ema2, onTool = () => {};
-  let vmode = 'split', tool = 'cross', draft = null, ruler = null, drawings = [];
+  let host, strip, sctx, legend, chart, candles, volume, volBuy, volMa, canvas, ctx, vchart, vlegend, dchart, dlegend, dHist, cvdLine, ema1, ema2, onTool = () => {};
+  let vmode = 'total', tool = 'cross', draft = null, ruler = null, drawings = [];
   let wsFails = 0, data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
   let onSource = () => {}, onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
@@ -73,7 +73,7 @@ window.MyChart = (() => {
 
   // ── Создание графика ───────────────────────
   const TFN = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': '1D' };
-  let opt = {};
+  let opt = {}, fitPanes = () => {};
   function mount(el, opts = {}) {
     host = el; opt = opts;
     strip = opts.strip; sctx = strip.getContext('2d');
@@ -130,12 +130,41 @@ window.MyChart = (() => {
     vchart.priceScale('right').applyOptions({ scaleMargins: { top: 0.18, bottom: 0.04 } });
     volMa = vchart.addLineSeries({ color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'volume' } });
     chart.timeScale().applyOptions({ visible: false });
+    // ── Третий график: дельта (покупки − продажи) и накопленная дельта (CVD) ──
+    if (opts.deltaHost) {
+      dlegend = opts.deltaLegend;
+      dchart = LightweightCharts.createChart(opts.deltaHost, {
+        autoSize: true,
+        layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontFamily: 'Inter, system-ui, sans-serif', attributionLogo: false },
+        grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
+        rightPriceScale: { borderColor: C.border, minimumWidth: 78, scaleMargins: { top: 0.2, bottom: 0.06 } },
+        timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
+        crosshair: { mode: 0, horzLine: { visible: false, labelVisible: false } },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { axisPressedMouseMove: { time: true, price: false }, mouseWheel: true, pinch: true },
+      });
+      dHist = dchart.addHistogramSeries({ priceFormat: { type: 'volume' }, lastValueVisible: true, priceLineVisible: false });
+      cvdLine = dchart.addLineSeries({ priceScaleId: 'cvd', color: '#a78bfa', lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'volume' } });
+      dchart.priceScale('cvd').applyOptions({ scaleMargins: { top: 0.2, bottom: 0.06 } });
+      dchart.subscribeCrosshairMove(p => { hover = p && p.logical !== undefined && p.point ? Math.round(p.logical) : -1; redraw(); });
+      vchart.timeScale().applyOptions({ visible: false });
+    }
+    // Все графики двигаются вместе (скрытый — не в счёт)
+    const panes = [[chart, host], [vchart, opts.volHost], [dchart, opts.deltaHost]].filter(x => x[0]);
     let syncing = false;
-    const sync = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
-      if (syncing || !r) return;
-      syncing = true; b.timeScale().setVisibleLogicalRange(r); syncing = false;
-    });
-    sync(chart, vchart); sync(vchart, chart);
+    panes.forEach(([a, ha]) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
+      if (syncing || !r || !ha.clientWidth) return;
+      syncing = true;
+      panes.forEach(([b, hb]) => { if (b !== a && hb.clientWidth) b.timeScale().setVisibleLogicalRange(r); });
+      syncing = false;
+    }));
+    fitPanes = () => {
+      if (host.clientWidth || !data.length) return;
+      const w = (opts.volHost && opts.volHost.clientWidth) || (opts.deltaHost && opts.deltaHost.clientWidth) || 300;
+      const n = Math.max(20, Math.floor((w - 80) / 7));
+      const r = { from: data.length - n, to: data.length + 2 };
+      panes.forEach(([b, hb]) => { if (b !== chart && hb.clientWidth) b.timeScale().setVisibleLogicalRange(r); });
+    };
     // Тап по графику (свой обработчик: встроенный клик теряет быстрый второй тап)
     let tap = null;
     host.addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, at: Date.now() }; });
@@ -214,6 +243,7 @@ window.MyChart = (() => {
       candles.setData(data.map(candle));
       setVolume(); setEma(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
+      setTimeout(fitPanes, 0);
       const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
@@ -236,6 +266,7 @@ window.MyChart = (() => {
     candles.update(candle(b));
     volume.update(volBar(i));
     volBuy.update(buyBar(i));
+    updDelta(i);
     updEma(i);
     const m = maPoint(i);
     if (m) volMa.update(m);
@@ -467,8 +498,23 @@ window.MyChart = (() => {
     if (i >= 49) ema1.update({ time: data[i].time, value: x });
     if (i >= 199) ema2.update({ time: data[i].time, value: y });
   }
+  let cvd = [];
+  const dBar = i => { const b = data[i], d = 2 * b.buy - b.vol; return { time: b.time, value: d, color: `rgba(${d >= 0 ? C.buy : C.sell},.85)` }; };
+  function setDelta() {
+    if (!dHist || !data.length) return;
+    cvd = []; let c = 0;
+    data.forEach((b, i) => { c += 2 * b.buy - b.vol; cvd[i] = c; });
+    dHist.setData(data.map((_, i) => dBar(i)));
+    cvdLine.setData(data.map((b, i) => ({ time: b.time, value: cvd[i] })));
+  }
+  function updDelta(i) {
+    if (!dHist) return;
+    cvd[i] = (i ? cvd[i - 1] : 0) + 2 * data[i].buy - data[i].vol;
+    dHist.update(dBar(i)); cvdLine.update({ time: data[i].time, value: cvd[i] });
+  }
   function setVolume() {
     if (!data.length) return;
+    setDelta();
     volume.setData(data.map((_, i) => volBar(i)));
     volBuy.setData(data.map((_, i) => buyBar(i)));
     volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
@@ -480,6 +526,8 @@ window.MyChart = (() => {
     raf = requestAnimationFrame(() => {
       raf = 0;
       if (!data.length) return;
+      paneLegend();
+      if (!host.clientWidth) { emitLast(); return; }   // главный график скрыт (сверху TradingView)
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
@@ -520,6 +568,16 @@ window.MyChart = (() => {
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
       `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${FUTURES.has(sym) ? 'Binance Futures' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+  }
+  function emitLast() { /* место для сводки, когда главный график скрыт */ }
+  function paneLegend() {
+    if (!data.length) return;
+    const i = hover >= 0 && hover < data.length ? hover : data.length - 1;
+    const b = data[i];
+    if (dlegend) {
+      const d = 2 * b.buy - b.vol, ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
+      dlegend.innerHTML = `Дельта <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b> <span style="color:#a78bfa">CVD ${ex(cvd[i] || 0)}</span>`;
+    }
     if (vlegend) {
       const sell = b.vol - b.buy, d = b.buy - sell, m = ma(i);
       const ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });

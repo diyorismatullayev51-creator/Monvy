@@ -380,6 +380,10 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .vsel svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2}
 .vsel svg:last-child{position:absolute;right:6px;pointer-events:none}
 .vsel .vic{stroke:#a066ff}
+.vsel>span{font:500 13px Inter,sans-serif;color:var(--ink);white-space:nowrap}
+.volpane,.dpane{margin-top:10px;border-top:1px solid var(--line2)}
+.volpane .host,.dpane .host{left:0 !important}
+.card.full .volpane,.card.full .dpane{display:none !important}
 .vtop .vlegend{position:static;flex:1}
 .strip{display:none !important}
 .aib{display:flex;flex-direction:column;gap:10px;padding:12px 10px 4px}
@@ -486,7 +490,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .chip{height:36px;padding:0 9px}
   .legend{right:64px;font-size:10px}
   .chart{height:max(300px,calc(100svh - 400px));min-height:0}
-  .volpane{height:130px}
+  .volpane{height:180px}
   .sessions{display:none !important}
   .bar{flex-wrap:nowrap}
   .tbrand{gap:7px}
@@ -614,7 +618,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="legend mono" id="legend"></div>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
             </div>
-            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="split">Объём (Volume)</option><option value="delta">Дельта (Delta)</option><option value="total">Объём + MA20</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём (Volume) + MA20</option><option value="split">Покупки ↑ / продажи ↓</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
+            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта (Delta) + CVD</span></span><div class="vlegend mono" id="dlegend"></div></div></div>
             <canvas class="strip" id="strip"></canvas>
             <div class="aib" id="aib">
               <div class="aib-top">
@@ -783,7 +788,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=20"></script>
+<script src="chart.js?v=21"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -998,6 +1003,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     MyChart.mount($('lw'), {
       strip: $('strip'),
       volHost: $('vlw'), volLegend: $('vlegend'),
+      deltaHost: $('dlw'), deltaLegend: $('dlegend'),
       legend: $('legend'),
       onStatus: setStatus,
       onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
@@ -1023,7 +1029,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
   $('dtools').querySelector('[data-tool=cross]').classList.add('on');
-  $('vmode').value = load('monvy-vmode') || 'split';
+  $('vmode').value = load('monvy-vmode') === 'split' ? 'split' : 'total';
   $('vmode').addEventListener('change', () => { save('monvy-vmode', $('vmode').value); if (lwReady) MyChart.volMode($('vmode').value); });
   $('aib-ref').addEventListener('click', () => { if (lwReady && current.bn) MyChart.toggle('ict', true); loadAgent(); });
   let lastPx = null;
@@ -1280,7 +1286,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('view').hidden = true;
     $('lw').hidden = true; $('tv').hidden = false;
     $('tools').hidden = false;
-    $('strip').hidden = true; $('legend').hidden = true; $('volpane').hidden = true; $('dtools').hidden = true; $('auto').hidden = true;
+    $('strip').hidden = true; $('legend').hidden = true; $('volpane').hidden = !ana; $('deltapane').hidden = !ana; $('dtools').hidden = true; $('auto').hidden = true;
     $('aib').hidden = !ana;
     $('idea').hidden = true;
     $('q-name').textContent = current.label;
