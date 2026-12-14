@@ -48,6 +48,7 @@ window.MyChart = (() => {
     if (a >= 0.1) return v.toFixed(1);
     return a ? v.toFixed(2) : '0';
   }
+  const count = v => v >= 1e4 ? num(v) : Math.round(v).toString();   // сделки — целые
   const signed = v => (v > 0 ? '+' : '') + num(v);
 
   // ── Создание графика ───────────────────────
@@ -68,6 +69,9 @@ window.MyChart = (() => {
       rightPriceScale: { borderColor: C.border, scaleMargins: { top: 0.1, bottom: 0.22 } },
       timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       crosshair: { mode: 0 },
+      // Шкала цены всегда автоматическая: свайп вверх/вниз прокручивает страницу, а не сдвигает цену
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { axisPressedMouseMove: { time: true, price: false }, axisDoubleClickReset: true, mouseWheel: true, pinch: true },
     });
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
@@ -87,6 +91,15 @@ window.MyChart = (() => {
       redraw();
     });
     new ResizeObserver(redraw).observe(host);
+    // Оверлеи (зоны, сделка, футпринт) перерисовываем и когда меняется только шкала цены
+    let sig = '';
+    (function watch() {
+      requestAnimationFrame(watch);
+      if (!data.length) return;
+      const c = data[data.length - 1].close;
+      const s = `${candles.priceToCoordinate(c)}|${candles.priceToCoordinate(c * 1.01)}|${host.clientWidth}|${host.clientHeight}`;
+      if (s !== sig) { sig = s; redraw(); }
+    })();
   }
 
   // ── Данные ─────────────────────────────────
@@ -332,7 +345,7 @@ window.MyChart = (() => {
   function stats(from, to) {
     let v = 0, b = 0, n = 0;
     for (let i = from; i <= to; i++) { v += data[i].vol; b += data[i].buy; n += data[i].n; }
-    onStats({ vol: num(v), delta: signed(2 * b - v), deltaUp: 2 * b >= v, trades: num(n), buyPct: v ? Math.round(b / v * 100) : 0 });
+    onStats({ vol: num(v), delta: signed(2 * b - v), deltaUp: 2 * b >= v, trades: count(n), buyPct: v ? Math.round(b / v * 100) : 0 });
   }
 
   // ── Подпись свечи под курсором (или последней) ─
@@ -343,7 +356,7 @@ window.MyChart = (() => {
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
       `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>` +
-      `<span>Объём <b>${num(b.vol)}</b> · Покупки <b class="up">${num(b.buy)}</b> · Продажи <b class="down">${num(sell)}</b> · Дельта <b class="${d >= 0 ? 'up' : 'down'}">${signed(d)}</b> · Сделок <b>${num(b.n)}</b></span>`;
+      `<span>Объём <b>${num(b.vol)}</b> · Покупки <b class="up">${num(b.buy)}</b> · Продажи <b class="down">${num(sell)}</b> · Дельта <b class="${d >= 0 ? 'up' : 'down'}">${signed(d)}</b> · Сделок <b>${count(b.n)}</b></span>`;
   }
 
   // ── Профиль объёма видимой части с цифрами ──
@@ -446,7 +459,7 @@ window.MyChart = (() => {
       const cells = [
         { v: b.vol, a: mv ? b.vol / mv : 0, rgb: C.vol, t: num(b.vol) },
         { v: d, a: md ? Math.abs(d) / md : 0, rgb: d >= 0 ? C.buy : C.sell, t: signed(d) },
-        { v: b.n, a: mn ? b.n / mn : 0, rgb: [160, 160, 170], t: num(b.n) },
+        { v: b.n, a: mn ? b.n / mn : 0, rgb: [160, 160, 170], t: count(b.n) },
       ];
       cells.forEach((c, r) => {
         sctx.fillStyle = `rgba(${c.rgb},${0.15 + c.a * 0.7})`;
