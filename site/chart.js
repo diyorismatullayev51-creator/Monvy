@@ -30,6 +30,9 @@ window.MyChart = (() => {
   // Строится из мелких свечей Binance (1 секунда / 1 минута) с реальным делением на покупки и продажи.
   const TF_MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
   const SUB = { '1m': '1s', '5m': '1s', '15m': '1s', '1h': '1m', '4h': '1m', '1d': '15m' };
+  // У фьючерсов Binance нет секундных свечей: футпринт строим по минутным, а на 1m его нет.
+  const FSUB = { '1m': null, '5m': '1m', '15m': '1m', '1h': '1m', '4h': '1m', '1d': '15m' };
+  const subOf = () => FUTURES.has(sym) ? FSUB[tf] : SUB[tf];
   const SUB_MS = { '1s': 1e3, '1m': 6e4, '15m': 9e5 };
   const FP_SPACING = 32;          // с какой ширины свечи (px) включается футпринт
   const fp = new Map();           // открытие свечи (мс) → Map(открытие мелкой свечи → {h,l,v,b})
@@ -92,6 +95,15 @@ window.MyChart = (() => {
     });
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
+      // Автомасштаб захватывает стоп и тейк идеи — сделка сразу видна целиком, как позиция в TradingView.
+      autoscaleInfoProvider: base => {
+        const r = base(), t = show.ict && ict && ict.trade;
+        if (!r || !t) return r;
+        const lo = Math.min(t.stop, t.target), hi = Math.max(t.stop, t.target);
+        r.priceRange.minValue = Math.min(r.priceRange.minValue, lo);
+        r.priceRange.maxValue = Math.max(r.priceRange.maxValue, hi);
+        return r;
+      },
     });
     volume = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
     volMa = chart.addLineSeries({ priceScaleId: 'vol', color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
@@ -220,7 +232,8 @@ window.MyChart = (() => {
     if (my !== token) return;
     const s = sym.toLowerCase();
     let opened = false;
-    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
+    const sub = subOf();
+    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}` + (sub ? `/${s}@kline_${sub}` : ''));
     ws = sock;
     sock.onopen = () => { opened = true; wsFails = 0; lastMsg = Date.now(); if (my === token) onStatus('live'); };
     const wait = setTimeout(() => { if (!opened) sock.close(); }, 8000);   // молчит — закрываем и пробуем снова
@@ -262,7 +275,9 @@ window.MyChart = (() => {
     }
     if (!need.length) return;
     need.forEach(t => fpPending.add(t));
-    const my = token, sub = SUB[tf], chunk = 1000 * SUB_MS[sub];
+    const my = token, sub = subOf();
+    if (!sub) return;
+    const chunk = 1000 * SUB_MS[sub];
     const start = Math.min(...need), end = Math.max(...need) + TF_MS[tf] - 1;
     try {
       for (let a = start; a <= end; a += chunk) {
@@ -397,7 +412,7 @@ window.MyChart = (() => {
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
-      const on = chart.timeScale().options().barSpacing >= FP_SPACING;
+      const on = !!subOf() && chart.timeScale().options().barSpacing >= FP_SPACING;
       setFpMode(on);
       fit(canvas, ctx, host.clientWidth, host.clientHeight);
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
@@ -430,11 +445,9 @@ window.MyChart = (() => {
   function drawLegend() {
     const i = hover >= 0 && hover < data.length ? hover : data.length - 1;
     const b = data[i];
-    const sell = b.vol - b.buy, d = b.buy - sell;
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>` +
-      `<span>Объём <b>${num(b.vol)}</b> · Покупки <b class="up">${num(b.buy)}</b> · Продажи <b class="down">${num(sell)}</b> · Дельта <b class="${d >= 0 ? 'up' : 'down'}">${signed(d)}</b> · Сделок <b>${count(b.n)}</b></span>`;
+      `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
 
   // ── Профиль объёма видимой части с цифрами ──
@@ -564,7 +577,7 @@ window.MyChart = (() => {
   function toggle(name, on) {
     show[name] = on;
     if (name === 'vol' && data.length) setVolume();
-    if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; onIdea(null); } }
+    if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; tradeLines(); onIdea(null); } }
     redraw();
   }
 
@@ -587,6 +600,7 @@ window.MyChart = (() => {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
       ict = ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) });
+      tradeLines();
       onIdea(ict);
       redraw();
     } catch (e) {
@@ -664,26 +678,44 @@ window.MyChart = (() => {
     // Идея сделки
     const t = ict.trade;
     if (t) {
-      const x1 = Math.max(0, X(t.i) ?? 0), x2 = Math.min(right, Math.max(x1 + 70, X(data.length - 1 + 12) ?? right));
+      // Как инструмент «Позиция» в TradingView: от свечи сигнала до правого края, красный — риск, зелёный — цель.
+      const x1 = Math.min(Math.max(0, X(t.i) ?? 0), right - 120), x2 = right;
       const ye = Y(t.entry), yt = Y(t.target), ys = Y(t.stop);
       if (ye !== null && yt !== null && ys !== null) {
-        ctx.fillStyle = 'rgba(79,209,165,.22)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
-        ctx.fillStyle = 'rgba(255,107,127,.22)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.fillStyle = 'rgba(79,209,165,.18)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
+        ctx.fillStyle = 'rgba(255,107,127,.2)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.strokeStyle = 'rgba(79,209,165,.8)'; ctx.beginPath(); ctx.moveTo(x1, yt); ctx.lineTo(x2, yt); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,107,127,.8)'; ctx.beginPath(); ctx.moveTo(x1, ys); ctx.lineTo(x2, ys); ctx.stroke();
         ctx.strokeStyle = '#f2f2f3'; ctx.setLineDash([4, 3]);
         ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2, ye); ctx.stroke(); ctx.setLineDash([]);
-        const mid = (x1 + x2) / 2;
-        label(`Цель ${f(t.target)}`, mid, yt + (t.dir > 0 ? 9 : -9), 'rgb(79,209,165)', 'center');
-        label(`Стоп ${f(t.stop)}`, mid, ys + (t.dir > 0 ? -9 : 9), 'rgb(255,107,127)', 'center');
-        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} ${t.rr.toFixed(1)}R`, mid, ye + (t.dir > 0 ? -10 : 10), '#f2f2f3', 'center');
+        const gold = /^(XAU|PAXG)/.test(sym);
+        const dist = x => gold ? `${Math.round(Math.abs(x) * 10)}п` : f(Math.abs(x));
+        const xl = x1 + 2, inT = t.dir > 0 ? 9 : -9;   // подписи — внутри зон, у дальнего края
+        label(`Тейк ${f(t.target)} · ${dist(t.target - t.entry)}`, xl, yt + inT, 'rgb(79,209,165)', 'left');
+        label(`Стоп ${f(t.stop)} · ${dist(t.stop - t.entry)}`, xl, ys - inT, 'rgb(255,107,127)', 'left');
+        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} ${f(t.entry)} · R:R ${t.rr.toFixed(1)}`, xl, ye + (Math.abs(ys - ye) > 24 ? -inT : inT), '#f2f2f3', 'left');
       }
     }
     ctx.restore();
   }
   
+  // Цены сделки на правой шкале (вход, стоп, тейк) — как у позиции в TradingView.
+  let lines = [];
+  function tradeLines() {
+    lines.forEach(l => candles.removePriceLine(l)); lines = [];
+    const t = show.ict && ict && ict.trade;
+    if (!t) return;
+    const add = (price, color) => lines.push(candles.createPriceLine({ price, color, lineVisible: false, axisLabelVisible: true, title: '' }));
+    add(t.target, '#2f9e7a'); add(t.stop, '#d9475d'); add(t.entry, '#6b6b73');
+  }
+
+  // Переход на пару TradingView: останавливаем свой график, чтобы старые цены и идеи не всплывали.
+  function pause() { ++token; stop(); data = []; ict = null; tradeLines(); }
+
   function resetScale() {
     chart.priceScale('right').applyOptions({ autoScale: true });
     if (data.length) chart.timeScale().scrollToRealTime();
   }
 
-  return { mount, load, stop, toggle, show, resetScale };
+  return { mount, load, stop, pause, toggle, show, resetScale };
 })();

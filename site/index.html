@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* Рабочая сетка */
 .work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) var(--right);gap:16px;padding:16px 22px 22px}
+.work.solo{grid-template-columns:minmax(0,1fr)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .col{display:flex;flex-direction:column;gap:16px}
 
@@ -110,10 +111,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .status.poll i{background:var(--up)}
 .status.live i{background:var(--up);box-shadow:0 0 0 4px rgba(79,209,165,.15)}
 .status.error i{background:var(--down)}
-.tools[hidden],.chart .host[hidden],.stats[hidden],.strip[hidden],.legend[hidden]{display:none}
-.stats{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 16px 8px;font-size:12px;color:var(--dim)}
-.stats b{color:var(--ink);font-weight:600}
-.stats .up{color:var(--up)} .stats .down{color:var(--down)}
+.tools[hidden],.chart .host[hidden],.strip[hidden],.legend[hidden]{display:none}
 .legend{position:absolute;z-index:4;top:6px;left:8px;right:80px;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim);pointer-events:none;text-shadow:0 1px 2px #000}
 .legend b{color:var(--ink);font-weight:500}
 .idea{position:absolute;z-index:5;left:6px;bottom:32px;max-width:min(400px,calc(100% - 80px));max-height:calc(100% - 40px);overflow-y:auto;padding:5px 9px;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.95);font-size:12px;color:var(--mute)}
@@ -157,20 +155,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .full .fs .fs-out{display:block}
 .card.full{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .card.full .chart{flex:1;height:auto !important;min-height:0 !important}
-.card.full .stats{display:none}
 .card.full .strip{flex:none;height:66px !important}
 body.fs-on{overflow:hidden}
 @media (max-height:500px){.card.full .head,.card.full .strip{display:none}}
 .wait{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--dim);font-size:14px}
 
 /* Правая панель */
-.ptabs{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--line)}
-.ptabs button{flex:1;height:40px;border-radius:9px;color:var(--mute);font-weight:600;font-size:14px}
-.ptabs button:hover{color:var(--ink)}
-.ptabs button[aria-selected=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--rose)}
-.pane{position:relative;height:440px}
-.pane[hidden]{display:none}
-.pane .host{position:absolute;inset:0}
 
 .ttl{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px;font:600 15px/1.2 "Inter Tight",sans-serif}
 .ttl small{font:500 12px Inter,sans-serif;color:var(--dim)}
@@ -232,7 +222,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 /* ── Адаптив ────────────────────────────── */
 @media (max-width:1180px){
   .work{grid-template-columns:minmax(0,1fr)}
-  .side-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 }
 @media (max-width:800px){
   .app,.app.open{grid-template-columns:minmax(0,1fr)}
@@ -265,8 +254,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .tools{padding:0 8px 6px}
   .seg button{min-width:34px;height:30px;padding:0 6px}
   .chip{height:36px;padding:0 9px}
-  .stats{padding:0 10px 6px;gap:12px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
-  .stats span:first-child{display:none}
   .legend{right:64px;font-size:10px}
   .chart{height:calc(100svh - 410px);min-height:300px}
   .bar{gap:8px;padding:8px 10px}
@@ -309,7 +296,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     </header>
 
     <section class="page" id="page-chart">
-      <div class="work">
+      <div class="work solo">
         <div class="col">
           <div class="card" id="chart-card">
             <div class="head">
@@ -324,7 +311,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <button class="chip" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
-            <div class="stats" id="stats"></div>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
               <div class="host" id="lw"></div>
@@ -358,19 +344,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
             <canvas class="strip" id="strip"></canvas>
           </div>
         </div>
-
-        <div class="col side-col">
-          <div class="card">
-            <div class="ptabs" role="tablist" id="ptabs">
-              <button role="tab" data-p="cal" aria-selected="true">Календарь</button>
-              <button role="tab" data-p="news" aria-selected="false">Новости</button>
-            </div>
-            <div class="pane" id="pane-cal"><div class="host" id="cal"></div></div>
-            <div class="pane" id="pane-news" hidden><div class="host" id="news"></div></div>
-          </div>
-        </div>
       </div>
-      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото — фьючерс XAUUSDT, он идёт вровень со спотовым золотом; если он недоступен — токен PAXG). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график — внутри свечей появятся цифры продавцов (слева, красным) и покупателей (справа, зелёным) по каждой цене; отдалите — обычный график. Nasdaq, DXY, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
     </section>
 
     <section class="page" id="page-bot" hidden>
@@ -421,7 +395,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=4"></script>
-<script src="chart.js?v=15"></script>
+<script src="chart.js?v=17"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -629,11 +603,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     MyChart.mount($('lw'), {
       strip: $('strip'),
       legend: $('legend'),
-      onStats: st => {
-        $('stats').innerHTML = `<span>В видимой части:</span><span>Объём <b>${st.vol}</b></span>` +
-          `<span>Дельта <b class="${st.deltaUp ? 'up' : 'down'}">${st.delta}</b></span>` +
-          `<span>Покупки <b>${st.buyPct}%</b></span><span>Сделок <b>${st.trades}</b></span>`;
-      },
       onStatus: setStatus,
       onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
       onIdea: renderIdea,
@@ -678,10 +647,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('lw').hidden = !own;
     $('tv').hidden = own;
     $('tools').hidden = !own;
-    $('stats').hidden = !own;
     $('strip').hidden = !own;
     $('legend').hidden = !own;
-    if (!own) { $('idea').hidden = true; $('auto').hidden = true; }
+    if (!own) { $('idea').hidden = true; $('auto').hidden = true; if (window.MyChart) MyChart.pause(); }
     $('q-name').textContent = current.label;
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
     $('q-px').textContent = own ? '—' : '';
@@ -707,12 +675,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
 
   function drawSymbol() {
-    embed($('news'), 'timeline', { feedMode: 'symbol', symbol: current.symbol, displayMode: 'regular', width: '100%', height: '100%' });
     drawChart();
-  }
-
-  function drawOnce() {
-    embed($('cal'), 'events', { width: '100%', height: '100%', importanceFilter: '0,1', countryFilter: 'us' });
   }
 
   // ── Вкладки пар ──────────────────────────
@@ -727,15 +690,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     save('monvy-pair', current.id);
     tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
     drawSymbol();
-  });
-
-  // ── Вкладки правой панели ────────────────
-  $('ptabs').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    $('ptabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
-    $('pane-cal').hidden = b.dataset.p !== 'cal';
-    $('pane-news').hidden = b.dataset.p !== 'news';
   });
 
   // ── Торговые сессии и часы ───────────────
@@ -773,7 +727,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('page-chart').hidden = !isChart;
     $('page-bot').hidden = !isBot;
     $('page-other').hidden = isChart || isBot;
-    if (isChart && !ready) { drawOnce(); drawSymbol(); ready = true; }
+    if (isChart && !ready) { drawSymbol(); ready = true; }
     if (window.MonvyBot) MonvyBot.active(isBot);
     if (!isChart && !isBot) $('other-title').textContent = page.name;
   }
