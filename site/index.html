@@ -148,6 +148,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .chart{position:relative;height:calc(100vh - 360px);min-height:420px}
 .chart .host{position:absolute;inset:0}
+.fs{position:absolute;z-index:6;top:6px;right:6px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--ink)}
+.fs svg{width:18px;height:18px}
+.fs .fs-out,.full .fs .fs-in{display:none}
+.full .fs .fs-out{display:block}
+.card.full{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.card.full .chart{flex:1;height:auto !important;min-height:0 !important}
+.card.full .stats{display:none}
+.card.full .strip{flex:none;height:66px !important}
+body.fs-on{overflow:hidden}
+@media (max-height:500px){.card.full .head,.card.full .strip{display:none}}
 .wait{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--dim);font-size:14px}
 
 /* Правая панель */
@@ -298,7 +308,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     <section class="page" id="page-chart">
       <div class="work">
         <div class="col">
-          <div class="card">
+          <div class="card" id="chart-card">
             <div class="head">
               <div class="quote"><b id="q-name">Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src"></small></div>
               <div class="tabs" role="tablist" id="tabs"></div>
@@ -317,6 +327,10 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
+              <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
+                <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+              </button>
               <div class="idea" id="idea" hidden aria-expanded="false">
                 <button class="idea-top" id="idea-top"><b id="idea-head"></b><span id="idea-sub"></span></button>
                 <div class="idea-more">
@@ -403,7 +417,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=4"></script>
-<script src="chart.js?v=9"></script>
+<script src="chart.js?v=10"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -456,7 +470,15 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   $('burger').addEventListener('click', () => setDrawer(!app.classList.contains('drawer')));
   $('scrim').addEventListener('click', () => setDrawer(false));
   $('nav').addEventListener('click', () => setDrawer(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); setFull(false); } });
+  // График на весь экран (своим режимом: Safari на iPhone не даёт Fullscreen API для страниц)
+  function setFull(on) {
+    $('chart-card').classList.toggle('full', on);
+    document.body.classList.toggle('fs-on', on);
+    $('fs').setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'График на весь экран');
+    window.dispatchEvent(new Event('resize'));
+  }
+  $('fs').addEventListener('click', () => setFull(!$('chart-card').classList.contains('full')));
 
   // ── Виджеты TradingView ──────────────────
   function embed(el, file, config) {
