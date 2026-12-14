@@ -118,6 +118,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tools[hidden],.chart .host[hidden],.strip[hidden],.legend[hidden]{display:none}
 .legend{position:absolute;z-index:4;top:6px;left:8px;right:80px;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim);pointer-events:none;text-shadow:0 1px 2px #000}
 .legend b{color:var(--ink);font-weight:500}
+.agent{display:block;width:calc(100% - 26px);margin:0 10px 8px 16px;padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);text-align:left;font-size:13px;color:var(--mute)}
+.agent[hidden]{display:none}
+.agent b{color:var(--ink);font-weight:600}
+.agent b .up{color:var(--up)} .agent b .down{color:var(--down)}
+#agent-more{display:none;margin-top:4px;white-space:pre-line;font-size:12px;line-height:1.45}
+.agent[aria-expanded=true] #agent-more{display:block}
 .idea{position:absolute;z-index:5;left:6px;bottom:32px;max-width:min(400px,calc(100% - 80px));max-height:calc(100% - 40px);overflow-y:auto;padding:5px 9px;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.95);font-size:12px;color:var(--mute)}
 .idea-top{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;color:inherit}
 .idea-more{display:none;flex-direction:column;gap:6px;margin-top:6px}
@@ -316,6 +322,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <button class="chip" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
+            <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
               <div class="host" id="lw"></div>
@@ -655,7 +662,41 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     view = b.dataset.v; save('monvy-view', view);
     drawChart();
   });
+  // ── Облачный агент: его последнее решение (пишет agent/run.js в ветку agent-data) ──
+  const AGENT_URL = 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json';
+  let agentLast = null;
+  async function loadAgent() {
+    try {
+      const r = await fetch(AGENT_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+      if (r.ok) agentLast = await r.json();
+    } catch (e) { /* агент ещё ничего не писал или нет сети */ }
+    showAgent();
+  }
+  function showAgent() {
+    const a = agentLast, el = $('agent');
+    el.hidden = !(a && a.at && current.id === 'xau');
+    if (el.hidden) return;
+    const when = new Date(a.at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const t0 = a.trade, act = a.action || {};
+    const t = t0 && { side: t0.side === 'BUY' ? 'BUY' : 'SELL', stopPips: +t0.stopPips, targetPips: +t0.targetPips, rr: +t0.rr, inZone: !!t0.inZone, entryFromPrice: +t0.entryFromPrice };   // только числа — в HTML не попадёт ничего лишнего
+    act.lot = +act.lot;
+    let head;
+    if (act.done && t) head = `<span class="${t.side === 'BUY' ? 'up' : 'down'}">${t.side} ${act.lot} открыт</span> · стоп ${t.stopPips}п · тейк ${t.targetPips}п`;
+    else if (t) head = `Сигнал <span class="${t.side === 'BUY' ? 'up' : 'down'}">${t.side}</span> · стоп ${t.stopPips}п · тейк ${t.targetPips}п · R:R ${t.rr}`;
+    else head = escH(a.head || 'Сигнала нет');
+    $('agent-head').innerHTML = `🤖 Агент ${escH(when)} · ${head}`;
+    const lines = [];
+    if (t) lines.push(t.inZone || Math.abs(t.entryFromPrice) < 5 ? 'Вход: по рынку' : `Вход: лимит на ${Math.abs(t.entryFromPrice)}п ${t.side === 'BUY' ? 'ниже' : 'выше'} цены`);
+    lines.push('Сделка: ' + (act.done ? `открыта в MT5 (${act.symbol}, ${act.lot} лота)` : act.why || 'нет'));
+    (a.checks || []).forEach(c => lines.push(c));
+    $('agent-more').textContent = lines.join('\n');
+  }
+  $('agent').addEventListener('click', () => $('agent').setAttribute('aria-expanded', $('agent').getAttribute('aria-expanded') !== 'true'));
+  loadAgent();
+  setInterval(loadAgent, 5 * 60e3);
+
   function drawChart() {
+    showAgent();
     const own = !!current.bn && view === 'own';
     $('view').hidden = !current.bn;
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
