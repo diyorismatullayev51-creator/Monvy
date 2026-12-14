@@ -39,7 +39,7 @@ window.MyChart = (() => {
   const fpLoaded = new Set(), fpPending = new Set();
   let fpMode = false;
 
-  let host, strip, sctx, legend, chart, candles, volume, volMa, canvas, ctx;
+  let host, strip, sctx, legend, chart, candles, volume, volBuy, volMa, canvas, ctx, vchart, vlegend;
   let wsFails = 0, data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
   let onSource = () => {}, onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
@@ -86,7 +86,7 @@ window.MyChart = (() => {
       autoSize: true,
       layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontFamily: 'Inter, system-ui, sans-serif' },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
-      rightPriceScale: { borderColor: C.border, scaleMargins: { top: 0.1, bottom: 0.22 } },
+      rightPriceScale: { borderColor: C.border, minimumWidth: 78, scaleMargins: { top: 0.08, bottom: 0.08 } },
       timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       crosshair: { mode: 0 },
       // Двигать можно в любую сторону; если шкала цены ушла с автомасштаба — появляется кнопка «Авто»
@@ -105,9 +105,33 @@ window.MyChart = (() => {
         return r;
       },
     });
-    volume = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
-    volMa = chart.addLineSeries({ priceScaleId: 'vol', color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    // ── Второй график: объём отдельно, под свечами (время двигается вместе) ──
+    vlegend = opts.volLegend;
+    vchart = LightweightCharts.createChart(opts.volHost, {
+      autoSize: true,
+      layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontFamily: 'Inter, system-ui, sans-serif', attributionLogo: false },
+      grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
+      rightPriceScale: { borderColor: C.border, minimumWidth: 78, scaleMargins: { top: 0.22, bottom: 0 } },
+      timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      crosshair: { mode: 0, horzLine: { visible: false, labelVisible: false } },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { axisPressedMouseMove: { time: true, price: false }, mouseWheel: true, pinch: true },
+    });
+    // Столбик = весь объём свечи; зелёная часть снизу — покупки, красная сверху — продажи (данные Binance)
+    volume = vchart.addHistogramSeries({ priceFormat: { type: 'volume' }, lastValueVisible: true, priceLineVisible: false });
+    volBuy = vchart.addHistogramSeries({ priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+    volMa = vchart.addLineSeries({ color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'volume' } });
+    chart.timeScale().applyOptions({ visible: false });
+    let syncing = false;
+    const sync = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
+      if (syncing || !r) return;
+      syncing = true; b.timeScale().setVisibleLogicalRange(r); syncing = false;
+    });
+    sync(chart, vchart); sync(vchart, chart);
+    vchart.subscribeCrosshairMove(p => {
+      hover = p && p.logical !== undefined && p.point ? Math.round(p.logical) : -1;
+      redraw();
+    });
 
     canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3';
@@ -190,6 +214,7 @@ window.MyChart = (() => {
     const i = data.length - 1;
     candles.update(candle(b));
     volume.update(volBar(i));
+    volBuy.update(buyBar(i));
     const m = maPoint(i);
     if (m) volMa.update(m);
     return true;
@@ -385,21 +410,22 @@ window.MyChart = (() => {
     for (let j = i - MA_LEN + 1; j <= i; j++) s += data[j].vol;
     return s / MA_LEN;
   }
+  const volA = i => { const m = ma(i), rel = m ? data[i].vol / m : 1; return rel >= 2 ? 1 : rel <= 0.5 ? 0.45 : 0.72; };   // всплеск — ярко
   function volBar(i) {
     const b = data[i];
-    if (!show.vol) return { time: b.time };
-    const m = ma(i);
-    const rel = m ? b.vol / m : 1;
-    const a = rel >= 2 ? 1 : rel <= 0.5 ? 0.3 : 0.6;     // всплеск — ярко, слабый объём — бледно
-    const rgb = b.close >= b.open ? C.buy : [255, 107, 127];
-    return { time: b.time, value: b.vol, color: `rgba(${rgb},${a})` };
+    return { time: b.time, value: b.vol, color: `rgba(${C.sell},${volA(i)})` };
+  }
+  function buyBar(i) {
+    const b = data[i];
+    return { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` };
   }
   function maPoint(i) {
     const m = ma(i);
-    return show.vol && m !== null ? { time: data[i].time, value: m } : null;
+    return m !== null ? { time: data[i].time, value: m } : null;
   }
   function setVolume() {
     volume.setData(data.map((_, i) => volBar(i)));
+    volBuy.setData(data.map((_, i) => buyBar(i)));
     volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
   }
 
@@ -448,6 +474,12 @@ window.MyChart = (() => {
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
       `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+    if (vlegend) {
+      const sell = b.vol - b.buy, d = b.buy - sell, m = ma(i);
+      const ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
+      vlegend.innerHTML = `V <b>${ex(b.vol)}</b> <span class="up">Пок ${ex(b.buy)}</span> <span class="down">Прод ${ex(sell)}</span> ` +
+        `Δ <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b>${m !== null ? ` MA20 <b>${ex(m)}</b>` : ''}`;
+    }
   }
 
   // ── Профиль объёма видимой части с цифрами ──
@@ -576,7 +608,6 @@ window.MyChart = (() => {
   // ── Управление ─────────────────────────────
   function toggle(name, on) {
     show[name] = on;
-    if (name === 'vol' && data.length) setVolume();
     if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; tradeLines(); onIdea(null); } }
     redraw();
   }
