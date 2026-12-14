@@ -39,7 +39,8 @@ window.MyChart = (() => {
   const fpLoaded = new Set(), fpPending = new Set();
   let fpMode = false;
 
-  let host, strip, sctx, legend, chart, candles, volume, volBuy, volMa, canvas, ctx, vchart, vlegend;
+  let host, strip, sctx, legend, chart, candles, volume, volBuy, volMa, canvas, ctx, vchart, vlegend, ema1, ema2, onTool = () => {};
+  let vmode = 'split', tool = 'cross', draft = null, ruler = null, drawings = [];
   let wsFails = 0, data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
   let onSource = () => {}, onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
@@ -70,8 +71,10 @@ window.MyChart = (() => {
   const signed = v => (v > 0 ? '+' : '') + num(v);
 
   // ── Создание графика ───────────────────────
+  const TFN = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': '1D' };
+  let opt = {};
   function mount(el, opts = {}) {
-    host = el;
+    host = el; opt = opts;
     strip = opts.strip; sctx = strip.getContext('2d');
     legend = opts.legend;
     onTick = opts.onTick || onTick;
@@ -81,6 +84,7 @@ window.MyChart = (() => {
     onIdea = opts.onIdea || onIdea;
     onScale = opts.onScale || onScale;
     planOpts = opts.planOpts || planOpts;
+    onTool = opts.onTool || onTool;
 
     chart = LightweightCharts.createChart(host, {
       autoSize: true,
@@ -105,6 +109,8 @@ window.MyChart = (() => {
         return r;
       },
     });
+    ema1 = chart.addLineSeries({ autoscaleInfoProvider: () => null, color: '#b26bff', lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+    ema2 = chart.addLineSeries({ autoscaleInfoProvider: () => null, color: 'rgba(240,240,245,.9)', lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
     // ── Второй график: объём отдельно, под свечами (время двигается вместе) ──
     vlegend = opts.volLegend;
     vchart = LightweightCharts.createChart(opts.volHost, {
@@ -120,6 +126,7 @@ window.MyChart = (() => {
     // Столбик = весь объём свечи; зелёная часть снизу — покупки, красная сверху — продажи (данные Binance)
     volume = vchart.addHistogramSeries({ priceFormat: { type: 'volume' }, lastValueVisible: true, priceLineVisible: false });
     volBuy = vchart.addHistogramSeries({ priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+    vchart.priceScale('right').applyOptions({ scaleMargins: { top: 0.18, bottom: 0.04 } });
     volMa = vchart.addLineSeries({ color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'volume' } });
     chart.timeScale().applyOptions({ visible: false });
     let syncing = false;
@@ -128,6 +135,19 @@ window.MyChart = (() => {
       syncing = true; b.timeScale().setVisibleLogicalRange(r); syncing = false;
     });
     sync(chart, vchart); sync(vchart, chart);
+    // Тап по графику (свой обработчик: встроенный клик теряет быстрый второй тап)
+    let tap = null;
+    host.addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, at: Date.now() }; });
+    host.addEventListener('pointerup', e => {
+      if (!tap || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8 || Date.now() - tap.at > 600) { tap = null; return; }
+      tap = null;
+      const r = host.getBoundingClientRect();
+      onClick({ point: { x: e.clientX - r.left, y: e.clientY - r.top } });
+    });
+    chart.subscribeCrosshairMove(p => {
+      if (!draft || !p || !p.point) return;
+      const pt = ptOf(p.point); if (pt) { draft.b = pt; redraw(); }
+    });
     vchart.subscribeCrosshairMove(p => {
       hover = p && p.logical !== undefined && p.point ? Math.round(p.logical) : -1;
       redraw();
@@ -191,7 +211,7 @@ window.MyChart = (() => {
       fp.clear(); fpLoaded.clear(); fpPending.clear();
       day24 = +day.openPrice || data[0].open;
       candles.setData(data.map(candle));
-      setVolume();
+      setVolume(); setEma(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
       const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
@@ -215,6 +235,7 @@ window.MyChart = (() => {
     candles.update(candle(b));
     volume.update(volBar(i));
     volBuy.update(buyBar(i));
+    updEma(i);
     const m = maPoint(i);
     if (m) volMa.update(m);
     return true;
@@ -411,19 +432,42 @@ window.MyChart = (() => {
     return s / MA_LEN;
   }
   const volA = i => { const m = ma(i), rel = m ? data[i].vol / m : 1; return rel >= 2 ? 1 : rel <= 0.5 ? 0.45 : 0.72; };   // всплеск — ярко
+  // split — покупки вверх (зелёные), продажи вниз (красные); delta — покупки минус продажи; total — весь объём
   function volBar(i) {
-    const b = data[i];
-    return { time: b.time, value: b.vol, color: `rgba(${C.sell},${volA(i)})` };
+    const b = data[i], a = volA(i);
+    if (vmode === 'split') return { time: b.time, value: -(b.vol - b.buy), color: `rgba(${C.sell},${a})` };
+    if (vmode === 'delta') { const d = 2 * b.buy - b.vol; return { time: b.time, value: d, color: `rgba(${d >= 0 ? C.buy : C.sell},${a})` }; }
+    return { time: b.time, value: b.vol, color: `rgba(${b.close >= b.open ? C.buy : C.sell},${a})` };
   }
   function buyBar(i) {
     const b = data[i];
-    return { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` };
+    return vmode === 'split' ? { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` } : { time: b.time };
   }
   function maPoint(i) {
     const m = ma(i);
-    return m !== null ? { time: data[i].time, value: m } : null;
+    return vmode === 'total' && m !== null ? { time: data[i].time, value: m } : null;
+  }
+  // EMA 50 (фиолетовая) и EMA 200 (белая)
+  let e1 = [], e2 = [];
+  function emaAt(arr, i, n) {
+    const k = 2 / (n + 1), c = data[i].close;
+    arr[i] = i === 0 ? c : c * k + arr[i - 1] * (1 - k);
+    return arr[i];
+  }
+  function setEma() {
+    e1 = []; e2 = [];
+    const a = [], b = [];
+    data.forEach((d, i) => { const x = emaAt(e1, i, 50), y = emaAt(e2, i, 200); if (i >= 49) a.push({ time: d.time, value: x }); if (i >= 199) b.push({ time: d.time, value: y }); });
+    ema1.setData(a); ema2.setData(b);
+  }
+  function updEma(i) {
+    if (i < 1) return;
+    const x = emaAt(e1, i, 50), y = emaAt(e2, i, 200);
+    if (i >= 49) ema1.update({ time: data[i].time, value: x });
+    if (i >= 199) ema2.update({ time: data[i].time, value: y });
   }
   function setVolume() {
+    if (!data.length) return;
     volume.setData(data.map((_, i) => volBar(i)));
     volBuy.setData(data.map((_, i) => buyBar(i)));
     volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
@@ -444,6 +488,7 @@ window.MyChart = (() => {
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
       if (!on && !(show.ict && ict)) drawProfile(from, to);   // анализ рисует свои зоны справа — профиль бы их закрыл   // при футпринте профиль справа не нужен — он закрыл бы свечи
       drawAnalysis(host.clientWidth - chart.priceScale('right').width());
+      drawDrawings(host.clientWidth - chart.priceScale('right').width());
       drawStrip(from, to);
       drawLegend();
       stats(from, to);
@@ -473,11 +518,11 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${FUTURES.has(sym) ? 'Binance Futures' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
     if (vlegend) {
       const sell = b.vol - b.buy, d = b.buy - sell, m = ma(i);
       const ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
-      vlegend.innerHTML = `V <b>${ex(b.vol)}</b> <span class="up">Пок ${ex(b.buy)}</span> <span class="down">Прод ${ex(sell)}</span> ` +
+      vlegend.innerHTML = vmode === 'delta' ? `Δ <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b> <span class="up">Пок ${ex(b.buy)}</span> <span class="down">Прод ${ex(sell)}</span>` : `V <b>${ex(b.vol)}</b> <span class="up">Пок ${ex(b.buy)}</span> <span class="down">Прод ${ex(sell)}</span> ` +
         `Δ <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b>${m !== null ? ` MA20 <b>${ex(m)}</b>` : ''}`;
     }
   }
@@ -608,6 +653,7 @@ window.MyChart = (() => {
   // ── Управление ─────────────────────────────
   function toggle(name, on) {
     show[name] = on;
+    if (name === 'vol') chart.timeScale().applyOptions({ visible: !on });
     if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; tradeLines(); onIdea(null); } }
     redraw();
   }
@@ -706,25 +752,30 @@ window.MyChart = (() => {
       ctx.fillStyle = GOLD; ctx.textAlign = 'center';
       ctx.fillText('$', x, y + (s.dir > 0 ? 12 : -10));
     });
-    // Идея сделки
+    // Идея сделки — как «Позиция» в TradingView: зона риска и цели, справа плашки SL / Entry / TP
     const t = ict.trade;
     if (t) {
-      // Как инструмент «Позиция» в TradingView: от свечи сигнала до правого края, красный — риск, зелёный — цель.
-      const x1 = Math.min(Math.max(0, X(t.i) ?? 0), right - 120), x2 = right;
+      const x2 = Math.max(60, right - 128), x1 = Math.min(Math.max(0, X(t.i) ?? 0), x2 - 60);
       const ye = Y(t.entry), yt = Y(t.target), ys = Y(t.stop);
       if (ye !== null && yt !== null && ys !== null) {
-        ctx.fillStyle = 'rgba(79,209,165,.18)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
-        ctx.fillStyle = 'rgba(255,107,127,.2)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
-        ctx.strokeStyle = 'rgba(79,209,165,.8)'; ctx.beginPath(); ctx.moveTo(x1, yt); ctx.lineTo(x2, yt); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,107,127,.8)'; ctx.beginPath(); ctx.moveTo(x1, ys); ctx.lineTo(x2, ys); ctx.stroke();
-        ctx.strokeStyle = '#f2f2f3'; ctx.setLineDash([4, 3]);
-        ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2, ye); ctx.stroke(); ctx.setLineDash([]);
-        const gold = /^(XAU|PAXG)/.test(sym);
-        const dist = x => gold ? `${Math.round(Math.abs(x) * 10)}п` : f(Math.abs(x));
-        const xl = x1 + 2, inT = t.dir > 0 ? 9 : -9;   // подписи — внутри зон, у дальнего края
-        label(`Тейк ${f(t.target)} · ${dist(t.target - t.entry)}`, xl, yt + inT, 'rgb(79,209,165)', 'left');
-        label(`Стоп ${f(t.stop)} · ${dist(t.stop - t.entry)}`, xl, ys - inT, 'rgb(255,107,127)', 'left');
-        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} ${f(t.entry)} · R:R ${t.rr.toFixed(1)}`, xl, ye + (Math.abs(ys - ye) > 24 ? -inT : inT), '#f2f2f3', 'left');
+        ctx.fillStyle = 'rgba(34,197,94,.22)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
+        ctx.fillStyle = 'rgba(239,68,68,.28)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(x1, yt); ctx.lineTo(x2, yt); ctx.stroke();
+        ctx.strokeStyle = '#ef4444'; ctx.strokeRect(x1 + .5, Math.min(ye, ys) + .5, x2 - x1 - 1, Math.abs(ys - ye) - 1);
+        ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2 + 4, ye); ctx.stroke(); ctx.setLineDash([]);
+        ctx.lineWidth = 1;
+        const pill = (txt, y, bd, bg) => {
+          ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'left';
+          const w = ctx.measureText(txt).width + 14, x = x2 + 6;
+          ctx.fillStyle = bg; ctx.strokeStyle = bd;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y - 11, w, 22, 6) : ctx.rect(x, y - 11, w, 22); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f4f4f5'; ctx.fillText(txt, x + 7, y + 1);
+        };
+        const near = (a, b) => Math.abs(a - b) < 24;
+        pill(`SL ${f(t.stop)}`, near(ys, ye) ? ye + (ys < ye ? -24 : 24) : ys, '#ef4444', 'rgba(60,12,16,.95)');
+        pill(`Entry ${f(t.entry)}`, ye, '#52525b', 'rgba(39,39,42,.95)');
+        pill(`TP ${f(t.target)}`, yt, '#22c55e', 'rgba(8,48,24,.95)');
       }
     }
     ctx.restore();
@@ -740,6 +791,114 @@ window.MyChart = (() => {
     add(t.target, '#2f9e7a'); add(t.stop, '#d9475d'); add(t.entry, '#6b6b73');
   }
 
+  // ── Рисование (линия, уровень, фибо, прямоугольник, текст, эмодзи, линейка) ──
+  const dkey = () => 'monvy-draw-' + sym;
+  function loadDraw() { try { drawings = JSON.parse(localStorage.getItem(dkey()) || '[]'); } catch (e) { drawings = []; } ruler = null; draft = null; }
+  function saveDraw() { try { localStorage.setItem(dkey(), JSON.stringify(drawings.slice(-100))); } catch (e) { /* память полна */ } }
+  const barSec = () => data.length > 1 ? data[data.length - 1].time - data[data.length - 2].time : 60;
+  function logicalOf(t) {
+    const n = data.length;
+    if (t >= data[n - 1].time) return n - 1 + (t - data[n - 1].time) / barSec();
+    if (t <= data[0].time) return (t - data[0].time) / barSec();
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (data[m].time <= t) lo = m; else hi = m; }
+    return lo + (t - data[lo].time) / (data[hi].time - data[lo].time);
+  }
+  function timeOf(l) {
+    const n = data.length;
+    if (l >= n - 1) return data[n - 1].time + (l - (n - 1)) * barSec();
+    if (l <= 0) return data[0].time + l * barSec();
+    const i = Math.floor(l);
+    return data[i].time + (l - i) * (data[i + 1].time - data[i].time);
+  }
+  function ptOf(pt) {
+    if (!data.length) return null;
+    const l = chart.timeScale().coordinateToLogical(pt.x), p = candles.coordinateToPrice(pt.y);
+    return l === null || p === null ? null : { t: timeOf(l), p };
+  }
+  function setTool(name) {
+    if (name === 'zoom') { const ts = chart.timeScale(); ts.applyOptions({ barSpacing: Math.min(80, ts.options().barSpacing * 1.6) }); return; }
+    if (name === 'trash') {
+      if (drawings.length && confirm('Удалить все рисунки на этом графике?')) { drawings = []; saveDraw(); }
+      ruler = null; redraw(); name = 'cross';
+    }
+    tool = name; draft = null; onTool(tool); redraw();
+  }
+  function onClick(param) {
+    if (!param || !param.point) return;
+    if (tool === 'cross') { if (ruler) { ruler = null; redraw(); } return; }
+    const pt = ptOf(param.point);
+    if (!pt) return;
+    if (tool === 'hline' || tool === 'text' || tool === 'emoji') {
+      const d = { k: tool, a: pt };
+      if (tool !== 'hline') {
+        const s = prompt(tool === 'text' ? 'Текст на графике' : 'Эмодзи', tool === 'text' ? '' : '🔥');
+        if (!s) { setTool('cross'); return; }
+        d.s = s.slice(0, 40);
+      }
+      drawings.push(d); saveDraw(); setTool('cross'); return;
+    }
+    if (!draft) { draft = { k: tool, a: pt, b: pt }; redraw(); return; }
+    draft.b = pt;
+    if (tool === 'ruler') ruler = draft; else { drawings.push(draft); saveDraw(); }
+    draft = null; setTool('cross');
+  }
+  function drawDrawings(right) {
+    const list = drawings.concat(draft ? [draft] : [], ruler ? [ruler] : []);
+    if (!list.length) return;
+    const ts = chart.timeScale(), w = host.clientWidth, h = host.clientHeight;
+    const X = t => ts.logicalToCoordinate(logicalOf(t)), Y = p => candles.priceToCoordinate(p);
+    const gold = /^(XAU|PAXG)/.test(sym), dec = data[data.length - 1].close >= 100 ? 2 : 4;
+    const PUR = '#a78bfa';
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, right, h); ctx.clip();
+    ctx.lineWidth = 2; ctx.textBaseline = 'middle';
+    list.forEach(d => {
+      const ax = X(d.a.t), ay = Y(d.a.p);
+      if (ax === null || ay === null) return;
+      const bx = d.b ? X(d.b.t) : null, by = d.b ? Y(d.b.p) : null;
+      ctx.strokeStyle = PUR; ctx.fillStyle = PUR; ctx.setLineDash([]);
+      if (d.k === 'line') {
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        [[ax, ay], [bx, by]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); });
+      } else if (d.k === 'hline') {
+        ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(right, ay); ctx.stroke();
+        ctx.font = '600 11px Inter, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(d.a.p.toFixed(dec), right - 6, ay - 9);
+      } else if (d.k === 'rect') {
+        ctx.fillStyle = 'rgba(139,92,246,.16)'; ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+        ctx.lineWidth = 1.5; ctx.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); ctx.lineWidth = 2;
+      } else if (d.k === 'fib') {
+        const L = [[0, '#a1a1aa'], [.236, '#ef4444'], [.382, '#f59e0b'], [.5, '#22c55e'], [.618, '#22d3ee'], [.786, '#8b5cf6'], [1, '#a1a1aa']];
+        const x0 = Math.min(ax, bx);
+        ctx.lineWidth = 1; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'left';
+        L.forEach(([k, c]) => {
+          const p = d.b.p + (d.a.p - d.b.p) * k, y = Y(p);
+          if (y === null) return;
+          ctx.strokeStyle = c; ctx.fillStyle = c;
+          ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(right, y); ctx.stroke();
+          ctx.fillText(`${k} (${p.toFixed(dec)})`, x0 + 4, y - 7);
+        });
+        ctx.lineWidth = 2;
+      } else if (d.k === 'text' || d.k === 'emoji') {
+        ctx.font = d.k === 'emoji' ? '22px system-ui, sans-serif' : '600 14px Inter, sans-serif';
+        ctx.textAlign = 'left'; ctx.fillStyle = '#f4f4f5'; ctx.fillText(d.s, ax, ay);
+      } else if (d.k === 'ruler') {
+        const dp = d.b.p - d.a.p, up = dp >= 0, c = up ? '34,197,94' : '239,68,68';
+        ctx.fillStyle = `rgba(${c},.18)`; ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+        ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 1; ctx.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+        const bars = Math.round(Math.abs(logicalOf(d.b.t) - logicalOf(d.a.t)));
+        const txt = `${up ? '+' : ''}${dp.toFixed(dec)}${gold ? ` · ${Math.round(dp * 10)}п` : ''} · ${(dp / d.a.p * 100).toFixed(2)}% · ${bars} св.`;
+        ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center';
+        const tw = ctx.measureText(txt).width + 14, cx = Math.min(Math.max((ax + bx) / 2, tw / 2 + 2), right - tw / 2 - 2), cy = Math.min(ay, by) - 14;
+        ctx.fillStyle = `rgb(${c})`; ctx.fillRect(cx - tw / 2, cy - 11, tw, 22);
+        ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + 1);
+      }
+    });
+    ctx.restore();
+  }
+  function volMode(m) { vmode = m; setVolume(); redraw(); }
+  function barTime(i) { return data[i] ? data[i].t : null; }
+
   // Переход на пару TradingView: останавливаем свой график, чтобы старые цены и идеи не всплывали.
   function pause() { ++token; stop(); data = []; ict = null; tradeLines(); }
 
@@ -748,5 +907,5 @@ window.MyChart = (() => {
     if (data.length) chart.timeScale().scrollToRealTime();
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime };
 })();

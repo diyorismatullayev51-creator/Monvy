@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monvy — терминал</title>
+<title>Monvy AI Bot</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="theme-color" content="#06080b">
+<meta name="theme-color" content="#07070b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -18,9 +18,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#06080b; --panel:#0e1217; --panel2:#151b22; --line:#1d242d; --line2:#2a343f;
+  --bg:#07070b; --panel:#101016; --panel2:#17171f; --line:#202029; --line2:#2e2e3a;
   --ink:#f2f2f3; --mute:#a1a1aa; --dim:#71717a;
-  --rose:#22d3ee; --rose2:#0ea5c6; --grad:linear-gradient(90deg,#3be8ff,#13b6de); --on:#03161b; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
+  --rose:#a066ff; --rose2:#7c3aed; --grad:linear-gradient(90deg,#7c3aed,#9d4dff); --on:#fff; --cy:#22d3ee; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
   --rail:76px; --wide:236px; --right:340px; --r:16px;
 }
 *{box-sizing:border-box;min-width:0}
@@ -28,8 +28,8 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(900px 500px at 85% -10%,rgba(34,211,238,.09),transparent 60%),
-    radial-gradient(700px 400px at -10% 110%,rgba(34,211,238,.05),transparent 60%),
+    radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.10),transparent 60%),
+    radial-gradient(700px 400px at -10% 110%,rgba(139,92,246,.06),transparent 60%),
     linear-gradient(var(--bg),var(--bg));
 }
 a{color:inherit;text-decoration:none}
@@ -49,7 +49,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nav a,.toggle{position:relative;display:flex;align-items:center;gap:14px;height:46px;padding:0 13px;border-radius:12px;color:var(--mute);font-weight:500;white-space:nowrap}
 .nav svg,.toggle svg{flex:none;width:22px;height:22px}
 .nav a:hover,.toggle:hover{background:var(--panel2);color:var(--ink)}
-.nav a.on{background:linear-gradient(90deg,rgba(34,211,238,.2),rgba(34,211,238,.04));color:var(--ink)}
+.nav a.on{background:linear-gradient(90deg,rgba(139,92,246,.25),rgba(139,92,246,.05));color:var(--ink)}
 .nav a.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--rose)}
 .nav a.on svg{color:var(--rose)}
 .lbl{opacity:0;transition:opacity .15s}
@@ -66,7 +66,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .main{display:flex;flex-direction:column;min-height:100vh}
 
 /* Верхняя панель */
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(6,8,11,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(7,7,11,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .crumb{display:flex;flex-direction:column;line-height:1.2}
 .crumb small{color:var(--dim);font-size:12px}
 .crumb b{font:600 17px/1.2 "Inter Tight",sans-serif}
@@ -100,16 +100,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .view{display:flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
 .view[hidden]{display:none}
 .view button{height:30px;padding:0 12px;border-radius:8px;color:var(--mute);font-weight:600;font-size:13px}
-.view button[aria-selected=true]{background:var(--grad);color:var(--on)}
+.view button[aria-selected=true]{background:var(--cy);color:#04161b}
 .tools{display:flex;align-items:center;gap:6px;padding:0 10px 8px 16px;overflow-x:auto;scrollbar-width:none}
 .tools>*{flex:none}
 .seg{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .seg button{min-width:38px;height:32px;padding:0 10px;border-radius:7px;color:var(--mute);font-size:13px;font-weight:600}
 .seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+.seg button[aria-pressed=true]{background:#5b21b6;color:#fff;box-shadow:0 0 0 1px #8b5cf6 inset,0 0 12px rgba(139,92,246,.45)}
 .chip{display:flex;align-items:center;gap:7px;height:38px;padding:0 11px;border-radius:10px;border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:600}
 .chip i{width:10px;height:10px;border-radius:3px;background:var(--line2)}
-.chip[aria-pressed=true]{color:var(--ink);border-color:var(--line2)}
+.chip[aria-pressed=true]{color:var(--ink);border-color:#8b5cf6;box-shadow:0 0 10px rgba(139,92,246,.3)}
 .chip[aria-pressed=true] i{background:var(--c)}
 .status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
 .status i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
@@ -160,8 +160,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tabs button b{font:600 15px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
 .tabs button small{font-size:11px;color:var(--dim)}
 .tabs button:hover{background:var(--panel2)}
-.tabs button[aria-selected=true]{background:var(--rose);}
-.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:var(--on)}
+.tabs button[aria-selected=true]{background:var(--cy)}
+.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#04161b}
 
 .chart{position:relative;height:calc(100vh - 360px);min-height:420px}
 .chart .host{position:absolute;inset:0}
@@ -224,7 +224,7 @@ body.fs-on{overflow:hidden}
 .segtop{display:flex;gap:2px;margin:12px auto 0;max-width:760px;width:calc(100% - 20px);padding:4px;border:1px solid var(--line2);border-radius:16px;background:var(--panel)}
 .segtop[hidden]{display:none}
 .segtop a{flex:1;height:38px;display:grid;place-items:center;border-radius:12px;color:var(--mute);font-weight:600;font-size:14px}
-.segtop a.on{background:var(--grad);color:var(--on);box-shadow:0 0 16px rgba(34,211,238,.35)}
+.segtop a.on{background:var(--grad);color:var(--on);box-shadow:0 0 16px rgba(139,92,246,.45)}
 .mcards{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
 .mcard{flex:0 0 150px;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);text-align:left}
 .mcard b{display:block;font-size:13px}
@@ -233,7 +233,7 @@ body.fs-on{overflow:hidden}
 .mcard svg{display:block;width:100%;height:28px;margin-top:4px}
 .aisig{padding:14px 16px}
 .aihead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.pill{padding:2px 10px;border-radius:9px;background:rgba(34,211,238,.12);color:var(--rose);font-size:13px;font-weight:600}
+.pill{padding:2px 10px;border-radius:9px;background:rgba(139,92,246,.14);color:var(--rose);font-size:13px;font-weight:600}
 .bigside{display:block;width:150px;margin:4px auto 12px;padding:9px 0;border-radius:14px;text-align:center;font-size:20px;font-weight:700}
 .bigside.buy{background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff}
 .bigside.sell{background:linear-gradient(90deg,#ef4444,#dc2626);color:#fff}
@@ -259,10 +259,10 @@ body.fs-on{overflow:hidden}
 .statrow small{display:block;color:var(--mute);font-size:12px}
 .statrow b{font:600 20px/1.3 "Inter Tight",sans-serif}
 .strat{padding:14px 16px}
-.strat.on{border-color:rgba(34,211,238,.45);box-shadow:0 0 22px rgba(34,211,238,.08)}
+.strat.on{border-color:rgba(139,92,246,.5);box-shadow:0 0 22px rgba(139,92,246,.1)}
 .strat p{margin:6px 0 0;color:var(--mute);font-size:13px}
 .strow{display:flex;align-items:center;gap:8px}
-.tag2{padding:1px 8px;border-radius:8px;border:1px solid rgba(34,211,238,.5);color:var(--rose);font-size:11px}
+.tag2{padding:1px 8px;border-radius:8px;border:1px solid rgba(160,102,255,.55);color:var(--rose);font-size:11px}
 .tag2.dim{border-color:var(--line2);color:var(--dim)}
 .tgl{margin-left:auto;flex:none;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative}
 .tgl::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cfd8e0}
@@ -279,8 +279,8 @@ body.fs-on{overflow:hidden}
 .setcard .idea-set{border-top:0;padding-top:0}
 .idea-link{color:var(--rose);font-size:12px}
 .tbrand{display:flex;align-items:center;gap:10px;font:600 22px/1 "Inter Tight",sans-serif;color:var(--ink)}
-.blogo{width:30px;height:26px;fill:var(--rose);filter:drop-shadow(0 0 6px rgba(34,211,238,.55))}
-.pro{margin-left:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(34,211,238,.6);background:rgba(34,211,238,.08);color:var(--rose);font-weight:700;font-size:13px;letter-spacing:.5px;box-shadow:0 0 12px rgba(34,211,238,.25)}
+.blogo{width:30px;height:26px;fill:var(--rose);filter:drop-shadow(0 0 6px rgba(160,102,255,.6))}
+.pro{margin-left:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(160,102,255,.7);background:rgba(139,92,246,.1);color:var(--rose);font-weight:700;font-size:13px;letter-spacing:.5px;box-shadow:0 0 12px rgba(139,92,246,.3)}
 body.home .sessions,body.home .clock{display:none}
 .ovc{padding:12px 12px 6px}
 .ovhead{display:flex;align-items:center;gap:14px}
@@ -292,7 +292,7 @@ body.home .sessions,body.home .clock{display:none}
 .ovsel svg{position:absolute;right:0;pointer-events:none;width:18px;height:18px}
 .ovtf{display:flex;justify-content:space-between;margin:10px 0 4px}
 .ovtf button{padding:4px 10px;border-radius:8px;color:var(--mute);font-size:13px;font-weight:600}
-.ovtf button.on{background:#1176b8;color:#fff}
+.ovtf button.on{background:#5b21b6;color:#fff;box-shadow:0 0 0 1px #8b5cf6 inset}
 .ovlw{height:250px}
 .mcard{flex:0 0 31.5%;min-width:116px;background:linear-gradient(180deg,rgba(34,211,238,.07),rgba(14,18,23,.6))}
 .mcard .pr{font:600 15px/1.3 "Inter Tight",sans-serif}
@@ -319,7 +319,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .ptitle{display:flex;align-items:center;gap:14px;margin:6px 2px 2px}
 .ptitle h3{margin:0;font:600 22px/1.2 "Inter Tight",sans-serif}
 .ptitle small{color:var(--mute);font-size:14px}
-.sic{flex:none;width:24px;height:24px;fill:none;stroke:var(--rose);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(34,211,238,.5))}
+.sic{flex:none;width:24px;height:24px;fill:none;stroke:var(--rose);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(160,102,255,.55))}
 .sic.big{width:34px;height:34px}
 .strow b{font-size:17px}
 .kpis2{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;padding-right:24px;text-align:center}
@@ -327,6 +327,64 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .kpis2 small{display:block;color:var(--mute);font-size:13px}
 .kpis2 b{font-weight:600;font-size:16px}
 .kpis2 .chev{right:-6px}
+.mlogo{width:34px;height:34px;filter:drop-shadow(0 0 8px rgba(160,102,255,.55))}
+.tbrand b{font:600 20px/1 "Inter Tight",sans-serif;white-space:nowrap}
+.botpill{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:16px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.1);color:#4ade80;font-size:13px;font-weight:600;white-space:nowrap;margin-left:auto}
+.botpill i,.aib-st i,.gdot{flex:none;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
+.bell svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pro{margin-left:0;border-color:#a066ff;color:#fff;background:rgba(139,92,246,.12)}
+.qic{flex:none;align-self:center;display:grid;place-items:center;width:34px;height:30px;font-size:24px}
+.qsel{position:relative;display:flex;align-items:center;align-self:center}
+.qsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:600 24px/1.1 "Inter Tight",sans-serif;padding-right:26px}
+.qsel select option{background:var(--panel)}
+.qsel svg{position:absolute;right:0;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;pointer-events:none}
+.quote{align-items:center}
+.quote .px{margin-left:auto}
+.ctabs{order:2;width:100%;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.ctabs a{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:14px;font-weight:500}
+.ctabs a.on{background:linear-gradient(180deg,#5b21b6,#4c1d95);border-color:#a066ff;box-shadow:0 0 14px rgba(139,92,246,.5)}
+.ctabs svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.head .view{order:3}
+.head .tabs{order:4}
+.head .view{margin:0}
+.chip.xtra{display:none}
+.tools .status{display:none}
+.dtools{position:absolute;z-index:6;left:0;top:0;bottom:0;width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-right:1px solid var(--line);background:var(--bg);overflow-y:auto;scrollbar-width:none}
+.dtools button{flex:none;width:36px;height:34px;display:grid;place-items:center;border-radius:8px;color:#d4d4d8}
+.dtools button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dtools button.on{color:#a78bfa;background:rgba(139,92,246,.16)}
+.dtools button[data-tool=cross].on{color:#60a5fa;background:none}
+.chart .host{left:44px}
+.chart .legend{left:52px}
+.legend .lgt{color:var(--ink);font:500 13px Inter,sans-serif}
+.lgdot{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
+.volpane .host{left:44px}
+.vtop{position:absolute;z-index:4;top:6px;left:6px;right:84px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.vsel{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:10px;border:1px solid var(--line2);background:rgba(16,16,22,.95);pointer-events:auto}
+.vsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:500 13px Inter,sans-serif;padding-right:18px}
+.vsel select option{background:var(--panel)}
+.vsel svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2}
+.vsel svg:last-child{position:absolute;right:6px;pointer-events:none}
+.vsel .vic{stroke:#a066ff}
+.vtop .vlegend{position:static;flex:1}
+.strip{display:none !important}
+.aib{display:flex;flex-direction:column;gap:10px;padding:12px 10px 4px}
+.aib-top{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel)}
+.aib-ava{flex:none;width:36px;height:36px}
+.aib-st{display:flex;align-items:center;gap:7px;margin:0 auto;padding:4px 12px;border-radius:14px;background:rgba(34,197,94,.1);color:#4ade80;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aib-st.wait{background:rgba(139,92,246,.12);color:#c4b5fd}
+.aib-st.wait i{background:#a78bfa;box-shadow:0 0 8px #a78bfa}
+.aib-time{color:var(--mute);font-size:14px}
+.aib-ref svg{width:24px;height:24px;fill:none;stroke:#60a5fa;stroke-width:2.2;stroke-linecap:round}
+.aib-row{display:grid;grid-template-columns:1.2fr repeat(5,1fr);align-items:center;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);text-align:center}
+.aib-row[hidden]{display:none}
+.aib-row small{display:block;color:var(--mute);font-size:12px}
+.aib-row b{font:600 14px/1.4 "Inter Tight",sans-serif}
+.aib-row .sym b{font-size:14px}
+.aib-row .sd{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:7px;font-size:11px;font-weight:700}
+.aib-row .sd.sell{background:rgba(239,68,68,.2);color:#f87171;border:1px solid #ef4444}
+.aib-row .sd.buy{background:rgba(34,197,94,.18);color:#4ade80;border:1px solid #22c55e}
+.aib .idea{position:static;max-width:none;max-height:none;margin:0}
 /* Нижнее меню — только на телефоне */
 .tabbar{display:none}
 .bwrap{display:flex;flex-direction:column;gap:16px;padding:16px 22px 22px;max-width:1240px}
@@ -341,7 +399,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 .brow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bbtn{height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-weight:600;font-size:14px}
 .bbtn:hover{border-color:var(--mute)}
-.bbtn.pri{background:var(--grad);border-color:transparent;color:var(--on);box-shadow:0 0 18px rgba(34,211,238,.35)}
+.bbtn.pri{background:var(--grad);border-color:transparent;color:var(--on);box-shadow:0 0 18px rgba(139,92,246,.4)}
 .bbtn.danger{color:var(--down);border-color:rgba(255,107,127,.4)}
 .bbtn.ghost{background:none}
 .bbtn:disabled{opacity:.5;cursor:default}
@@ -413,8 +471,45 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .seg button{min-width:34px;height:30px;padding:0 6px}
   .chip{height:36px;padding:0 9px}
   .legend{right:64px;font-size:10px}
-  .chart{height:calc(100svh - 480px);min-height:300px}
-  .volpane{height:120px}
+  .chart{height:300px;min-height:0}
+  .volpane{height:130px}
+  .sessions{display:none !important}
+  .bar{flex-wrap:nowrap}
+  .tbrand{gap:7px}
+  .tbrand b{font-size:17px}
+  .mlogo{width:28px;height:28px}
+  .botpill{height:28px;padding:0 9px;font-size:12px;gap:5px}
+  .pro{padding:4px 9px;font-size:12px}
+  .bell svg{width:22px;height:22px}
+  .work.solo{padding:4px 0 0}
+  #chart-card{border:0;border-radius:0;background:transparent}
+  .head{padding:6px 10px}
+  .quote .px{font-size:22px}
+  .ctabs a{height:40px;padding:0 11px;font-size:13px;gap:6px}
+  .tools{padding:0 10px 8px}
+  .quote{flex-wrap:nowrap;gap:8px}
+  .quote .px{font-size:21px}
+  .quote .ch{font-size:13px;white-space:nowrap}
+  .qsel select{font-size:21px}
+  .ctabs{gap:6px}
+  .ctabs a{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:12.5px;gap:5px}
+  .ctabs svg{width:17px;height:17px}
+  .head{gap:8px}
+  .head .view{flex:none;padding:2px}
+  .head .view button{height:32px;padding:0 9px;font-size:13px}
+  .head .tabs{flex:1;overflow-x:auto;scrollbar-width:none;padding:2px}
+  .head .tabs button{min-width:0;height:36px;padding:0 10px;flex:none}
+  .head .tabs button b{font-size:14px}
+  .seg button{min-width:30px;padding:0 8px}
+  .chip{height:36px;padding:0 9px}
+  #page-chart .agent{display:none}
+  .aib-top{gap:8px;padding:8px 10px}
+  .aib-top b{white-space:nowrap}
+  .aib-st{font-size:12px;padding:4px 10px}
+  .aib-time{font-size:13px}
+  .aib-row{padding:10px 6px}
+  .aib-row b{font-size:13px}
+  .aib-row small{font-size:11px}
   .clock{display:none}
   .bar{gap:8px;padding:8px 10px}
   .burger{width:40px;height:40px}
@@ -422,12 +517,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .sess{height:30px}
   .tabs button small{display:none}
   .note{padding:0 12px 20px}
-  .tabbar{position:fixed;z-index:20;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px;background:rgba(16,20,26,.94);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(10,10,14,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
   .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--dim);font-size:11px;font-weight:500}
   .tabbar svg{width:23px;height:23px}
-  .tabbar a.on{color:var(--rose);text-shadow:0 0 10px rgba(34,211,238,.6)}
-  .tabbar a.on svg{filter:drop-shadow(0 0 6px rgba(34,211,238,.7))}
-  .main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .tabbar a{position:relative;border-radius:14px;padding:6px 0}
+  .tabbar a.on{color:#c4a1ff;background:rgba(139,92,246,.16)}
+  .tabbar a .gdot{position:absolute;top:4px;left:calc(50% + 8px)}
+  .tabbar a.on svg{filter:drop-shadow(0 0 6px rgba(160,102,255,.75))}
+  .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   body.fs-on .tabbar{display:none}
   .hwrap{padding:12px 10px 20px}
   .hero .ava{width:72px;height:72px}
@@ -440,8 +537,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
   <aside class="side">
     <a class="brand" href="#home">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#22d3ee"/><path d="M7 20l5-6 4 4 7-9" stroke="#03161b" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="lbl">Trader AI</span>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#7c3aed"/><path d="M7 20l5-6 4 4 7-9" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="lbl">Monvy AI Bot</span>
     </a>
     <nav class="nav" id="nav"></nav>
     <div class="bottom">
@@ -459,7 +556,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <a class="tbrand" href="#home"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Trader AI</b></a>
+      <a class="tbrand" href="#home"><svg class="mlogo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="none" stroke="url(#mg)" stroke-width="3"/><path d="M8 23V11l5 8 3-6 3 6 5-8v12" fill="none" stroke="url(#mg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Monvy AI Bot</b></a>
+      <a class="botpill" href="#bot"><i></i>Бот активен</a>
+      <a class="bell" href="#signals" aria-label="Сигналы"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
       <span class="pro">PRO</span>
       <b id="crumb" hidden>График</b>
       <div class="sessions" id="sessions"></div>
@@ -475,21 +574,28 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
         <div class="col">
           <div class="card" id="chart-card">
             <div class="head">
-              <div class="quote"><b id="q-name">Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src"></small></div>
+              <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small></div>
+              <nav class="ctabs" id="ctabs">
+                <a href="#chart" class="on"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg>График</a>
+                <a href="#signals"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg>Сделки<i class="gdot"></i></a>
+                <a href="#stats"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Статистика</a>
+                <a href="#settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Настройки</a>
+              </nav>
               <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Monvy</button><button data-v="tv" aria-selected="false">TradingView</button></div>
               <div class="tabs" role="tablist" id="tabs"></div>
             </div>
             <div class="tools" id="tools">
               <div class="seg" id="tfs"></div>
-              <button class="chip" data-ind="ict" style="--c:#7c9cff" aria-pressed="true"><i></i>Анализ</button>
-              <button class="chip" data-ind="vol" style="--c:#4fd1a5" aria-pressed="true"><i></i>Объём</button>
-              <button class="chip" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
-              <button class="chip" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
+              <button class="chip" data-ind="ict" style="--c:#8b5cf6" aria-pressed="true"><i></i>Анализ AI</button>
+              <button class="chip" data-ind="vol" style="--c:#8b5cf6" aria-pressed="true"><i></i>Объёмы</button>
+              <button class="chip xtra" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
+              <button class="chip xtra" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
             <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
+              <div class="dtools" id="dtools"><button data-tool="cross" aria-label="Курсор" title="Курсор"><svg viewBox="0 0 24 24"><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg></button><button data-tool="line" aria-label="Линия тренда" title="Линия тренда"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg></button><button data-tool="hline" aria-label="Уровень" title="Уровень"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button><button data-tool="fib" aria-label="Фибоначчи" title="Фибоначчи"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg></button><button data-tool="rect" aria-label="Прямоугольник" title="Прямоугольник"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></svg></button><button data-tool="text" aria-label="Текст" title="Текст"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v15"/></svg></button><button data-tool="emoji" aria-label="Эмодзи" title="Эмодзи"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button><button data-tool="ruler" aria-label="Линейка" title="Линейка"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button><button data-tool="zoom" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button><button data-tool="trash" aria-label="Удалить рисунки" title="Удалить рисунки"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
@@ -498,6 +604,18 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
                 <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
                 <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
               </button>
+            </div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="split">Объём (Volume)</option><option value="delta">Дельта (Delta)</option><option value="total">Объём + MA20</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
+            <canvas class="strip" id="strip"></canvas>
+            <div class="aib" id="aib">
+              <div class="aib-top">
+                <svg class="aib-ava" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="12" width="26" height="20" rx="7" fill="none" stroke="#a066ff" stroke-width="2.4"/><circle cx="15.5" cy="22" r="2.6" fill="#a066ff"/><circle cx="24.5" cy="22" r="2.6" fill="#a066ff"/><path d="M20 12V7" stroke="#a066ff" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="6" r="2.4" fill="#a066ff"/><path d="M4 20v5M36 20v5" stroke="#a066ff" stroke-width="2.4" stroke-linecap="round"/></svg>
+                <b>AI Бот</b>
+                <span class="aib-st" id="aib-st"><i></i><span>Ищет сетап</span></span>
+                <span class="aib-time mono" id="aib-time">--:--:--</span>
+                <button class="aib-ref" id="aib-ref" aria-label="Обновить анализ"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+              </div>
+              <div class="aib-row" id="aib-row"></div>
               <div class="idea" id="idea" hidden aria-expanded="false">
                 <button class="idea-top" id="idea-top"><b id="idea-head"></b><span id="idea-sub"></span></button>
                 <div class="idea-more">
@@ -507,8 +625,6 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
                 </div>
               </div>
             </div>
-            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vlegend mono" id="vlegend"></div></div>
-            <canvas class="strip" id="strip"></canvas>
           </div>
         </div>
       </div>
@@ -517,7 +633,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     <section class="page" id="page-bot" hidden>
       <div class="hwrap">
         <div class="card hero">
-          <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(34,211,238,.10)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
+          <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,92,246,.12)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
           <div><h2><span class="dot-live"></span> Бот активен</h2><p id="ab-sub">Анализирует золото каждый час (пн–пт) и ищет точки входа.</p></div>
         </div>
         <div class="card kv" id="ab-kv"></div>
@@ -658,7 +774,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=18"></script>
+<script src="chart.js?v=19"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -700,8 +816,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   $('nav').innerHTML = pages.map(p =>
     `<a href="#${p.id}" data-page="${p.id}" data-tip="${p.name}">${icon(p.svg)}<span class="lbl">${p.name}</span>${p.soon ? '<span class="soon lbl">скоро</span>' : ''}</a>`
   ).join('');
-  const TABS = [['home', 'Главная'], ['chart', 'График'], ['bot', 'Бот'], ['stats', 'Статистика']];
-  $('tabbar').innerHTML = TABS.map(([id, name]) => `<a href="#${id}" data-page="${id}">${icon(pages.find(p => p.id === id).svg)}<span>${name}</span></a>`).join('');
+  const TABS = [['home', 'Главная'], ['chart', 'График', '<path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/><path d="M3 21h18"/>'], ['bot', 'Бот'], ['signals', 'Сделки', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'], ['stats', 'Статистика']];
+  $('tabbar').innerHTML = TABS.map(([id, name, svg]) => `<a href="#${id}" data-page="${id}">${icon(svg || pages.find(p => p.id === id).svg)}<span>${name}</span>${id === 'bot' ? '<i class="gdot"></i>' : ''}</a>`).join('');
   const app = $('app');
   if (load('monvy-menu') === 'open') app.classList.add('open');
   $('toggle').addEventListener('click', () => {
@@ -798,9 +914,10 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   function renderIdea(r) {
     const box = $('idea');
     box.hidden = !r;
-    if (!r) return;
+    if (!r) { lastIdea = null; renderBot(); return; }
     if (r.error) { $('idea-head').textContent = 'Анализ: нет данных старшего ТФ'; $('idea-head').className = ''; $('idea-sub').textContent = 'Проверьте интернет'; $('idea-list').innerHTML = ''; $('idea-mt5').innerHTML = ''; return; }
     lastIdea = r;
+    renderBot();
     const t = r.trade, f = r.fmt, p = mt5Plan(r), spec = MT5[current.id];
     const open = box.getAttribute('aria-expanded') === 'true';
     $('idea-head').textContent = r.head;
@@ -877,6 +994,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
       onIdea: renderIdea,
       onScale: auto => { $('auto').hidden = auto; },
+      name: () => QN[current.id][0],
+      onTool: t => document.querySelectorAll('#dtools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t)),
       planOpts: () => {
         const spec = MT5[current.id];
         if (!spec || !spec.pip || !sets.fix) return {};
@@ -884,6 +1003,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       },
       onTick: q => {
         $('q-px').textContent = fmt(q.price);
+        lastPx = q.price; renderBot();
         const ch = $('q-ch');
         ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '% за 24ч';
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
@@ -892,6 +1012,36 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     lwReady = true;
     return true;
   }
+  $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
+  $('dtools').querySelector('[data-tool=cross]').classList.add('on');
+  $('vmode').value = load('monvy-vmode') || 'split';
+  $('vmode').addEventListener('change', () => { save('monvy-vmode', $('vmode').value); if (lwReady) MyChart.volMode($('vmode').value); });
+  $('aib-ref').addEventListener('click', () => { if (lwReady && current.bn) MyChart.toggle('ict', true); loadAgent(); });
+  let lastPx = null;
+  function renderBot() {
+    const r = lastIdea && !lastIdea.error ? lastIdea : null, t = r && r.trade, spec = MT5[current.id];
+    const done = agentLast && agentLast.action && agentLast.action.done && current.id === 'xau';
+    const st = $('aib-st');
+    st.className = 'aib-st' + (t ? '' : ' wait');
+    st.lastElementChild.textContent = done ? `Открыта сделка (${agentLast.trade && agentLast.trade.side === 'BUY' ? 'LONG' : 'SHORT'})`
+      : t ? (t.inZone ? `Сигнал (${t.dir > 0 ? 'LONG' : 'SHORT'})` : `Ждём вход (${t.dir > 0 ? 'LONG' : 'SHORT'})`) : 'Ищет сетап';
+    $('aib-row').hidden = !t;
+    if (!t) return;
+    const f = r.fmt, cur = lastPx ?? t.entry, p = mt5Plan(r);
+    const lot = p && p.lot ? p.lot : 0.01, ctr = spec ? spec.contract : 1;
+    const pnl = (cur - t.entry) * t.dir * ctr * lot;
+    $('aib-row').innerHTML = `<div class="sym"><b>${QN[current.id][0]}</b><span class="sd ${t.dir > 0 ? 'buy' : 'sell'}">${t.dir > 0 ? 'LONG' : 'SHORT'}</span></div>` +
+      `<div><small>Вход</small><b>${f(t.entry)}</b></div><div><small>Текущая</small><b>${f(cur)}</b></div>` +
+      `<div><small>TP</small><b>${f(t.target)}</b></div><div><small>SL</small><b>${f(t.stop)}</b></div>` +
+      `<div><small>P&L ${lot}</small><b class="${pnl >= 0 ? 'up' : 'down'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}$</b></div>`;
+  }
+  setInterval(() => {
+    const r = lastIdea && !lastIdea.error ? lastIdea : null, t = r && r.trade;
+    const at = t && window.MyChart ? MyChart.barTime(t.i) : null;
+    if (!at) { $('aib-time').textContent = '--:--:--'; return; }
+    const s = Math.max(0, Math.floor((Date.now() - at) / 1000));
+    $('aib-time').textContent = `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }, 1000);
   $('tfs').innerHTML = tfList.map(t => `<button data-tf="${t}" aria-pressed="${t === tf}">${t}</button>`).join('');
   $('tfs').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -1115,8 +1265,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('strip').hidden = !own;
     $('volpane').hidden = !own || document.querySelector('.chip[data-ind=vol]').getAttribute('aria-pressed') !== 'true';
     $('legend').hidden = !own;
+    $('aib').hidden = !own;
+    $('dtools').hidden = !own;
     if (!own) { $('idea').hidden = true; $('auto').hidden = true; if (window.MyChart) MyChart.pause(); }
     $('q-name').textContent = current.label;
+    $('q-sel').value = current.id; $('q-ic').textContent = QN[current.id][1];
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
     $('q-px').textContent = own ? '—' : '';
     $('q-ch').textContent = '';
@@ -1124,6 +1277,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       if (window.TradingView) $('tv').innerHTML = '';
       if (!ensureLw()) return;
       document.querySelectorAll('.chip').forEach(c => MyChart.toggle(c.dataset.ind, c.getAttribute('aria-pressed') === 'true'));
+      MyChart.volMode($('vmode').value);
       src = current.bn; MyChart.load(current.bn, tf);
       return;
     }
@@ -1145,6 +1299,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
 
   // ── Вкладки пар ──────────────────────────
+  const QN = { xau: ['XAUUSD', '🥇'], btc: ['BTCUSD', '₿'], eth: ['ETHUSD', 'Ξ'], nas: ['NAS100', '📈'], dxy: ['DXY', '💵'] };
+  $('q-sel').innerHTML = pairs.map(p => `<option value="${p.id}">${QN[p.id][0]}</option>`).join('');
+  $('q-sel').addEventListener('change', () => { const b = $('tabs').querySelector(`[data-id="${$('q-sel').value}"]`); if (b) b.click(); });
   const tabs = $('tabs');
   tabs.innerHTML = pairs.map(p =>
     `<button role="tab" data-id="${p.id}" aria-selected="${p.id === current.id}"><b>${p.label}</b><small>${p.name}</small></button>`
@@ -1189,7 +1346,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const page = pages.find(p => p.id === id) || pages[0];
     const group = ['home', 'signals', 'bot', 'strategies'];
     document.querySelectorAll('#nav a, #segtop a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
-    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id || (a.dataset.page === 'home' && group.includes(page.id) && page.id !== 'bot')));
+    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id || (a.dataset.page === 'home' && (page.id === 'strategies'))));
     $('crumb').textContent = page.name;
     $('segtop').hidden = !group.includes(page.id);
     const isChart = page.id === 'chart', isBot = page.id === 'bot';
