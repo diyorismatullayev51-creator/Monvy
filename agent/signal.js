@@ -32,8 +32,7 @@ async function klines(interval, limit) {
 const pips = x => Math.round(x / PIP);
 const f2 = x => x.toFixed(2);
 
-async function main() {
-  const json = process.argv.includes('--json');
+async function scan() {
   const daily = await klines('1d', 60);
   const fixed = { stop: SL * PIP, tpMin: TP1 * PIP, tpMax: TP2 * PIP };
   const out = { at: new Date().toISOString(), symbol: SYM, settings: { sl: SL, tp1: TP1, tp2: TP2 }, frames: [] };
@@ -57,7 +56,10 @@ async function main() {
   }
 
   out.signal = out.frames.find(f => f.trade) || null;
-  if (json) { console.log(JSON.stringify(out, null, 2)); return; }
+  return out;
+}
+
+function print(out) {
 
   const kz = out.frames[0].killzone;
   console.log(`Monvy агент · золото (${SYM}) · ${out.at.slice(0, 16).replace('T', ' ')} UTC`);
@@ -79,4 +81,10 @@ async function main() {
   console.log(out.signal ? `\nИТОГ: есть сигнал на ${out.signal.tf}` : '\nИТОГ: сигнала нет');
 }
 
-main().catch(e => { console.error('Ошибка агента:', e.message); process.exit(1); });
+module.exports = { scan, print };
+
+if (require.main === module) {
+  scan()
+    .then(out => process.argv.includes('--json') ? console.log(JSON.stringify(out, null, 2)) : print(out))
+    .catch(e => { console.error('Ошибка агента:', e.message); process.exit(1); });
+}

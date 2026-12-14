@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+// Облачный агент Monvy: анализ золота → решение → (если включено) сделка в MT5 через MetaApi.
+// Итог пишет в agent/data/last.json и agent/data/journal.json — их показывает сайт.
+//
+// Торговля ВЫКЛЮЧЕНА, пока не заданы все три:
+//   MONVY_TRADE=1                 — разрешить сделки
+//   MONVY_ACCOUNT=<id счёта MetaApi>
+//   MONVY_METAAPI_HOST=mt-client-api-v1.<регион>.agiliumtrade.ai   (регион — из кабинета MetaApi)
+// Ключ MetaApi сюда не пишется: его подставляет прокси облака Claude в заголовок auth-token
+// (сохранён как секрет окружения). Без секрета запросы к MetaApi просто не пройдут.
+//
+// Защиты (их нельзя выключить переменными):
+//   • только демо-счёт; на реальном агент откажется торговать;
+//   • лот не больше 0.04;
+//   • не больше 2 сделок в день и не больше 1 открытой позиции/ордера агента;
+//   • если эквити за день упало на 3% и больше — до завтра без сделок.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { scan, print } = require('./signal.js');
+
+const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
+const PIP = 0.1;
+const MAX_LOT = 0.04, MAX_TRADES = 2, MAX_DAY_LOSS = 0.03;
+const env = process.env;
+const cfg = {
+  trade: env.MONVY_TRADE === '1',
+  account: env.MONVY_ACCOUNT || '',
+  host: env.MONVY_METAAPI_HOST || '',
+  symbol: env.MONVY_SYMBOL || 'XAUUSD',          // на счетах Exness Standard бывает XAUUSDm
+  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.01),
+  dry: process.argv.includes('--dry'),            // всё посчитать, но заявку не отправлять
+};
+
+const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
+const writeJson = (f, v) => { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(f, JSON.stringify(v, null, 2) + '\n'); };
+const round = (x, d = 2) => +x.toFixed(d);
+
+// ── MetaApi REST ─────────────────────────────
+async function api(method, p, body) {
+  const url = `https://${cfg.host}/users/current/accounts/${cfg.account}${p}`;
+  const r = await fetch(url, {
+    method,
+    headers: { 'auth-token': 'set-by-proxy', 'content-type': 'application/json' },   // настоящий ключ подставит прокси
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(30000),
+  });
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch (e) { j = { raw: text.slice(0, 300) }; }
+  if (!r.ok) throw new Error(`MetaApi ${method} ${p}: HTTP ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+  return j;
+}
+
+async function execute(sig, journal) {
+  const t = sig.trade, today = new Date().toISOString().slice(0, 10);
+  const day = journal.days[today] || (journal.days[today] = { trades: 0, startEquity: null });
+
+  const info = await api('GET', '/account-information');
+  if (!/DEMO/i.test(String(info.type || ''))) return { done: false, why: `счёт не демо (${info.type || 'тип неизвестен'}) — агент торгует только на демо` };
+  if (day.startEquity === null) day.startEquity = info.equity;
+  if (info.equity <= day.startEquity * (1 - MAX_DAY_LOSS)) return { done: false, why: `за день −${MAX_DAY_LOSS * 100}% или больше — до завтра без сделок` };
+  if (day.trades >= MAX_TRADES) return { done: false, why: `уже ${day.trades} сделки за день — лимит` };
+
+  const [positions, orders] = await Promise.all([api('GET', '/positions'), api('GET', '/orders')]);
+  const mine = x => String(x.comment || '').startsWith('monvy') || String(x.clientId || '').startsWith('monvy');
+  if (positions.some(mine) || orders.some(mine)) return { done: false, why: 'у агента уже есть открытая позиция или ордер' };
+
+  // Цены считаем от настоящей цены MT5, а не от PAXG: берём только расстояния в пипсах.
+  const q = await api('GET', `/symbols/${encodeURIComponent(cfg.symbol)}/current-price`);
+  const buy = t.side === 'BUY', mkt = buy ? q.ask : q.bid;
+  const atMarket = t.inZone || Math.abs(t.entryFromPrice) < 5;
+  const entry = atMarket ? mkt : mkt + t.entryFromPrice * PIP;
+  const stop = entry + (buy ? -1 : 1) * t.stopPips * PIP;
+  const take = entry + (buy ? 1 : -1) * t.targetPips * PIP;
+  const order = {
+    actionType: atMarket ? (buy ? 'ORDER_TYPE_BUY' : 'ORDER_TYPE_SELL') : (buy ? 'ORDER_TYPE_BUY_LIMIT' : 'ORDER_TYPE_SELL_LIMIT'),
+    symbol: cfg.symbol, volume: cfg.lot,
+    stopLoss: round(stop), takeProfit: round(take),
+    comment: 'monvy', clientId: `monvy_${Date.now().toString(36)}`,
+  };
+  if (!atMarket) {
+    order.openPrice = round(entry);
+    order.expiration = { type: 'ORDER_TIME_SPECIFIED', time: new Date(Date.now() + 2 * 3600e3).toISOString() };   // лимитка живёт 2 часа
+  }
+  if (cfg.dry) return { done: false, why: 'пробный режим (--dry): заявка не отправлена', order };
+  const res = await api('POST', '/trade', order);
+  const ok = res.numericCode === 0 || /DONE|PLACED/i.test(String(res.stringCode || ''));
+  if (ok) day.trades++;
+  return { done: ok, why: ok ? 'заявка принята' : `брокер отказал: ${res.stringCode || ''} ${res.message || ''}`.trim(), order, result: res };
+}
+
+async function main() {
+  const out = await scan();
+  print(out);
+  const journal = readJson(path.join(DATA, 'journal.json'), { days: {}, events: [] });
+  const sig = out.signal;
+  let action = { done: false, why: sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
+
+  if (sig && cfg.trade) {
+    if (!cfg.account || !cfg.host) action = { done: false, why: 'торговля включена, но не заданы MONVY_ACCOUNT и MONVY_METAAPI_HOST' };
+    else {
+      try { action = await execute(sig, journal); }
+      catch (e) { action = { done: false, why: 'ошибка MetaApi: ' + e.message }; }
+    }
+  }
+
+  const f = sig || out.frames[0];
+  const last = {
+    at: out.at, symbol: out.symbol, settings: out.settings,
+    tf: f.tf, price: f.price, head: f.head, killzone: f.killzone, bias: f.bias, checks: f.checks,
+    trade: sig ? sig.trade : null,
+    action: { ...action, lot: cfg.lot, symbol: cfg.symbol, trading: cfg.trade },
+  };
+  writeJson(path.join(DATA, 'last.json'), last);
+  journal.events.push({ at: out.at, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } });
+  journal.events = journal.events.slice(-200);
+  const keep = Object.keys(journal.days).sort().slice(-14);
+  journal.days = Object.fromEntries(keep.map(k => [k, journal.days[k]]));
+  writeJson(path.join(DATA, 'journal.json'), journal);
+
+  console.log(`\nДЕЙСТВИЕ: ${action.done ? 'сделка открыта' : 'без сделки'} — ${action.why}`);
+  if (action.order) console.log('Заявка:', JSON.stringify(action.order));
+}
+
+module.exports = { execute, cfg };
+if (require.main === module) main().catch(e => { console.error('Ошибка агента:', e.message); process.exit(1); });
