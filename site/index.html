@@ -358,7 +358,10 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .botpill{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
 .botpill i{width:11px;height:11px}
 /* Полный экран — только график, объём и инструменты рисования */
-.card.full{background:var(--bg) !important}
+.card.full{background:var(--bg) !important;overscroll-behavior:none}
+.card.full,.card.full *{touch-action:none}
+.chart{touch-action:none}
+body.fs-on{position:fixed;inset:0;width:100%}
 .card.full .head,.card.full .agent{display:none !important}
 .tools .status{display:none}
 .dtools{position:absolute;z-index:6;left:0;top:0;bottom:0;width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-right:1px solid var(--line);background:var(--bg);overflow-y:auto;scrollbar-width:none}
@@ -859,6 +862,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
   $('auto').addEventListener('click', () => { if (window.MyChart) MyChart.resetScale(); $('auto').hidden = true; });
   $('fs').addEventListener('click', () => setFull(!$('chart-card').classList.contains('full')));
+  // iPhone: щипок двумя пальцами по графику не должен увеличивать всю страницу (из-за этого график «уплывал»).
+  // Масштаб графика делает сам график, страницу держим на месте.
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => {
+    if (document.body.classList.contains('fs-on') || e.target.closest && e.target.closest('.chart, .volpane')) e.preventDefault();
+  }, { passive: false }));
+  document.addEventListener('touchmove', e => {
+    if (e.touches.length > 1 && (document.body.classList.contains('fs-on') || e.target.closest('.chart, .volpane'))) e.preventDefault();
+  }, { passive: false });
 
   // ── Виджеты TradingView ──────────────────
   function embed(el, file, config) {
