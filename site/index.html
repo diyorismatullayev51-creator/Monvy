@@ -96,6 +96,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .quote .ch{font-size:14px;font-weight:600}
 .quote .ch.up{color:var(--up)} .quote .ch.down{color:var(--down)}
 .quote small{width:100%;color:var(--dim);font-size:12px}
+.view{display:flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
+.view[hidden]{display:none}
+.view button{height:30px;padding:0 12px;border-radius:8px;color:var(--mute);font-weight:600;font-size:13px}
+.view button[aria-selected=true]{background:var(--rose);color:#141416}
 .tools{display:flex;align-items:center;gap:6px;padding:0 10px 8px 16px;overflow-x:auto;scrollbar-width:none}
 .tools>*{flex:none}
 .seg{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
@@ -301,6 +305,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
           <div class="card" id="chart-card">
             <div class="head">
               <div class="quote"><b id="q-name">Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src"></small></div>
+              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Monvy</button><button data-v="tv" aria-selected="false">TradingView</button></div>
               <div class="tabs" role="tablist" id="tabs"></div>
             </div>
             <div class="tools" id="tools">
@@ -628,7 +633,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (!b || b.dataset.tf === tf) return;
     tf = b.dataset.tf; save('monvy-tf', tf);
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (current.bn) { src = current.bn; MyChart.load(current.bn, tf); }
+    if (current.bn && view === 'own') { src = current.bn; MyChart.load(current.bn, tf); }
   });
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
@@ -642,8 +647,18 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     });
   });
 
+  // Вид для Золота/BTC/ETH: свой график с анализом или TradingView с инструментами рисования (настоящий XAUUSD).
+  let view = load('monvy-view') === 'tv' ? 'tv' : 'own';
+  $('view').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.v === view) return;
+    view = b.dataset.v; save('monvy-view', view);
+    drawChart();
+  });
   function drawChart() {
-    const own = !!current.bn;
+    const own = !!current.bn && view === 'own';
+    $('view').hidden = !current.bn;
+    $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own;
     $('tv').hidden = own;
     $('tools').hidden = !own;
