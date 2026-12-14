@@ -3,6 +3,12 @@
 window.MyChart = (() => {
   const REST = 'https://data-api.binance.vision/api/v3';
   const WS = 'wss://data-stream.binance.vision/stream?streams=';
+  // Фьючерсы Binance: XAUUSDT следует за спотовым золотом (как XAUUSD у брокера). Если недоступны — запасной спот-символ.
+  const FUT = { rest: 'https://fapi.binance.com/fapi/v1', ws: 'wss://fstream.binance.com/stream?streams=' };
+  const FUTURES = new Set(['XAUUSDT']);
+  const FALLBACK = { XAUUSDT: 'PAXGUSDT' };
+  const rest = s => FUTURES.has(s) ? FUT.rest : REST;
+  const wsUrl = s => FUTURES.has(s) ? FUT.ws : WS;
   const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
   const C = {
     bg: '#131315', grid: '#1b1b1e', text: '#a1a1aa', border: '#232327',
@@ -24,8 +30,8 @@ window.MyChart = (() => {
   let host, strip, sctx, legend, chart, candles, volume, volMa, canvas, ctx;
   let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
-  let onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
-  let ict = null, ictBusy = false, ictAgain = false, planOpts = () => ({});
+  let onSource = () => {}, onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
+  let ict = null, ictBusy = false, ictAgain = false, planOpts = () => ({}), onScale = () => {}, autoWas = true;
   const htfCache = new Map();             // символ|интервал → {at, bars}
   const HTF = { '1m': '1h', '5m': '4h', '15m': '4h', '1h': '1d', '4h': '1d', '1d': '1w' };
   const HTF_NAME = { '1h': '1ч', '4h': '4ч', '1d': 'дневки', '1w': 'недели' };
@@ -57,9 +63,11 @@ window.MyChart = (() => {
     strip = opts.strip; sctx = strip.getContext('2d');
     legend = opts.legend;
     onTick = opts.onTick || onTick;
+    onSource = opts.onSource || onSource;
     onStatus = opts.onStatus || onStatus;
     onStats = opts.onStats || onStats;
     onIdea = opts.onIdea || onIdea;
+    onScale = opts.onScale || onScale;
     planOpts = opts.planOpts || planOpts;
 
     chart = LightweightCharts.createChart(host, {
@@ -69,9 +77,9 @@ window.MyChart = (() => {
       rightPriceScale: { borderColor: C.border, scaleMargins: { top: 0.1, bottom: 0.22 } },
       timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       crosshair: { mode: 0 },
-      // Шкала цены всегда автоматическая: свайп вверх/вниз прокручивает страницу, а не сдвигает цену
-      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-      handleScale: { axisPressedMouseMove: { time: true, price: false }, axisDoubleClickReset: true, mouseWheel: true, pinch: true },
+      // Двигать можно в любую сторону; если шкала цены ушла с автомасштаба — появляется кнопка «Авто»
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+      handleScale: { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: true, mouseWheel: true, pinch: true },
     });
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
@@ -91,6 +99,16 @@ window.MyChart = (() => {
       redraw();
     });
     new ResizeObserver(redraw).observe(host);
+    // Свободное движение как в TradingView: потянули вверх-вниз — выключаем автомасштаб, и график едет за пальцем
+    let p0 = null;
+    host.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY }; });
+    host.addEventListener('pointermove', e => {
+      if (!p0 || (e.pointerType === 'mouse' && !e.buttons)) return;
+      const dx = Math.abs(e.clientX - p0.x), dy = Math.abs(e.clientY - p0.y);
+      if (dy > 10 && dy > dx && chart.priceScale('right').options().autoScale) chart.priceScale('right').applyOptions({ autoScale: false });
+    });
+    window.addEventListener('pointerup', () => { p0 = null; });
+    window.addEventListener('pointercancel', () => { p0 = null; });
     // Оверлеи (зоны, сделка, футпринт) перерисовываем и когда меняется только шкала цены
     let sig = '';
     (function watch() {
@@ -98,7 +116,11 @@ window.MyChart = (() => {
       if (!data.length) return;
       const c = data[data.length - 1].close;
       const s = `${candles.priceToCoordinate(c)}|${candles.priceToCoordinate(c * 1.01)}|${host.clientWidth}|${host.clientHeight}`;
-      if (s !== sig) { sig = s; redraw(); }
+      if (s !== sig) {
+        sig = s; redraw();
+        const auto = chart.priceScale('right').options().autoScale;
+        if (auto !== autoWas) { autoWas = auto; onScale(auto); }
+      }
     })();
   }
 
@@ -113,8 +135,8 @@ window.MyChart = (() => {
     onStatus('load');
     try {
       const [kl, day] = await Promise.all([
-        fetch(`${REST}/klines?symbol=${sym}&interval=${tf}&limit=1000`).then(r => r.json()),
-        fetch(`${REST}/ticker/24hr?symbol=${sym}`).then(r => r.json()),
+        fetch(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`).then(r => r.json()),
+        fetch(`${rest(sym)}/ticker/24hr?symbol=${sym}`).then(r => r.json()),
       ]);
       if (my !== token) return;
       if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
@@ -130,14 +152,16 @@ window.MyChart = (() => {
       if (show.ict) analyze();
       connect(my);
     } catch (e) {
-      if (my === token) onStatus('error');
+      if (my !== token) return;
+      if (FALLBACK[sym]) { onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
+      onStatus('error');
     }
   }
 
   function connect(my) {
     if (my !== token) return;
     const s = sym.toLowerCase();
-    const sock = new WebSocket(`${WS}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
+    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
     ws = sock;
     sock.onopen = () => my === token && onStatus('live');
     sock.onmessage = e => {
@@ -188,7 +212,7 @@ window.MyChart = (() => {
     const start = Math.min(...need), end = Math.max(...need) + TF_MS[tf] - 1;
     try {
       for (let a = start; a <= end; a += chunk) {
-        const kl = await fetch(`${REST}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`).then(r => r.json());
+        const kl = await fetch(`${rest(sym)}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`).then(r => r.json());
         if (my !== token) return;
         if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2], +k[3], +k[5], +k[9], true));
       }
@@ -494,7 +518,7 @@ window.MyChart = (() => {
   async function bars(symbol, interval, limit) {
     const key = symbol + '|' + interval, c = htfCache.get(key);
     if (c && Date.now() - c.at < 60e3) return c.bars;
-    const kl = await fetch(`${REST}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`).then(r => r.json());
+    const kl = await fetch(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`).then(r => r.json());
     if (!Array.isArray(kl)) throw new Error('bad data');
     const out = kl.map(toBar);
     htfCache.set(key, { at: Date.now(), bars: out });
@@ -602,5 +626,10 @@ window.MyChart = (() => {
     ctx.restore();
   }
   
-  return { mount, load, stop, toggle, show };
+  function resetScale() {
+    chart.priceScale('right').applyOptions({ autoScale: true });
+    if (data.length) chart.timeScale().scrollToRealTime();
+  }
+
+  return { mount, load, stop, toggle, show, resetScale };
 })();
