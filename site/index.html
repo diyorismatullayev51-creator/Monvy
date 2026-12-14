@@ -166,7 +166,7 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 
 .chart{position:relative;height:calc(100vh - 360px);min-height:420px}
 .chart .host{position:absolute;inset:0}
-.fs{position:absolute;z-index:6;top:6px;right:6px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--ink)}
+.fs{position:relative;flex:none;margin-left:auto;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--ink)}
 .fs svg{width:18px;height:18px}
 .auto{position:absolute;z-index:6;top:6px;right:46px;height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--rose);background:rgba(19,19,21,.9);color:var(--rose);font-weight:600;font-size:13px}
 .auto[hidden]{display:none}
@@ -349,12 +349,17 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .head .tabs{order:4}
 .head .view{margin:0}
 .tools .chip{display:none}
-.aib{display:none !important}
+.aib-top,.aib-row{display:none !important}
+.aib[hidden]{display:none}
+.quote .px,.quote .ch{display:none}
+.card.full .aib{display:none}
+.card.full .tools{display:flex !important;padding-top:calc(6px + env(safe-area-inset-top))}
+.card.full .tools>*:not(.fs){display:none}
 .botpill{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
 .botpill i{width:11px;height:11px}
 /* Полный экран — только график, объём и инструменты рисования */
 .card.full{background:var(--bg) !important}
-.card.full .head,.card.full .tools,.card.full .agent{display:none !important}
+.card.full .head,.card.full .agent{display:none !important}
 .tools .status{display:none}
 .dtools{position:absolute;z-index:6;left:0;top:0;bottom:0;width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-right:1px solid var(--line);background:var(--bg);overflow-y:auto;scrollbar-width:none}
 .dtools button{flex:none;width:36px;height:34px;display:grid;place-items:center;border-radius:8px;color:#d4d4d8}
@@ -362,6 +367,8 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .dtools button.on{color:#a78bfa;background:rgba(139,92,246,.16)}
 .dtools button[data-tool=cross].on{color:#60a5fa;background:none}
 .chart .host{left:44px}
+.dtools[hidden]{display:none}
+.chart #tv{left:0}
 .chart .legend{left:52px}
 .legend .lgt{color:var(--ink);font:500 13px Inter,sans-serif}
 .lgdot{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
@@ -373,6 +380,10 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .vsel svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2}
 .vsel svg:last-child{position:absolute;right:6px;pointer-events:none}
 .vsel .vic{stroke:#a066ff}
+.vsel>span{font:500 13px Inter,sans-serif;color:var(--ink);white-space:nowrap}
+.volpane,.dpane{margin-top:10px;border-top:1px solid var(--line2)}
+.volpane .host,.dpane .host{left:0 !important}
+.card.full .volpane,.card.full .dpane{display:none !important}
 .vtop .vlegend{position:static;flex:1}
 .strip{display:none !important}
 .aib{display:flex;flex-direction:column;gap:10px;padding:12px 10px 4px}
@@ -478,8 +489,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .seg button{min-width:34px;height:30px;padding:0 6px}
   .chip{height:36px;padding:0 9px}
   .legend{right:64px;font-size:10px}
-  .chart{height:max(300px,calc(100svh - 470px));min-height:0}
-  .volpane{height:130px}
+  .chart{height:max(300px,calc(100svh - 400px));min-height:0}
+  .volpane{height:180px}
   .sessions{display:none !important}
   .bar{flex-wrap:nowrap}
   .tbrand{gap:7px}
@@ -592,6 +603,10 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <button class="chip" data-ind="vol" style="--c:#8b5cf6" aria-pressed="true"><i></i>Объёмы</button>
               <button class="chip xtra" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip xtra" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
+              <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
+                <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+              </button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
             <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
@@ -602,12 +617,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
-              <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
-                <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-                <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-              </button>
             </div>
-            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="split">Объём (Volume)</option><option value="delta">Дельта (Delta)</option><option value="total">Объём + MA20</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём (Volume) + MA20</option><option value="split">Покупки ↑ / продажи ↓</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
+            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта (Delta) + CVD</span></span><div class="vlegend mono" id="dlegend"></div></div></div>
             <canvas class="strip" id="strip"></canvas>
             <div class="aib" id="aib">
               <div class="aib-top">
@@ -776,7 +788,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=20"></script>
+<script src="chart.js?v=21"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -991,6 +1003,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     MyChart.mount($('lw'), {
       strip: $('strip'),
       volHost: $('vlw'), volLegend: $('vlegend'),
+      deltaHost: $('dlw'), deltaLegend: $('dlegend'),
       legend: $('legend'),
       onStatus: setStatus,
       onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
@@ -1016,7 +1029,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
   $('dtools').querySelector('[data-tool=cross]').classList.add('on');
-  $('vmode').value = load('monvy-vmode') || 'split';
+  $('vmode').value = load('monvy-vmode') === 'split' ? 'split' : 'total';
   $('vmode').addEventListener('change', () => { save('monvy-vmode', $('vmode').value); if (lwReady) MyChart.volMode($('vmode').value); });
   $('aib-ref').addEventListener('click', () => { if (lwReady && current.bn) MyChart.toggle('ict', true); loadAgent(); });
   let lastPx = null;
@@ -1050,7 +1063,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (!b || b.dataset.tf === tf) return;
     tf = b.dataset.tf; save('monvy-tf', tf);
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (current.bn && view === 'own') { src = current.bn; MyChart.load(current.bn, tf); }
+    drawTv();
+    if (current.bn && lwReady) { src = current.bn; MyChart.load(current.bn, tf); }
   });
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
@@ -1251,44 +1265,38 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     ].map(([k, v]) => `<div><span>${k}</span><b>${escH(v)}</b></div>`).join('');
   }
 
-  function drawChart() {
-    showAgent();
-    const own = !!current.bn && view === 'own';
-    $('view').hidden = true;
-    $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
-    $('lw').hidden = !own;
-    $('tv').hidden = own;
-    $('tools').hidden = !own;
-    $('strip').hidden = !own;
-    $('volpane').hidden = !own || document.querySelector('.chip[data-ind=vol]').getAttribute('aria-pressed') !== 'true';
-    $('legend').hidden = !own;
-    $('aib').hidden = !own;
-    $('dtools').hidden = !own;
-    if (!own) { $('idea').hidden = true; $('auto').hidden = true; if (window.MyChart) MyChart.pause(); }
-    $('q-name').textContent = current.label;
-    $('q-sel').value = current.id; $('q-ic').textContent = QN[current.id][1];
-    $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
-    $('q-px').textContent = own ? '—' : '';
-    $('q-ch').textContent = '';
-    if (own) {
-      if (window.TradingView) $('tv').innerHTML = '';
-      if (!ensureLw()) return;
-      document.querySelectorAll('.chip').forEach(c => MyChart.toggle(c.dataset.ind, c.getAttribute('aria-pressed') === 'true'));
-      MyChart.volMode($('vmode').value);
-      src = current.bn; MyChart.load(current.bn, tf);
-      return;
-    }
-    if (lwReady) MyChart.stop();
+  // Главный график — настоящий TradingView (форекс OANDA для золота). ICT считается по данным Binance
+  // в скрытом графике и показывается карточкой под ним: TradingView не даёт рисовать на своём виджете.
+  const TVI = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
+  function drawTv() {
     $('tv').innerHTML = '';
     if (!window.TradingView) { $('wait').textContent = 'Не удалось загрузить TradingView. Проверьте интернет.'; return; }
     new TradingView.widget({
       container_id: 'tv', autosize: true, symbol: current.symbol,
-      interval: load('monvy-interval') || '15', timezone: 'Etc/UTC',
-      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#131315',
-      enable_publishing: false, allow_symbol_change: true, withdateranges: true,
-      hide_side_toolbar: false, details: false,
-      overrides: { 'paneProperties.background': '#131315', 'paneProperties.backgroundType': 'solid' },
+      interval: TVI[tf] || '15', timezone: 'Asia/Tashkent',
+      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#131722',
+      enable_publishing: false, allow_symbol_change: false, withdateranges: false,
+      hide_side_toolbar: false, details: false, save_image: false,
+      studies: ['Volume@tv-basicstudies'],
     });
+  }
+  function drawChart() {
+    showAgent();
+    const ana = !!current.bn;
+    $('view').hidden = true;
+    $('lw').hidden = true; $('tv').hidden = false;
+    $('tools').hidden = false;
+    $('strip').hidden = true; $('legend').hidden = true; $('volpane').hidden = !ana; $('deltapane').hidden = !ana; $('dtools').hidden = true; $('auto').hidden = true;
+    $('aib').hidden = !ana;
+    $('idea').hidden = true;
+    $('q-name').textContent = current.label;
+    $('q-sel').value = current.id; $('q-ic').textContent = QN[current.id][1];
+    $('q-src').textContent = `${current.symbol} · TradingView`;
+    drawTv();
+    if (ana && ensureLw()) {
+      MyChart.toggle('ict', true);
+      src = current.bn; MyChart.load(current.bn, tf);
+    } else if (lwReady) MyChart.pause();
   }
 
   function drawSymbol() {
