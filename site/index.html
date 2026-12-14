@@ -148,6 +148,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .idea .warn{color:var(--dim);font-size:11px;margin-top:2px}
 .legend .up{color:var(--up)} .legend .down{color:var(--down)}
 .strip{display:block;width:100%;height:66px;border-top:1px solid var(--line)}
+.volpane{position:relative;height:150px;border-top:1px solid var(--line2)}
+.volpane[hidden]{display:none}
+.volpane .host{position:absolute;inset:0}
+.vlegend{position:absolute;z-index:4;top:4px;left:8px;right:84px;font-size:11px;color:var(--mute);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vlegend b{color:var(--ink);font-weight:600}
+.vlegend .up{color:var(--up)} .vlegend .down{color:var(--down)}
+.card.full .volpane{flex:none;height:120px}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:96px;height:52px;padding:0 14px;border-radius:9px;color:var(--mute);text-align:left}
 .tabs button b{font:600 15px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
@@ -406,7 +413,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .seg button{min-width:34px;height:30px;padding:0 6px}
   .chip{height:36px;padding:0 9px}
   .legend{right:64px;font-size:10px}
-  .chart{height:calc(100svh - 410px);min-height:300px}
+  .chart{height:calc(100svh - 480px);min-height:300px}
+  .volpane{height:120px}
+  .clock{display:none}
   .bar{gap:8px;padding:8px 10px}
   .burger{width:40px;height:40px}
   .clock{height:34px}
@@ -472,7 +481,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
             </div>
             <div class="tools" id="tools">
               <div class="seg" id="tfs"></div>
-              <button class="chip" data-ind="ict" style="--c:#7c9cff" aria-pressed="false"><i></i>Анализ</button>
+              <button class="chip" data-ind="ict" style="--c:#7c9cff" aria-pressed="true"><i></i>Анализ</button>
               <button class="chip" data-ind="vol" style="--c:#4fd1a5" aria-pressed="true"><i></i>Объём</button>
               <button class="chip" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
@@ -498,6 +507,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
                 </div>
               </div>
             </div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vlegend mono" id="vlegend"></div></div>
             <canvas class="strip" id="strip"></canvas>
           </div>
         </div>
@@ -648,7 +658,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=17"></script>
+<script src="chart.js?v=18"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -861,6 +871,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (!window.LightweightCharts || !window.MyChart) { $('wait').textContent = 'Не удалось загрузить график. Проверьте интернет.'; return false; }
     MyChart.mount($('lw'), {
       strip: $('strip'),
+      volHost: $('vlw'), volLegend: $('vlegend'),
       legend: $('legend'),
       onStatus: setStatus,
       onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
@@ -898,6 +909,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       c.setAttribute('aria-pressed', on);
       save(k, on ? 'on' : 'off');
       if (lwReady) MyChart.toggle(c.dataset.ind, on);
+      if (c.dataset.ind === 'vol') $('volpane').hidden = !on;
     });
   });
 
@@ -1101,6 +1113,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('tv').hidden = own;
     $('tools').hidden = !own;
     $('strip').hidden = !own;
+    $('volpane').hidden = !own || document.querySelector('.chip[data-ind=vol]').getAttribute('aria-pressed') !== 'true';
     $('legend').hidden = !own;
     if (!own) { $('idea').hidden = true; $('auto').hidden = true; if (window.MyChart) MyChart.pause(); }
     $('q-name').textContent = current.label;
