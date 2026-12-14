@@ -418,7 +418,9 @@ window.MyChart = (() => {
   const ROWS = [['Объём', 'vol'], ['Дельта', 'delta'], ['Сделки', 'n']];
   function drawStrip(from, to) {
     const w = strip.clientWidth, h = strip.clientHeight;
+    if (!w || !h) return;                       // полоса скрыта (полный экран в альбомной ориентации)
     fit(strip, sctx, w, h);
+    strip.style.width = strip.style.height = '';   // размер полосы задаёт CSS, иначе она «застревает» в старой высоте
     if (!show.delta || to < from) return;
     const right = w - chart.priceScale('right').width();
     const rh = h / ROWS.length;
