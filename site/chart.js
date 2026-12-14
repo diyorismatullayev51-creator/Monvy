@@ -30,6 +30,9 @@ window.MyChart = (() => {
   // Строится из мелких свечей Binance (1 секунда / 1 минута) с реальным делением на покупки и продажи.
   const TF_MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
   const SUB = { '1m': '1s', '5m': '1s', '15m': '1s', '1h': '1m', '4h': '1m', '1d': '15m' };
+  // У фьючерсов Binance нет секундных свечей: футпринт строим по минутным, а на 1m его нет.
+  const FSUB = { '1m': null, '5m': '1m', '15m': '1m', '1h': '1m', '4h': '1m', '1d': '15m' };
+  const subOf = () => FUTURES.has(sym) ? FSUB[tf] : SUB[tf];
   const SUB_MS = { '1s': 1e3, '1m': 6e4, '15m': 9e5 };
   const FP_SPACING = 32;          // с какой ширины свечи (px) включается футпринт
   const fp = new Map();           // открытие свечи (мс) → Map(открытие мелкой свечи → {h,l,v,b})
@@ -220,7 +223,8 @@ window.MyChart = (() => {
     if (my !== token) return;
     const s = sym.toLowerCase();
     let opened = false;
-    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@kline_${SUB[tf]}`);
+    const sub = subOf();
+    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}` + (sub ? `/${s}@kline_${sub}` : ''));
     ws = sock;
     sock.onopen = () => { opened = true; wsFails = 0; lastMsg = Date.now(); if (my === token) onStatus('live'); };
     const wait = setTimeout(() => { if (!opened) sock.close(); }, 8000);   // молчит — закрываем и пробуем снова
@@ -262,7 +266,9 @@ window.MyChart = (() => {
     }
     if (!need.length) return;
     need.forEach(t => fpPending.add(t));
-    const my = token, sub = SUB[tf], chunk = 1000 * SUB_MS[sub];
+    const my = token, sub = subOf();
+    if (!sub) return;
+    const chunk = 1000 * SUB_MS[sub];
     const start = Math.min(...need), end = Math.max(...need) + TF_MS[tf] - 1;
     try {
       for (let a = start; a <= end; a += chunk) {
@@ -397,7 +403,7 @@ window.MyChart = (() => {
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
-      const on = chart.timeScale().options().barSpacing >= FP_SPACING;
+      const on = !!subOf() && chart.timeScale().options().barSpacing >= FP_SPACING;
       setFpMode(on);
       fit(canvas, ctx, host.clientWidth, host.clientHeight);
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
@@ -430,11 +436,9 @@ window.MyChart = (() => {
   function drawLegend() {
     const i = hover >= 0 && hover < data.length ? hover : data.length - 1;
     const b = data[i];
-    const sell = b.vol - b.buy, d = b.buy - sell;
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>` +
-      `<span>Объём <b>${num(b.vol)}</b> · Покупки <b class="up">${num(b.buy)}</b> · Продажи <b class="down">${num(sell)}</b> · Дельта <b class="${d >= 0 ? 'up' : 'down'}">${signed(d)}</b> · Сделок <b>${count(b.n)}</b></span>`;
+      `<span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
 
   // ── Профиль объёма видимой части с цифрами ──
