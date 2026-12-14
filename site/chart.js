@@ -20,9 +20,10 @@ window.MyChart = (() => {
   const wsUrl = s => FUTURES.has(s) ? FUT.ws : WS;
   const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
   const C = {
-    bg: '#131315', grid: '#1b1b1e', text: '#a1a1aa', border: '#232327',
-    up: '#4fd1a5', down: '#ff6b7f', ma: '#ffb300',
-    buy: [79, 209, 165], sell: [255, 107, 127], vol: [245, 158, 11],
+    // Цвета как в TradingView (тёмная тема)
+    bg: '#131722', grid: '#1e222d', text: '#b2b5be', border: '#2a2e39',
+    up: '#089981', down: '#f23645', ma: '#ffb300',
+    buy: [8, 153, 129], sell: [242, 54, 69], vol: [245, 158, 11],
   };
   const MA_LEN = 20;
 
