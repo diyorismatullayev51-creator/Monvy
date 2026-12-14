@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#0b0b10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -18,9 +18,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0a0a0b; --panel:#131315; --panel2:#1c1c1f; --line:#232327; --line2:#303036;
+  --bg:#0b0b10; --panel:#14141c; --panel2:#1c1c27; --line:#24242f; --line2:#33333f;
   --ink:#f2f2f3; --mute:#a1a1aa; --dim:#71717a;
-  --rose:#ff8fa3; --rose2:#ff5f7e; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
+  --rose:#8b6cff; --rose2:#6f4dff; --grad:linear-gradient(90deg,#8b6cff,#6f4dff); --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
   --rail:76px; --wide:236px; --right:340px; --r:16px;
 }
 *{box-sizing:border-box;min-width:0}
@@ -28,7 +28,8 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(900px 500px at 85% -10%,rgba(255,255,255,.035),transparent 60%),
+    radial-gradient(900px 500px at 85% -10%,rgba(139,108,255,.10),transparent 60%),
+    radial-gradient(700px 400px at -10% 110%,rgba(139,108,255,.06),transparent 60%),
     linear-gradient(var(--bg),var(--bg));
 }
 a{color:inherit;text-decoration:none}
@@ -48,7 +49,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nav a,.toggle{position:relative;display:flex;align-items:center;gap:14px;height:46px;padding:0 13px;border-radius:12px;color:var(--mute);font-weight:500;white-space:nowrap}
 .nav svg,.toggle svg{flex:none;width:22px;height:22px}
 .nav a:hover,.toggle:hover{background:var(--panel2);color:var(--ink)}
-.nav a.on{background:linear-gradient(90deg,rgba(255,143,163,.18),rgba(255,143,163,.04));color:var(--ink)}
+.nav a.on{background:linear-gradient(90deg,rgba(139,108,255,.22),rgba(139,108,255,.05));color:var(--ink)}
 .nav a.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--rose)}
 .nav a.on svg{color:var(--rose)}
 .lbl{opacity:0;transition:opacity .15s}
@@ -65,7 +66,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .main{display:flex;flex-direction:column;min-height:100vh}
 
 /* Верхняя панель */
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(10,10,11,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:64px;padding:0 22px;background:rgba(11,11,16,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .crumb{display:flex;flex-direction:column;line-height:1.2}
 .crumb small{color:var(--dim);font-size:12px}
 .crumb b{font:600 17px/1.2 "Inter Tight",sans-serif}
@@ -99,7 +100,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .view{display:flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
 .view[hidden]{display:none}
 .view button{height:30px;padding:0 12px;border-radius:8px;color:var(--mute);font-weight:600;font-size:13px}
-.view button[aria-selected=true]{background:var(--rose);color:#141416}
+.view button[aria-selected=true]{background:var(--grad);color:#fff}
 .tools{display:flex;align-items:center;gap:6px;padding:0 10px 8px 16px;overflow-x:auto;scrollbar-width:none}
 .tools>*{flex:none}
 .seg{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
@@ -134,7 +135,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .idea-set label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim)}
 .idea-set label.chk{flex-direction:row;align-items:center;grid-column:1/-1;font-size:12px;color:var(--mute)}
 .idea-set input:not([type]),.idea-set input[inputmode]{height:32px;padding:0 8px;border-radius:7px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:16px "JetBrains Mono",monospace;width:100%}
-.idea-set button{grid-column:1/-1;height:34px;border-radius:8px;background:var(--rose);color:#0a0a0b;font-weight:600}
+.idea-set button{grid-column:1/-1;height:34px;border-radius:8px;background:var(--grad);color:#fff;font-weight:600}
 .idea-set small{grid-column:1/-1;font-size:11px;color:var(--dim)}
 .idea[hidden]{display:none}
 .idea b{color:var(--ink);font:600 12px "Inter Tight",sans-serif}
@@ -153,7 +154,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tabs button small{font-size:11px;color:var(--dim)}
 .tabs button:hover{background:var(--panel2)}
 .tabs button[aria-selected=true]{background:var(--rose);}
-.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#0a0a0b}
+.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#fff}
 
 .chart{position:relative;height:calc(100vh - 360px);min-height:420px}
 .chart .host{position:absolute;inset:0}
@@ -181,6 +182,39 @@ body.fs-on{overflow:hidden}
 
 /* Заглушки разделов */
 .page[hidden]{display:none}
+/* Главная и Сигналы */
+.hwrap{max-width:760px;width:100%;margin:0 auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.hero{display:flex;align-items:center;gap:16px;padding:18px}
+.hero .ava{flex:none;width:84px;height:84px}
+.hero h2{margin:0;font:600 22px/1.2 "Inter Tight",sans-serif}
+.hero p{margin:4px 0 12px;color:var(--mute);font-size:13px}
+.hero .bbtn{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:12px;font-weight:600}
+.hero.small{padding:14px 16px}
+.hero.small p{margin-bottom:0}
+.dot-live{flex:none;width:12px;height:12px;border-radius:50%;background:var(--up);box-shadow:0 0 0 5px rgba(79,209,165,.15)}
+.htitle{margin:6px 2px 0;font:600 18px/1.2 "Inter Tight",sans-serif}
+.hrow{display:flex;align-items:baseline;justify-content:space-between}
+.hrow a{color:var(--rose);font-size:14px}
+.mkts,.sigs{padding:4px 0}
+.mkt{display:grid;grid-template-columns:40px minmax(0,1fr) 72px auto;align-items:center;gap:12px;width:100%;padding:12px 16px;text-align:left}
+.mkt + .mkt,.sig + .sig{border-top:1px solid var(--line)}
+.mkt .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#0b0b10}
+.mkt b{display:block;font-weight:600}
+.mkt small{color:var(--dim);font-size:12px}
+.mkt svg{width:72px;height:30px}
+.mkt .pr{text-align:right;font:600 15px/1.3 "JetBrains Mono",monospace}
+.mkt .pr span{display:block;font:600 13px/1.3 Inter,sans-serif}
+.up{color:var(--up)} .down{color:var(--down)}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 16px}
+.sig b{font-weight:600}
+.sig .sbadge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.sig .sbadge.buy{background:rgba(79,209,165,.15);color:var(--up)}
+.sig .sbadge.sell{background:rgba(255,107,127,.15);color:var(--down)}
+.sig small{color:var(--dim);font-size:12px;text-align:right}
+.sig p{grid-column:1/-1;margin:0;color:var(--mute);font-size:13px}
+.sig-empty{margin:0;padding:16px;color:var(--mute);font-size:14px}
+/* Нижнее меню — только на телефоне */
+.tabbar{display:none}
 .bwrap{display:flex;flex-direction:column;gap:16px;padding:16px 22px 22px;max-width:1240px}
 .bwrap .card{padding:0}
 .bconn{padding:22px !important;max-width:560px}
@@ -193,7 +227,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 .brow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bbtn{height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-weight:600;font-size:14px}
 .bbtn:hover{border-color:var(--mute)}
-.bbtn.pri{background:var(--rose);border-color:var(--rose);color:#0a0a0b}
+.bbtn.pri{background:var(--grad);border-color:transparent;color:#fff}
 .bbtn.danger{color:var(--down);border-color:rgba(255,107,127,.4)}
 .bbtn.ghost{background:none}
 .bbtn:disabled{opacity:.5;cursor:default}
@@ -272,6 +306,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .sess{height:30px}
   .tabs button small{display:none}
   .note{padding:0 12px 20px}
+  .tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(14,14,20,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--dim);font-size:11px;font-weight:500}
+  .tabbar svg{width:23px;height:23px}
+  .tabbar a.on{color:var(--rose)}
+  .main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  body.fs-on .tabbar{display:none}
+  .hwrap{padding:12px 10px 20px}
+  .hero .ava{width:72px;height:72px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -280,8 +322,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 <div class="app" id="app">
 
   <aside class="side">
-    <a class="brand" href="#chart">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#ff8fa3"/><path d="M7 20l5-6 4 4 7-9" stroke="#0a0a0b" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <a class="brand" href="#home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#8b6cff"/><path d="M7 20l5-6 4 4 7-9" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">Monvy</span>
     </a>
     <nav class="nav" id="nav"></nav>
@@ -396,6 +438,33 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       </div>
     </section>
 
+    <section class="page" id="page-home" hidden>
+      <div class="hwrap">
+        <div class="card hero">
+          <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#a48bff"/><stop offset="1" stop-color="#4b2fd1"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,108,255,.15)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#0b0b10"/><circle cx="26" cy="31.5" r="3" fill="#c9bcff"/><circle cx="38" cy="31.5" r="3" fill="#c9bcff"/><path d="M32 18v-6" stroke="#a48bff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#a48bff"/></svg>
+          <div>
+            <h2>AI Trading Bot</h2>
+            <p>Анализ · Сигналы · Золото каждый час</p>
+            <a class="bbtn pri" href="#signals">Сигналы агента →</a>
+          </div>
+        </div>
+        <h3 class="htitle">Рынки</h3>
+        <div class="card mkts" id="mkts"></div>
+        <div class="hrow"><h3 class="htitle">Последние сигналы</h3><a href="#signals">Все ›</a></div>
+        <div class="card sigs" id="home-sigs"><p class="sig-empty">Загружаю…</p></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-signals" hidden>
+      <div class="hwrap">
+        <div class="card hero small">
+          <span class="dot-live"></span>
+          <div><h2 id="sg-head">Агент</h2><p id="sg-sub">Проверяет золото каждый час по будням и присылает пуш.</p></div>
+        </div>
+        <div class="card sigs" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
+      </div>
+    </section>
+
     <section class="page" id="page-other" hidden>
       <div class="empty">
         <h2 id="other-title">Раздел</h2>
@@ -403,10 +472,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       </div>
     </section>
   </div>
+  <nav class="tabbar" id="tabbar" aria-label="Разделы"></nav>
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script src="ict.js?v=4"></script>
+<script src="ict.js?v=5"></script>
 <script src="chart.js?v=17"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
@@ -423,9 +493,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   ];
   const icon = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const pages = [
-    { id: 'chart',      name: 'График',      svg: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>' },
-    { id: 'bot',        name: 'Бот',         svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
-    { id: 'settings',   name: 'Настройки',   svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', soon: 1 },
+    { id: 'home',    name: 'Главная', svg: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
+    { id: 'chart',   name: 'Чарты',   svg: '<path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>' },
+    { id: 'signals', name: 'Сигналы', svg: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>' },
+    { id: 'bot',     name: 'Бот',     svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
+    { id: 'profile', name: 'Профиль', svg: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', soon: 1 },
   ];
   const tfList = ['1m', '5m', '15m', '1h', '4h', '1d'];
   const sessions = [
@@ -445,6 +517,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   $('nav').innerHTML = pages.map(p =>
     `<a href="#${p.id}" data-page="${p.id}" data-tip="${p.name}">${icon(p.svg)}<span class="lbl">${p.name}</span>${p.soon ? '<span class="soon lbl">скоро</span>' : ''}</a>`
   ).join('');
+  $('tabbar').innerHTML = pages.map(p => `<a href="#${p.id}" data-page="${p.id}">${icon(p.svg)}<span>${p.name}</span></a>`).join('');
   const app = $('app');
   if (load('monvy-menu') === 'open') app.classList.add('open');
   $('toggle').addEventListener('click', () => {
@@ -695,6 +768,74 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   loadAgent();
   setInterval(loadAgent, 5 * 60e3);
 
+  // ── Главная: рынки (Binance) и сигналы агента ──
+  const MK = [
+    { id: 'xau', sym: 'PAXGUSDT', name: 'XAUUSD', sub: 'Золото / USD', ic: 'Au', bg: '#f5c542' },
+    { id: 'btc', sym: 'BTCUSDT',  name: 'BTCUSD', sub: 'Bitcoin / USD', ic: '₿', bg: '#f7931a' },
+    { id: 'eth', sym: 'ETHUSDT',  name: 'ETHUSD', sub: 'Ethereum / USD', ic: 'Ξ', bg: '#8c9eff' },
+  ];
+  const spark = (vals, up) => {
+    const lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
+    const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 72).toFixed(1)},${(28 - (v - lo) / k * 26).toFixed(1)}`).join(' ');
+    return `<svg viewBox="0 0 72 30" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? '#4fd1a5' : '#ff6b7f'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  };
+  let mkAt = 0;
+  async function loadMarkets() {
+    if (Date.now() - mkAt < 30e3 && $('mkts').children.length) return;
+    mkAt = Date.now();
+    const api = 'https://data-api.binance.vision/api/v3';
+    const rows = await Promise.all(MK.map(async m => {
+      try {
+        const [t, k] = await Promise.all([
+          fetch(`${api}/ticker/24hr?symbol=${m.sym}`).then(r => r.json()),
+          fetch(`${api}/klines?symbol=${m.sym}&interval=1h&limit=24`).then(r => r.json()),
+        ]);
+        const ch = +t.priceChangePercent, up = ch >= 0;
+        return `<button class="mkt" data-go="${m.id}"><span class="ic" style="background:${m.bg}">${m.ic}</span>` +
+          `<span><b>${m.name}</b><small>${m.sub}</small></span>${Array.isArray(k) ? spark(k.map(x => +x[4]), up) : '<span></span>'}` +
+          `<span class="pr">${fmt(+t.lastPrice)}<span class="${up ? 'up' : 'down'}">${up ? '+' : ''}${ch.toFixed(2)}%</span></span></button>`;
+      } catch (e) { return ''; }
+    }));
+    $('mkts').innerHTML = rows.join('') || '<p class="sig-empty">Не удалось получить цены Binance.</p>';
+  }
+  $('mkts').addEventListener('click', e => {
+    const b = e.target.closest('[data-go]');
+    if (!b) return;
+    const t = tabs.querySelector(`[data-id="${b.dataset.go}"]`);
+    if (t && b.dataset.go !== current.id) t.click();
+    location.hash = '#chart';
+  });
+
+  const JOURNAL_URL = AGENT_URL.replace('last.json', 'journal.json');
+  let journal = null;
+  async function loadJournal() {
+    try {
+      const r = await fetch(JOURNAL_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+      if (r.ok) journal = await r.json();
+    } catch (e) { /* ещё нет записей */ }
+    renderSignals();
+  }
+  function sigRow(ev) {
+    const t = ev.trade, a = ev.action || {};
+    const when = new Date(ev.at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const side = t && (t.side === 'BUY' ? 'BUY' : 'SELL');
+    const title = side ? `XAUUSD<span class="sbadge ${side.toLowerCase()}">${side}</span>` : 'XAUUSD';
+    const info = side ? `стоп ${+t.stopPips}п · тейк ${+t.targetPips}п · R:R ${+t.rr} · ${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}` : escH(ev.head || 'Сигнала нет');
+    return `<div class="sig"><b>${title}</b><small>${escH(when)}</small><p>${info}</p></div>`;
+  }
+  function renderSignals() {
+    const ev = (journal && journal.events || []).slice().reverse();
+    const withTrade = ev.filter(e => e.trade);
+    $('home-sigs').innerHTML = (withTrade.length ? withTrade : ev).slice(0, 3).map(sigRow).join('') ||
+      '<p class="sig-empty">Агент ещё не присылал сигналов.</p>';
+    $('sig-list').innerHTML = ev.slice(0, 50).map(sigRow).join('') || '<p class="sig-empty">Записей пока нет. Агент проверяет золото каждый час по будням.</p>';
+    if (ev[0]) {
+      const last = new Date(ev[0].at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+      $('sg-head').textContent = 'Агент активен';
+      $('sg-sub').textContent = `Последняя проверка: ${last} · сигналов: ${withTrade.length} · сделок: ${ev.filter(e => e.action && e.action.done).length}`;
+    }
+  }
+
   function drawChart() {
     showAgent();
     const own = !!current.bn && view === 'own';
@@ -777,15 +918,20 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   function route() {
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
-    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
+    document.querySelectorAll('#nav a, #tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
     $('crumb').textContent = page.name;
-    const isChart = page.id === 'chart', isBot = page.id === 'bot';
+    const own = ['home', 'chart', 'signals', 'bot'], isChart = page.id === 'chart', isBot = page.id === 'bot';
+    $('page-home').hidden = page.id !== 'home';
     $('page-chart').hidden = !isChart;
+    $('page-signals').hidden = page.id !== 'signals';
     $('page-bot').hidden = !isBot;
-    $('page-other').hidden = isChart || isBot;
+    $('page-other').hidden = own.includes(page.id);
     if (isChart && !ready) { drawSymbol(); ready = true; }
     if (window.MonvyBot) MonvyBot.active(isBot);
-    if (!isChart && !isBot) $('other-title').textContent = page.name;
+    if (!own.includes(page.id)) $('other-title').textContent = page.name;
+    if (page.id === 'home') { loadMarkets(); loadJournal(); }
+    if (page.id === 'signals') loadJournal();
+    window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   route();
