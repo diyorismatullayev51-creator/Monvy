@@ -150,6 +150,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .chart .host{position:absolute;inset:0}
 .fs{position:absolute;z-index:6;top:6px;right:6px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--ink)}
 .fs svg{width:18px;height:18px}
+.auto{position:absolute;z-index:6;top:6px;right:46px;height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--rose);background:rgba(19,19,21,.9);color:var(--rose);font-weight:600;font-size:13px}
+.auto[hidden]{display:none}
 .fs .fs-out,.full .fs .fs-in{display:none}
 .full .fs .fs-out{display:block}
 .card.full{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -327,6 +329,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
+              <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
               <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
                 <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
                 <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
@@ -417,7 +420,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=4"></script>
-<script src="chart.js?v=11"></script>
+<script src="chart.js?v=12"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -478,6 +481,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('fs').setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'График на весь экран');
     window.dispatchEvent(new Event('resize'));
   }
+  $('auto').addEventListener('click', () => { if (window.MyChart) MyChart.resetScale(); $('auto').hidden = true; });
   $('fs').addEventListener('click', () => setFull(!$('chart-card').classList.contains('full')));
 
   // ── Виджеты TradingView ──────────────────
@@ -630,6 +634,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       },
       onStatus: setStatus,
       onIdea: renderIdea,
+      onScale: auto => { $('auto').hidden = auto; },
       planOpts: () => {
         const spec = MT5[current.id];
         if (!spec || !spec.pip || !sets.fix) return {};
@@ -673,7 +678,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('stats').hidden = !own;
     $('strip').hidden = !own;
     $('legend').hidden = !own;
-    if (!own) $('idea').hidden = true;
+    if (!own) { $('idea').hidden = true; $('auto').hidden = true; }
     $('q-name').textContent = current.label;
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
     $('q-px').textContent = own ? '—' : '';

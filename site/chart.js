@@ -25,7 +25,7 @@ window.MyChart = (() => {
   let data = [], sym = '', tf = '15m', ws = null, retry = null, token = 0, raf = 0, hover = -1, day24 = 0;
   const show = { vol: true, vp: true, delta: true, ict: false };
   let onTick = () => {}, onStatus = () => {}, onStats = () => {}, onIdea = () => {};
-  let ict = null, ictBusy = false, ictAgain = false, planOpts = () => ({});
+  let ict = null, ictBusy = false, ictAgain = false, planOpts = () => ({}), onScale = () => {}, autoWas = true;
   const htfCache = new Map();             // символ|интервал → {at, bars}
   const HTF = { '1m': '1h', '5m': '4h', '15m': '4h', '1h': '1d', '4h': '1d', '1d': '1w' };
   const HTF_NAME = { '1h': '1ч', '4h': '4ч', '1d': 'дневки', '1w': 'недели' };
@@ -60,6 +60,7 @@ window.MyChart = (() => {
     onStatus = opts.onStatus || onStatus;
     onStats = opts.onStats || onStats;
     onIdea = opts.onIdea || onIdea;
+    onScale = opts.onScale || onScale;
     planOpts = opts.planOpts || planOpts;
 
     chart = LightweightCharts.createChart(host, {
@@ -69,9 +70,9 @@ window.MyChart = (() => {
       rightPriceScale: { borderColor: C.border, scaleMargins: { top: 0.1, bottom: 0.22 } },
       timeScale: { borderColor: C.border, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       crosshair: { mode: 0 },
-      // Шкала цены всегда автоматическая: свайп вверх/вниз прокручивает страницу, а не сдвигает цену
-      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-      handleScale: { axisPressedMouseMove: { time: true, price: false }, axisDoubleClickReset: true, mouseWheel: true, pinch: true },
+      // Двигать можно в любую сторону; если шкала цены ушла с автомасштаба — появляется кнопка «Авто»
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+      handleScale: { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: true, mouseWheel: true, pinch: true },
     });
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
@@ -91,6 +92,16 @@ window.MyChart = (() => {
       redraw();
     });
     new ResizeObserver(redraw).observe(host);
+    // Свободное движение как в TradingView: потянули вверх-вниз — выключаем автомасштаб, и график едет за пальцем
+    let p0 = null;
+    host.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY }; });
+    host.addEventListener('pointermove', e => {
+      if (!p0 || (e.pointerType === 'mouse' && !e.buttons)) return;
+      const dx = Math.abs(e.clientX - p0.x), dy = Math.abs(e.clientY - p0.y);
+      if (dy > 10 && dy > dx && chart.priceScale('right').options().autoScale) chart.priceScale('right').applyOptions({ autoScale: false });
+    });
+    window.addEventListener('pointerup', () => { p0 = null; });
+    window.addEventListener('pointercancel', () => { p0 = null; });
     // Оверлеи (зоны, сделка, футпринт) перерисовываем и когда меняется только шкала цены
     let sig = '';
     (function watch() {
@@ -98,7 +109,11 @@ window.MyChart = (() => {
       if (!data.length) return;
       const c = data[data.length - 1].close;
       const s = `${candles.priceToCoordinate(c)}|${candles.priceToCoordinate(c * 1.01)}|${host.clientWidth}|${host.clientHeight}`;
-      if (s !== sig) { sig = s; redraw(); }
+      if (s !== sig) {
+        sig = s; redraw();
+        const auto = chart.priceScale('right').options().autoScale;
+        if (auto !== autoWas) { autoWas = auto; onScale(auto); }
+      }
     })();
   }
 
@@ -602,5 +617,10 @@ window.MyChart = (() => {
     ctx.restore();
   }
   
-  return { mount, load, stop, toggle, show };
+  function resetScale() {
+    chart.priceScale('right').applyOptions({ autoScale: true });
+    if (data.length) chart.timeScale().scrollToRealTime();
+  }
+
+  return { mount, load, stop, toggle, show, resetScale };
 })();
