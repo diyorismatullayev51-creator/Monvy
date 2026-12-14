@@ -271,6 +271,55 @@ body.fs-on{overflow:hidden}
 .setcard{padding:14px}
 .setcard .idea-set{border-top:0;padding-top:0}
 .idea-link{color:var(--rose);font-size:12px}
+.tbrand{display:flex;align-items:center;gap:10px;font:600 22px/1 "Inter Tight",sans-serif;color:var(--ink)}
+.blogo{width:30px;height:26px;fill:var(--rose);filter:drop-shadow(0 0 6px rgba(34,211,238,.55))}
+.pro{margin-left:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(34,211,238,.6);background:rgba(34,211,238,.08);color:var(--rose);font-weight:700;font-size:13px;letter-spacing:.5px;box-shadow:0 0 12px rgba(34,211,238,.25)}
+body.home .sessions,body.home .clock{display:none}
+.ovc{padding:12px 12px 6px}
+.ovhead{display:flex;align-items:center;gap:14px}
+.ovhead a{display:grid;place-items:center;color:var(--ink)}
+.ovhead svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ovsel{position:relative;display:flex;align-items:center;gap:4px;margin-right:auto}
+.ovsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:600 18px/1 "Inter Tight",sans-serif;padding-right:22px}
+.ovsel select option{background:var(--panel)}
+.ovsel svg{position:absolute;right:0;pointer-events:none;width:18px;height:18px}
+.ovtf{display:flex;justify-content:space-between;margin:10px 0 4px}
+.ovtf button{padding:4px 10px;border-radius:8px;color:var(--mute);font-size:13px;font-weight:600}
+.ovtf button.on{background:#1176b8;color:#fff}
+.ovlw{height:250px}
+.mcard{flex:0 0 31.5%;min-width:116px;background:linear-gradient(180deg,rgba(34,211,238,.07),rgba(14,18,23,.6))}
+.mcard .pr{font:600 15px/1.3 "Inter Tight",sans-serif}
+.sgstat{padding:12px 6px 6px}
+.sghead{display:flex;align-items:center;gap:10px;padding:2px 10px 10px}
+.sghead .blogo{width:24px;height:20px}
+.sgstat .statrow{border-top:1px solid var(--line);padding:10px 0 4px}
+a.scard{display:block;color:inherit;text-decoration:none}
+.scard{position:relative;padding:12px 34px 12px 14px}
+.scard .top{gap:12px}
+.scard .top small{margin-left:0;color:var(--mute);font-size:12px;white-space:nowrap}
+.scard .top{gap:8px}
+.scard .coin{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#111}
+.scard .top b{font-size:17px}
+.scard .sbadge{margin-left:0;padding:4px 12px;border-radius:10px;font-size:14px}
+.sbadge.buy{background:#15803d!important;color:#fff!important}
+.sbadge.sell{background:#b91c1c!important;color:#fff!important}
+.scard .spk{width:36px;height:22px;margin-left:auto}
+.chev{position:absolute;right:10px;top:50%;width:20px;height:20px;margin-top:-10px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+.irow{display:flex;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}
+.irow span{flex:1;white-space:nowrap}
+.irow span + span{border-left:1px solid var(--line);padding-left:10px}
+.irow b{color:var(--ink);font-weight:600;margin-left:6px}
+.ptitle{display:flex;align-items:center;gap:14px;margin:6px 2px 2px}
+.ptitle h3{margin:0;font:600 22px/1.2 "Inter Tight",sans-serif}
+.ptitle small{color:var(--mute);font-size:14px}
+.sic{flex:none;width:24px;height:24px;fill:none;stroke:var(--rose);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(34,211,238,.5))}
+.sic.big{width:34px;height:34px}
+.strow b{font-size:17px}
+.kpis2{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;padding-right:24px;text-align:center}
+.kpis2 div + div{border-left:1px solid var(--line)}
+.kpis2 small{display:block;color:var(--mute);font-size:13px}
+.kpis2 b{font-weight:600;font-size:16px}
+.kpis2 .chev{right:-6px}
 /* Нижнее меню — только на телефоне */
 .tabbar{display:none}
 .bwrap{display:flex;flex-direction:column;gap:16px;padding:16px 22px 22px;max-width:1240px}
@@ -364,11 +413,12 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .sess{height:30px}
   .tabs button small{display:none}
   .note{padding:0 12px 20px}
-  .tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(14,14,20,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .tabbar{position:fixed;z-index:20;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px;background:rgba(16,20,26,.94);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--dim);font-size:11px;font-weight:500}
   .tabbar svg{width:23px;height:23px}
-  .tabbar a.on{color:var(--rose)}
-  .main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .tabbar a.on{color:var(--rose);text-shadow:0 0 10px rgba(34,211,238,.6)}
+  .tabbar a.on svg{filter:drop-shadow(0 0 6px rgba(34,211,238,.7))}
+  .main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   body.fs-on .tabbar{display:none}
   .hwrap{padding:12px 10px 20px}
   .hero .ava{width:72px;height:72px}
@@ -382,7 +432,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   <aside class="side">
     <a class="brand" href="#home">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#22d3ee"/><path d="M7 20l5-6 4 4 7-9" stroke="#03161b" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="lbl">Monvy</span>
+      <span class="lbl">Trader AI</span>
     </a>
     <nav class="nav" id="nav"></nav>
     <div class="bottom">
@@ -400,7 +450,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <div class="crumb"><small>Monvy · Терминал</small><b id="crumb">График</b></div>
+      <a class="tbrand" href="#home"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Trader AI</b></a>
+      <span class="pro">PRO</span>
+      <b id="crumb" hidden>График</b>
       <div class="sessions" id="sessions"></div>
       <div class="clock mono" id="clock">--:--:-- UTC</div>
     </header>
@@ -500,35 +552,55 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     <section class="page" id="page-home" hidden>
       <div class="hwrap">
         <div class="mcards" id="mkts"></div>
+        <div class="card ovc">
+          <div class="ovhead">
+            <label class="ovsel"><select id="ov-sym" aria-label="Инструмент"><option value="xau">XAUUSD</option><option value="btc">BTCUSD</option><option value="eth">ETHUSD</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label>
+            <a href="#chart" aria-label="Полный график"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/></svg></a>
+            <a href="#settings" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+            <a href="#chart" id="ov-full" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></a>
+          </div>
+          <div class="ovtf" id="ov-tf"><button data-tf="1m">1M</button><button data-tf="5m">5M</button><button data-tf="15m" class="on">15M</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button></div>
+          <div class="ovlw" id="ov-lw"></div>
+        </div>
         <div class="card aisig" id="ov-sig">
           <div class="aihead"><b>⚡ Торговый сигнал (AI)</b><span class="pill" id="ov-when">—</span></div>
           <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
         </div>
-        <a class="bbtn pri wide" href="#chart">Открыть график золота</a>
       </div>
     </section>
 
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
         <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">● Онлайн</span></div>
-        <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="sig">Только BUY/SELL</button><button aria-pressed="false" data-f="done">Сделки</button></div>
+        <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
-        <div class="card statrow" id="sg-stats"></div>
+        <div class="card sgstat"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Статистика сигналов (7 дней)</b></div><div class="statrow" id="sg-stats"></div></div>
       </div>
     </section>
 
     <section class="page" id="page-strategies" hidden>
       <div class="hwrap">
-        <h3 class="htitle">Торговые стратегии</h3>
-        <p class="hsub">Агент сейчас торгует одной стратегией — из твоего конспекта.</p>
+        <div class="ptitle"><svg class="sic big" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><div><h3>Торговые стратегии</h3><small>Готовые стратегии для разных рынков</small></div></div>
         <div class="card strat on">
-          <div class="strow"><b>⚡ Smart Trend (ICT)</b><span class="tag2">Рекомендуется</span><span class="tgl on" aria-label="Включена"></span></div>
-          <p>Тренд 4H + снятие ликвидности + MSS + вход от FVG/IFVG. Стоп 35 пипсов, тейк 100–150. Конспект Bootcamp 2.0.</p>
-          <div class="kpis" id="st-kpi"></div>
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Smart Trend (AI)</b><span class="tag2">Рекомендуется</span><span class="tgl on"></span></div>
+          <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
+          <div class="kpis2" id="st-kpi"><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
         </div>
-        <div class="card strat"><div class="strow"><b>◎ Scalping</b><span class="tag2 dim">скоро</span><span class="tgl"></span></div><p>Короткие сделки на 1–5m.</p></div>
-        <div class="card strat"><div class="strow"><b>〰 Mean Reversion</b><span class="tag2 dim">скоро</span><span class="tgl"></span></div><p>Торговля от уровней поддержки и сопротивления.</p></div>
-        <div class="card strat"><div class="strow"><b>▦ Grid Trading</b><span class="tag2 dim">скоро</span><span class="tgl"></span></div><p>Сетка ордеров в диапазоне, для флэта.</p></div>
+        <div class="card strat">
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><b>Scalping Pro</b><span class="tag2 dim">скоро</span><span class="tgl"></span></div>
+          <p>Краткосрочная стратегия для быстрых сделок.</p>
+          <div class="kpis2" ><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+        </div>
+        <div class="card strat">
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg><b>Mean Reversion</b><span class="tag2 dim">скоро</span><span class="tgl"></span></div>
+          <p>Торговля от уровней поддержки и сопротивления.</p>
+          <div class="kpis2" ><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+        </div>
+        <div class="card strat">
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M4 4h3v3H4zM10.5 4h3v3h-3zM17 4h3v3h-3zM4 10.5h3v3H4zM10.5 10.5h3v3h-3zM17 10.5h3v3h-3zM4 17h3v3H4zM10.5 17h3v3h-3zM17 17h3v3h-3z"/></svg><b>Grid Trading</b><span class="tag2 dim">скоро</span><span class="tgl"></span></div>
+          <p>Автоматические сделки в диапазоне, подходит для флэта.</p>
+          <div class="kpis2" ><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+        </div>
       </div>
     </section>
 
@@ -908,6 +980,44 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     location.hash = '#chart';
   });
 
+  // ── Обзор: мини-график (Binance spot, как карточки рынков)
+  let ovChart = null, ovC, ovV, ovTf = '15m', ovTok = 0;
+  const OVTZ = -new Date().getTimezoneOffset() * 60;
+  function ovMount() {
+    if (ovChart || !window.LightweightCharts) return !!ovChart;
+    ovChart = LightweightCharts.createChart($('ov-lw'), {
+      autoSize: true, handleScroll: false, handleScale: false,
+      layout: { background: { color: 'transparent' }, textColor: '#9aa6b2', fontSize: 11, attributionLogo: false },
+      grid: { vertLines: { color: 'rgba(255,255,255,.04)' }, horzLines: { color: 'rgba(255,255,255,.04)' } },
+      rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true },
+      crosshair: { mode: 0 },
+    });
+    ovC = ovChart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
+    ovV = ovChart.addHistogramSeries({ priceScaleId: 'v', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+    ovChart.priceScale('v').applyOptions({ scaleMargins: { top: .8, bottom: 0 } });
+    ovC.priceScale().applyOptions({ scaleMargins: { top: .08, bottom: .24 } });
+    return true;
+  }
+  async function ovLoad(fit) {
+    if (!ovMount() || $('page-home').hidden) return;
+    const tok = ++ovTok, m = MK.find(x => x.id === $('ov-sym').value);
+    try {
+      const k = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${m.sym}&interval=${ovTf}&limit=60`).then(r => r.json());
+      if (tok !== ovTok || !Array.isArray(k)) return;
+      ovC.setData(k.map(x => ({ time: x[0] / 1000 + OVTZ, open: +x[1], high: +x[2], low: +x[3], close: +x[4] })));
+      ovV.setData(k.map(x => ({ time: x[0] / 1000 + OVTZ, value: +x[5], color: +x[4] >= +x[1] ? 'rgba(34,197,94,.55)' : 'rgba(239,68,68,.55)' })));
+      if (fit) ovChart.timeScale().fitContent();
+    } catch (e) { /* нет сети — попробуем в следующий раз */ }
+  }
+  $('ov-tf').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    ovTf = b.dataset.tf; $('ov-tf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ovLoad(true);
+  });
+  $('ov-sym').addEventListener('change', () => ovLoad(true));
+  const ovGo = () => { const id = $('ov-sym').value, t = tabs.querySelector(`[data-id="${id}"]`); if (t && id !== current.id) t.click(); };
+  $('page-home').querySelectorAll('.ovhead a[href="#chart"]').forEach(a => a.addEventListener('click', ovGo));
+  setInterval(() => { if (!document.hidden) ovLoad(false); }, 5000);
+
   const JOURNAL_URL = AGENT_URL.replace('last.json', 'journal.json');
   let journal = null;
   async function loadJournal() {
@@ -920,6 +1030,16 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   const tz = at => new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const safeTrade = t => t && { side: t.side === 'BUY' ? 'BUY' : 'SELL', entry: +t.entry, stop: +t.stop, target: +t.target, stopPips: +t.stopPips, targetPips: +t.targetPips, rr: +t.rr };
   const etl = t => `<div class="etl"><div><small>Вход</small><b>${fmt(t.entry)}</b></div><div><small>TP</small><b>${fmt(t.target)}</b></div><div><small>SL</small><b>${fmt(t.stop)}</b></div></div>`;
+  const COIN = { xau: ['Au', '#f5c542'], btc: ['₿', '#f7931a'], nas: ['N', '#4f8cff'] };
+  const when = at => { const d = new Date(at), t = d.toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
+    const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
+    return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };
+  const trend = up => `<svg class="spk" viewBox="0 0 48 22" aria-hidden="true"><polyline points="${up ? '1,19 8,15 13,17 20,10 26,12 33,6 39,8 47,2' : '1,4 8,9 13,7 20,13 26,11 33,16 39,14 47,20'}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  function sigCard2(ev) {
+    const t = safeTrade(ev.trade), [ic, bg] = COIN.xau;
+    return `<a class="scard" href="#chart"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+  }
   function sigCard(ev) {
     const t = safeTrade(ev.trade), a = ev.action || {};
     if (!t) return `<div class="scard"><div class="top"><b>XAUUSD</b><small>${escH(tz(ev.at))}</small></div><p>${escH(ev.head || 'Сигнала нет')}</p></div>`;
@@ -941,15 +1061,16 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   function renderSignals() {
     const ev = (journal && journal.events || []).slice().reverse();
     const week = ev.filter(e => Date.now() - new Date(e.at) < 7 * 864e5), c = counts(week), all = counts(ev);
-    const list = sigFilter === 'sig' ? ev.filter(e => e.trade) : sigFilter === 'done' ? ev.filter(e => e.action && e.action.done) : ev;
-    $('sig-list').innerHTML = list.slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Пока пусто. Агент проверяет золото каждый час по будням.</p>';
-    $('sg-stats').innerHTML = statBox([['Проверок 7д', c.checks], ['Сигналов', c.sig], ['BUY / SELL', `${c.buy} / ${c.sig - c.buy}`], ['Сделок', c.done]]);
+    const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry) : [];
+    $('sig-list').innerHTML = list.slice(0, 50).map(sigCard2).join('') ||
+      `<p class="sig-empty">${sigFilter === 'btc' || sigFilter === 'nas' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
+    $('sg-stats').innerHTML = statBox([['Сделок', c.done], ['Винрейт', '—'], ['P&L', '—'], ['Прибыль', '—']]);
     $('stat-kpi').innerHTML = statBox([['Сделок', all.done], ['Win Rate', '—'], ['P&L', '—'], ['Сигналов', all.sig]]);
-    $('st-kpi').innerHTML = `<div><small>Проверок</small><b>${all.checks}</b></div><div><small>Сигналов</small><b>${all.sig}</b></div><div><small>Сделок</small><b>${all.done}</b></div>`;
+    $('st-kpi').querySelectorAll('b')[1].textContent = all.done;
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
     const last = ev[0], lastSig = ev.find(e => e.trade);
-    $('ov-when').textContent = last ? tz(last.at) : '—';
+    $('ov-when').textContent = lastSig && last === lastSig ? 'R:R ' + safeTrade(lastSig.trade).rr : (last ? tz(last.at) : '—');
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
       $('ov-body').innerHTML = `<span class="bigside ${t.side.toLowerCase()}">${t.side === 'BUY' ? '↗ BUY' : '↘ SELL'}</span>` + (t.entry ? etl(t) : '') +
@@ -1063,7 +1184,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('page-other').hidden = true;
     if (isChart && !ready) { drawSymbol(); ready = true; }
     if (window.MonvyBot) MonvyBot.active(isBot);
-    if (page.id === 'home') loadMarkets();
+    document.body.classList.toggle('home', page.id !== 'chart');
+    if (page.id === 'home') { loadMarkets(); ovLoad(true); }
     if (page.id === 'settings') fillSets();
     if (page.id !== 'chart') loadJournal();
     window.scrollTo(0, 0);
