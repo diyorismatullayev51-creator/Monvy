@@ -177,7 +177,10 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .card.full .strip{flex:none;height:66px !important}
 body.fs-on{overflow:hidden}
 @media (max-height:500px){.card.full .head,.card.full .strip{display:none}}
-.wait{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--dim);font-size:14px}
+.wait{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:20px;text-align:center;color:var(--dim);font-size:14px;pointer-events:none}
+.wait[hidden]{display:none}
+#chart-card.own .wait{left:44px}
+.wait.err{color:#fca5a5}
 
 /* Правая панель */
 
@@ -378,7 +381,7 @@ body.fs-on{position:fixed;inset:0;width:100%}
 .volpane .host{left:44px}
 .vtop{position:absolute;z-index:4;top:6px;left:6px;right:84px;display:flex;align-items:center;gap:8px;pointer-events:none}
 .vsel{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:10px;border:1px solid var(--line2);background:rgba(16,16,22,.95);pointer-events:auto}
-.vsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:500 13px Inter,sans-serif;padding-right:18px}
+.vsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:500 16px Inter,sans-serif;padding-right:18px}
 .vsel select option{background:var(--panel)}
 .vsel svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2}
 .vsel svg:last-child{position:absolute;right:6px;pointer-events:none}
@@ -623,8 +626,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <div class="legend mono" id="legend"></div>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
             </div>
-            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём (Volume) + MA20</option><option value="split">Покупки ↑ / продажи ↓</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
-            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта (Delta) + CVD</span></span><div class="vlegend mono" id="dlegend"></div></div></div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
+            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта + CVD</span></span><div class="vlegend mono" id="dlegend"></div></div></div>
             <canvas class="strip" id="strip"></canvas>
             <div class="aib" id="aib">
               <div class="aib-top">
@@ -793,7 +796,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=22"></script>
+<script src="chart.js?v=23"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -854,9 +857,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   $('nav').addEventListener('click', () => setDrawer(false));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); setFull(false); } });
   // График на весь экран (своим режимом: Safari на iPhone не даёт Fullscreen API для страниц)
+  let fsY = 0;
   function setFull(on) {
+    if (on === $('chart-card').classList.contains('full')) return;
+    if (on) fsY = window.scrollY;
     $('chart-card').classList.toggle('full', on);
     document.body.classList.toggle('fs-on', on);
+    if (lwReady) MyChart.fullAxis(on);
+    if (!on) requestAnimationFrame(() => window.scrollTo(0, fsY));
     $('fs').setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'График на весь экран');
     window.dispatchEvent(new Event('resize'));
   }
@@ -884,12 +892,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   // ── Свой график ──────────────────────────
   let tf = tfList.includes(load('monvy-tf')) ? load('monvy-tf') : '15m';
   const fmt = n => n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const statusText = { load: 'Загрузка…', live: 'Live', off: 'Переподключаюсь…', poll: 'Live · опрос', error: 'Нет данных от Binance' };
+  const statusText = { load: 'Загрузка…', live: 'Live', off: 'Переподключаюсь…', poll: 'Live · опрос', ready: 'Готово', error: 'Нет данных от Binance' };
   let lwReady = false;
   function setStatus(st) {
     $('status').className = 'status ' + st;
     $('status').lastElementChild.textContent = statusText[st];
-    if (st === 'error') $('wait').textContent = 'Не удалось получить данные Binance. Проверьте интернет.';
+    const w = $('wait'), shown = (st === 'load' || st === 'error') && view === 'own' && !!current.bn;
+    w.hidden = !shown; w.classList.toggle('err', st === 'error');
+    if (shown) w.textContent = st === 'error' ? 'Не удалось получить данные Binance. Проверьте интернет и нажмите на пару ещё раз.' : 'Загружаю график…';
   }
   const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* ── Сделка для MT5: поправка цены, лот, звук ── */
@@ -957,12 +967,12 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       m += `<b>Для MT5 (${spec.sym}):</b> ${t.dir > 0 ? 'Buy' : 'Sell'} ${p.lot ? p.lot.toFixed(2) + ' лота' : ''}<br>` +
         `Вход ${f(p.entry)} · Стоп ${f(p.stop)} · Тейк ${f(p.target)}<br>`;
       m += p.off ? `<em>С поправкой ${sets.off[current.id].v >= 0 ? '+' : ''}${sets.off[current.id].v.toFixed(2)} к цене Binance (обновлена ${ago(sets.off[current.id].at)}).</em><br>`
-        : current.id === 'xau' ? `<em>Цены Binance (${src === 'PAXGUSDT' ? 'PAXG — может отличаться от MT5 на 10–20 $' : 'фьючерс XAUUSDT — обычно в пределах 1–2 $ от MT5'}). Для точности введите цену из MT5 ниже.</em><br>` : '';
+        : current.id === 'xau' ? `<em>Цены Binance (${src === 'PAXGUSDT' ? 'PAXG — может отличаться от MT5 на 10–20 $' : 'фьючерс XAUUSDT — обычно в пределах 1–2 $ от MT5'}). Для точности введите цену из MT5 в <a href="#settings">Настройках</a>.</em><br>` : '';
       const dd = x => spec.pip ? `${Math.round(x / spec.pip)} пипсов` : `${f(x)} $ по цене`;
       m += `Стоп ${dd(p.dist)}${p.lot ? ` (−${p.loss.toFixed(2)} $)` : ''} · Цель ${dd(p.reach)}${p.lot ? ` (+${p.gain.toFixed(2)} $)` : ''} · <b>R:R 1:${p.rr.toFixed(1)}</b><br>`;
       if (p.lot === 0) m += `<em>Риск ${num(sets.risk) || 1}% слишком мал для такого стопа: даже 0.01 лота рискует больше. Пропустите сделку или увеличьте риск.</em>`;
       else if (p.lot && p.pct !== null) m += `<em>Это ${p.pct.toFixed(1)}% от баланса ${num(sets.bal)} $${p.pct > 2 ? ' — больше, чем советует курс (1–2%)' : ''}.</em>`;
-      else if (!p.lot) m += '<em>Введите баланс или лот ниже — посчитаю деньги.</em>';
+      else if (!p.lot) m += '<em>Введите баланс или лот в <a href="#settings">Настройках</a> — посчитаю деньги.</em>';
     }
     $('idea-mt5').innerHTML = m;
     $('idea-list').innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'no'}"><i>${c.ok ? '✓' : '·'}</i>${escH(c.text)}</li>`).join('') +
@@ -989,10 +999,10 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const bal = num($('set-bal').value), risk = num($('set-risk').value), mt5 = num($('set-mt5').value);
     const notes = [];
     sets.bal = bal && bal > 0 ? bal : '';
-    sets.risk = risk && risk > 0 && risk <= 5 ? risk : '';
+    sets.risk = risk && risk > 0 && risk <= 5 ? risk : risk > 5 ? sets.risk : '';
     const lot = num($('set-lot').value);
     sets.lot = lot && lot >= 0.01 && lot <= 100 ? Math.round(lot * 100) / 100 : '';
-    if (risk > 5) notes.push('Риск больше 5% не сохраняю — это слишком много.');
+    if (risk > 5) notes.push('Риск больше 5% не сохраняю — это слишком много. Оставил прежний.');
     if (mt5 && lastIdea) {
       const off = mt5 - lastIdea.price;
       if (Math.abs(off) > lastIdea.price * 0.02) notes.push('Цена MT5 отличается больше чем на 2% — проверьте, тот ли рынок.');
@@ -1012,7 +1022,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   });
   function ensureLw() {
     if (lwReady) return true;
-    if (!window.LightweightCharts || !window.MyChart) { $('wait').textContent = 'Не удалось загрузить график. Проверьте интернет.'; return false; }
+    if (!window.LightweightCharts || !window.MyChart) { $('wait').hidden = false; $('wait').textContent = 'Не удалось загрузить график. Проверьте интернет.'; return false; }
     MyChart.mount($('lw'), {
       strip: $('strip'),
       volHost: $('vlw'), volLegend: $('vlegend'),
@@ -1100,7 +1110,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     const b = e.target.closest('button');
     if (!b || b.dataset.v === view) return;
     view = b.dataset.v; save('monvy-view', view);
-    drawChart();
+    drawChart(true);
   });
   // ── Облачный агент: его последнее решение (пишет agent/run.js в ветку agent-data) ──
   const AGENT_URL = 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json';
@@ -1207,6 +1217,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     ovTf = b.dataset.tf; $('ov-tf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ovLoad(true);
   });
   $('ov-sym').addEventListener('change', () => ovLoad(true));
+  $('ov-full').addEventListener('click', () => { wantFull = true; });
   const ovGo = () => { const id = $('ov-sym').value, t = tabs.querySelector(`[data-id="${id}"]`); if (t && id !== current.id) t.click(); };
   $('page-home').querySelectorAll('.ovhead a[href="#chart"]').forEach(a => a.addEventListener('click', ovGo));
   setInterval(() => { if (!document.hidden) ovLoad(false); }, 5000);
@@ -1230,7 +1241,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   const trend = up => `<svg class="spk" viewBox="0 0 48 22" aria-hidden="true"><polyline points="${up ? '1,19 8,15 13,17 20,10 26,12 33,6 39,8 47,2' : '1,4 8,9 13,7 20,13 26,11 33,16 39,14 47,20'}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   function sigCard2(ev) {
     const t = safeTrade(ev.trade), [ic, bg] = COIN.xau;
-    return `<a class="scard" href="#chart"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
+    return `<a class="scard" href="#chart" data-go="xau"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
       `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
   }
   function sigCard(ev) {
@@ -1245,6 +1256,10 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   let sigFilter = 'all';
+  $('sig-list').addEventListener('click', e => {
+    const a = e.target.closest('[data-go]'), t = a && tabs.querySelector(`[data-id="${a.dataset.go}"]`);
+    if (t && a.dataset.go !== current.id) t.click();
+  });
   $('sg-filter').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     sigFilter = b.dataset.f;
@@ -1300,12 +1315,13 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       studies: ['Volume@tv-basicstudies'],
     });
   }
-  function drawChart() {
+  let shownKey = '';
+  function drawChart(keep) {
     showAgent();
     const ana = !!current.bn, own = ana && view === 'own';
     $('view').hidden = !ana;
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
-    $('lw').hidden = !own; $('tv').hidden = own;
+    $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
     $('tools').hidden = false;
     $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
@@ -1319,11 +1335,15 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
       MyChart.volMode($('vmode').value);
-      src = current.bn; MyChart.load(current.bn, tf);
-    } else if (lwReady) MyChart.pause();
+      // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
+      const k = current.bn + '|' + tf;
+      if (!(keep && k === shownKey)) { src = current.bn; MyChart.load(current.bn, tf); }
+      shownKey = k;
+    } else { shownKey = ''; if (lwReady) MyChart.pause(); }
   }
 
   function drawSymbol() {
+    ready = true;
     drawChart();
   }
 
@@ -1354,6 +1374,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   function tick() {
     const d = new Date();
     $('clock').textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+    if (!$('sessions').offsetParent) return;   // на телефоне сессии скрыты — не перестраиваем каждую секунду
     $('sessions').innerHTML = sessions.map(s => {
       const t = local(s.tz, d);
       const weekday = !['Sat', 'Sun'].includes(t.day);
@@ -1369,7 +1390,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   setInterval(tick, 1000);
 
   // ── Разделы ──────────────────────────────
-  let ready = false;
+  let ready = false, wantFull = false;
   function route() {
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
@@ -1379,6 +1400,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('crumb').textContent = page.name;
     $('segtop').hidden = !group.includes(page.id);
     const isChart = page.id === 'chart', isBot = page.id === 'bot';
+    if (!isChart) setFull(false);
     ['home', 'chart', 'signals', 'bot', 'strategies', 'stats', 'settings'].forEach(id => { $('page-' + id).hidden = page.id !== id; });
     $('page-other').hidden = true;
     if (isChart && !ready) { drawSymbol(); ready = true; }
@@ -1388,6 +1410,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (page.id === 'settings') fillSets();
     if (page.id !== 'chart') loadJournal();
     window.scrollTo(0, 0);
+    if (isChart && wantFull) { wantFull = false; setFull(true); }
   }
   window.addEventListener('hashchange', route);
   route();

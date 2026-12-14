@@ -15,7 +15,7 @@ window.MyChart = (() => {
   };
   // Фьючерсы не открылись — на час запоминаем и сразу идём на запасной символ.
   const BAD_KEY = 'monvy-fut-bad';
-  const futBad = () => { try { return Date.now() - (+localStorage.getItem(BAD_KEY) || 0) < 3600e3; } catch (e) { return false; } };
+  const futBad = () => { try { return Date.now() - (+localStorage.getItem(BAD_KEY) || 0) < 900e3; } catch (e) { return false; } };
   const markBad = () => { try { localStorage.setItem(BAD_KEY, String(Date.now())); } catch (e) {} };
   const wsUrl = s => FUTURES.has(s) ? FUT.ws : WS;
   const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
@@ -74,6 +74,8 @@ window.MyChart = (() => {
   // ── Создание графика ───────────────────────
   const TFN = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': '1D' };
   let opt = {}, fitPanes = () => {};
+  // График виден (свои свечи или панели объёма под TradingView). На других страницах — не тратим батарею.
+  const onScreen = () => !!(host && (host.clientWidth || (opt.volHost && opt.volHost.clientWidth)));
   function mount(el, opts = {}) {
     host = el; opt = opts;
     strip = opts.strip; sctx = strip.getContext('2d');
@@ -208,7 +210,7 @@ window.MyChart = (() => {
     let sig = '';
     (function watch() {
       requestAnimationFrame(watch);
-      if (!data.length) return;
+      if (!data.length || !onScreen()) return;
       const c = data[data.length - 1].close;
       const s = `${candles.priceToCoordinate(c)}|${candles.priceToCoordinate(c * 1.01)}|${host.clientWidth}|${host.clientHeight}`;
       if (s !== sig) {
@@ -227,8 +229,9 @@ window.MyChart = (() => {
     if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
     sym = symbol; tf = interval; wsFails = 0;
     const my = ++token;
-    const ms = FUTURES.has(sym) ? 6000 : 15000;
+    const ms = FUTURES.has(sym) ? 10000 : 15000;
     stop();
+    clearAll();
     onStatus('load');
     try {
       const [kl, day] = await Promise.all([
@@ -247,6 +250,7 @@ window.MyChart = (() => {
       const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
+      onStatus('ready');
       if (show.ict) analyze();
       connect(my);
     } catch (e) {
@@ -294,7 +298,7 @@ window.MyChart = (() => {
     finally { polling = false; }
   }
   function pulse() {
-    if (document.hidden || !data.length) return;
+    if (document.hidden || !data.length || !onScreen()) return;
     const quiet = Date.now() - lastMsg;
     if (ws && ws.readyState === 1 && quiet > 30000) ws.close();   // «живой» поток молчит — переподключаемся
     if (!ws || ws.readyState !== 1 || quiet > 10000) poll();
@@ -325,11 +329,12 @@ window.MyChart = (() => {
     sock.onclose = () => {
       clearTimeout(wait);
       if (my !== token) return;
-      if (!opened && FALLBACK[sym] && ++wsFails >= 2) { markBad(); onSource(FALLBACK[sym]); load(FALLBACK[sym], tf); return; }
+      // Поток не открылся — не уходим на запасной символ: цены догружает опрос раз в 3 с.
+      if (!opened) wsFails++;
       if (ws === sock) ws = null;
       onStatus(Date.now() - lastPoll < 10000 ? 'poll' : 'off');
       clearTimeout(retry);
-      retry = setTimeout(() => connect(my), 3000);
+      retry = setTimeout(() => connect(my), Math.min(60000, 3000 * Math.max(1, wsFails)));
     };
   }
 
@@ -567,7 +572,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${FUTURES.has(sym) ? 'Binance Futures' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
@@ -710,6 +715,8 @@ window.MyChart = (() => {
   }
 
   // ── Управление ─────────────────────────────
+  // Полный экран: панели объёма скрыты — время показываем под свечами.
+  function fullAxis(on) { chart.timeScale().applyOptions({ visible: on || !show.vol }); }
   function toggle(name, on) {
     show[name] = on;
     if (name === 'vol') chart.timeScale().applyOptions({ visible: !on });
@@ -740,7 +747,7 @@ window.MyChart = (() => {
       onIdea(ict);
       redraw();
     } catch (e) {
-      if (my === token && show.ict) onIdea({ error: true });
+      if (my === token && show.ict) { ict = null; tradeLines(); redraw(); onIdea({ error: true }); }
     } finally {
       ictBusy = false;
       if (ictAgain) { ictAgain = false; analyze(); }
@@ -851,7 +858,7 @@ window.MyChart = (() => {
   }
 
   // ── Рисование (линия, уровень, фибо, прямоугольник, текст, эмодзи, линейка) ──
-  const dkey = () => 'monvy-draw-' + sym;
+  const dkey = () => 'monvy-draw-' + (Object.keys(FALLBACK).find(k => FALLBACK[k] === sym) || sym);
   function loadDraw() { try { drawings = JSON.parse(localStorage.getItem(dkey()) || '[]'); } catch (e) { drawings = []; } ruler = null; draft = null; }
   function saveDraw() { try { localStorage.setItem(dkey(), JSON.stringify(drawings.slice(-100))); } catch (e) { /* память полна */ } }
   const barSec = () => data.length > 1 ? data[data.length - 1].time - data[data.length - 2].time : 60;
@@ -959,12 +966,21 @@ window.MyChart = (() => {
   function barTime(i) { return data[i] ? data[i].t : null; }
 
   // Переход на пару TradingView: останавливаем свой график, чтобы старые цены и идеи не всплывали.
-  function pause() { ++token; stop(); data = []; ict = null; tradeLines(); }
+  function pause() { ++token; stop(); clearAll(); }
+  // Убираем всё от прошлой пары/таймфрейма, чтобы старые свечи и старая сделка не висели под новым именем.
+  function clearAll() {
+    data = []; ict = null; hover = -1; tradeLines();
+    [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
+    if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
+    if (legend) legend.innerHTML = '';
+    if (vlegend) vlegend.innerHTML = '';
+    if (dlegend) dlegend.innerHTML = '';
+  }
 
   function resetScale() {
     chart.priceScale('right').applyOptions({ autoScale: true });
     if (data.length) chart.timeScale().scrollToRealTime();
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis };
 })();
