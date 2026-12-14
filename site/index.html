@@ -369,7 +369,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
           </div>
         </div>
       </div>
-      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото через токен PAXG, его цена следует за унцией золота). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график — внутри свечей появятся цифры продавцов (слева, красным) и покупателей (справа, зелёным) по каждой цене; отдалите — обычный график. Nasdaq, DXY, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
+      <p class="note">Золото, BTC и ETH — свой график на бесплатных данных Binance в реальном времени (золото — фьючерс XAUUSDT, он идёт вровень со спотовым золотом; если он недоступен — токен PAXG). Дельта = покупки − продажи по рыночным сделкам Binance; «Сделки» — число сделок в свече. Приблизьте график — внутри свечей появятся цифры продавцов (слева, красным) и покупателей (справа, зелёным) по каждой цене; отдалите — обычный график. Nasdaq, DXY, календарь и новости — виджеты TradingView. Сессии считаются по местному времени бирж (08:00–17:00, пн–пт).</p>
     </section>
 
     <section class="page" id="page-bot" hidden>
@@ -420,7 +420,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=4"></script>
-<script src="chart.js?v=12"></script>
+<script src="chart.js?v=13"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -428,7 +428,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   // ── Данные ───────────────────────────────
   const pairs = [
     // bn — свой график на данных Binance, иначе — виджет TradingView. symbol — для теханализа и новостей.
-    { id: 'xau', label: 'Золото', name: 'PAXG/USDT',      bn: 'PAXGUSDT', symbol: 'OANDA:XAUUSD' },
+    { id: 'xau', label: 'Золото', name: 'XAU/USDT',       bn: 'XAUUSDT', symbol: 'OANDA:XAUUSD' },
     { id: 'btc', label: 'BTC',    name: 'BTC/USDT',       bn: 'BTCUSDT',  symbol: 'BINANCE:BTCUSDT' },
     { id: 'eth', label: 'ETH',    name: 'ETH/USDT',       bn: 'ETHUSDT',  symbol: 'BINANCE:ETHUSDT' },
     { id: 'nas', label: 'Nasdaq', name: 'TradingView',    symbol: 'OANDA:NAS100USD' },
@@ -510,6 +510,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   const MT5 = { xau: { sym: 'XAUUSD', contract: 100, pip: 0.1 }, btc: { sym: 'BTCUSD', contract: 1 }, eth: { sym: 'ETHUSD', contract: 1 } };
   const sets = (() => { try { return JSON.parse(load('monvy-trade') || '{}'); } catch (e) { return {}; } })();
   sets.off = sets.off || {};
+  let src = '';   // символ Binance, с которого сейчас идут цены
   if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 35, tp1: 100, tp2: 150 });   // правила пользователя по золоту
   const saveSets = () => save('monvy-trade', JSON.stringify(sets));
   let lastIdea = null, lastKey = {}, audio = null;
@@ -536,7 +537,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   function mt5Plan(r) {
     const t = r.trade, spec = MT5[current.id];
     if (!t || !spec) return null;
-    const o = sets.off[current.id], off = o ? o.v : 0;
+    const o0 = sets.off[current.id], o = o0 && o0.src === src ? o0 : null, off = o ? o.v : 0;   // поправка считалась для своего источника
     const p = { entry: t.entry + off, stop: t.stop + off, target: t.target + off, off: !!o };
     const bal = num(sets.bal), risk = num(sets.risk) || 1, fixed = num(sets.lot);
     p.dist = Math.abs(p.entry - p.stop); p.reach = Math.abs(p.target - p.entry); p.rr = p.reach / p.dist;
@@ -568,7 +569,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       m += `<b>Для MT5 (${spec.sym}):</b> ${t.dir > 0 ? 'Buy' : 'Sell'} ${p.lot ? p.lot.toFixed(2) + ' лота' : ''}<br>` +
         `Вход ${f(p.entry)} · Стоп ${f(p.stop)} · Тейк ${f(p.target)}<br>`;
       m += p.off ? `<em>С поправкой ${sets.off[current.id].v >= 0 ? '+' : ''}${sets.off[current.id].v.toFixed(2)} к цене Binance (обновлена ${ago(sets.off[current.id].at)}).</em><br>`
-        : current.id === 'xau' ? '<em>Цены Binance (PAXG). На Exness золото отличается на несколько $ — введите цену из MT5 ниже.</em><br>' : '';
+        : current.id === 'xau' ? `<em>Цены Binance (${src === 'PAXGUSDT' ? 'PAXG — может отличаться от MT5 на 10–20 $' : 'фьючерс XAUUSDT — обычно в пределах 1–2 $ от MT5'}). Для точности введите цену из MT5 ниже.</em><br>` : '';
       const dd = x => spec.pip ? `${Math.round(x / spec.pip)} пипсов` : `${f(x)} $ по цене`;
       m += `Стоп ${dd(p.dist)}${p.lot ? ` (−${p.loss.toFixed(2)} $)` : ''} · Цель ${dd(p.reach)}${p.lot ? ` (+${p.gain.toFixed(2)} $)` : ''} · <b>R:R 1:${p.rr.toFixed(1)}</b><br>`;
       if (p.lot === 0) m += `<em>Риск ${num(sets.risk) || 1}% слишком мал для такого стопа: даже 0.01 лота рискует больше. Пропустите сделку или увеличьте риск.</em>`;
@@ -607,7 +608,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (mt5 && lastIdea) {
       const off = mt5 - lastIdea.price;
       if (Math.abs(off) > lastIdea.price * 0.02) notes.push('Цена MT5 отличается больше чем на 2% — проверьте, тот ли рынок.');
-      else { sets.off[current.id] = { v: off, at: Date.now() }; notes.push(`Поправка ${off >= 0 ? '+' : ''}${off.toFixed(2)} сохранена.`); }
+      else { sets.off[current.id] = { v: off, at: Date.now(), src }; notes.push(`Поправка ${off >= 0 ? '+' : ''}${off.toFixed(2)} сохранена.`); }
     }
     sets.fix = $('set-fix').checked;
     const sl = num($('set-sl').value), tp = String($('set-tp').value).split(/[-–—\s]+/).map(num).filter(Boolean);
@@ -633,6 +634,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
           `<span>Покупки <b>${st.buyPct}%</b></span><span>Сделок <b>${st.trades}</b></span>`;
       },
       onStatus: setStatus,
+      onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
       onIdea: renderIdea,
       onScale: auto => { $('auto').hidden = auto; },
       planOpts: () => {
@@ -656,7 +658,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (!b || b.dataset.tf === tf) return;
     tf = b.dataset.tf; save('monvy-tf', tf);
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (current.bn) MyChart.load(current.bn, tf);
+    if (current.bn) { src = current.bn; MyChart.load(current.bn, tf); }
   });
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
@@ -687,7 +689,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
       if (window.TradingView) $('tv').innerHTML = '';
       if (!ensureLw()) return;
       document.querySelectorAll('.chip').forEach(c => MyChart.toggle(c.dataset.ind, c.getAttribute('aria-pressed') === 'true'));
-      MyChart.load(current.bn, tf);
+      src = current.bn; MyChart.load(current.bn, tf);
       return;
     }
     if (lwReady) MyChart.stop();
