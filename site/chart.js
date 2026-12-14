@@ -95,6 +95,15 @@ window.MyChart = (() => {
     });
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
+      // Автомасштаб захватывает стоп и тейк идеи — сделка сразу видна целиком, как позиция в TradingView.
+      autoscaleInfoProvider: base => {
+        const r = base(), t = show.ict && ict && ict.trade;
+        if (!r || !t) return r;
+        const lo = Math.min(t.stop, t.target), hi = Math.max(t.stop, t.target);
+        r.priceRange.minValue = Math.min(r.priceRange.minValue, lo);
+        r.priceRange.maxValue = Math.max(r.priceRange.maxValue, hi);
+        return r;
+      },
     });
     volume = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
     volMa = chart.addLineSeries({ priceScaleId: 'vol', color: C.ma, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
@@ -568,7 +577,7 @@ window.MyChart = (() => {
   function toggle(name, on) {
     show[name] = on;
     if (name === 'vol' && data.length) setVolume();
-    if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; onIdea(null); } }
+    if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; tradeLines(); onIdea(null); } }
     redraw();
   }
 
@@ -591,6 +600,7 @@ window.MyChart = (() => {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
       ict = ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) });
+      tradeLines();
       onIdea(ict);
       redraw();
     } catch (e) {
@@ -668,26 +678,44 @@ window.MyChart = (() => {
     // Идея сделки
     const t = ict.trade;
     if (t) {
-      const x1 = Math.max(0, X(t.i) ?? 0), x2 = Math.min(right, Math.max(x1 + 70, X(data.length - 1 + 12) ?? right));
+      // Как инструмент «Позиция» в TradingView: от свечи сигнала до правого края, красный — риск, зелёный — цель.
+      const x1 = Math.min(Math.max(0, X(t.i) ?? 0), right - 120), x2 = right;
       const ye = Y(t.entry), yt = Y(t.target), ys = Y(t.stop);
       if (ye !== null && yt !== null && ys !== null) {
-        ctx.fillStyle = 'rgba(79,209,165,.22)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
-        ctx.fillStyle = 'rgba(255,107,127,.22)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.fillStyle = 'rgba(79,209,165,.18)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
+        ctx.fillStyle = 'rgba(255,107,127,.2)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.strokeStyle = 'rgba(79,209,165,.8)'; ctx.beginPath(); ctx.moveTo(x1, yt); ctx.lineTo(x2, yt); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,107,127,.8)'; ctx.beginPath(); ctx.moveTo(x1, ys); ctx.lineTo(x2, ys); ctx.stroke();
         ctx.strokeStyle = '#f2f2f3'; ctx.setLineDash([4, 3]);
         ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2, ye); ctx.stroke(); ctx.setLineDash([]);
-        const mid = (x1 + x2) / 2;
-        label(`Цель ${f(t.target)}`, mid, yt + (t.dir > 0 ? 9 : -9), 'rgb(79,209,165)', 'center');
-        label(`Стоп ${f(t.stop)}`, mid, ys + (t.dir > 0 ? -9 : 9), 'rgb(255,107,127)', 'center');
-        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} ${t.rr.toFixed(1)}R`, mid, ye + (t.dir > 0 ? -10 : 10), '#f2f2f3', 'center');
+        const gold = /^(XAU|PAXG)/.test(sym);
+        const dist = x => gold ? `${Math.round(Math.abs(x) * 10)}п` : f(Math.abs(x));
+        const xl = x1 + 2, inT = t.dir > 0 ? 9 : -9;   // подписи — внутри зон, у дальнего края
+        label(`Тейк ${f(t.target)} · ${dist(t.target - t.entry)}`, xl, yt + inT, 'rgb(79,209,165)', 'left');
+        label(`Стоп ${f(t.stop)} · ${dist(t.stop - t.entry)}`, xl, ys - inT, 'rgb(255,107,127)', 'left');
+        label(`${t.dir > 0 ? 'LONG' : 'SHORT'} ${f(t.entry)} · R:R ${t.rr.toFixed(1)}`, xl, ye + (Math.abs(ys - ye) > 24 ? -inT : inT), '#f2f2f3', 'left');
       }
     }
     ctx.restore();
   }
   
+  // Цены сделки на правой шкале (вход, стоп, тейк) — как у позиции в TradingView.
+  let lines = [];
+  function tradeLines() {
+    lines.forEach(l => candles.removePriceLine(l)); lines = [];
+    const t = show.ict && ict && ict.trade;
+    if (!t) return;
+    const add = (price, color) => lines.push(candles.createPriceLine({ price, color, lineVisible: false, axisLabelVisible: true, title: '' }));
+    add(t.target, '#2f9e7a'); add(t.stop, '#d9475d'); add(t.entry, '#6b6b73');
+  }
+
+  // Переход на пару TradingView: останавливаем свой график, чтобы старые цены и идеи не всплывали.
+  function pause() { ++token; stop(); data = []; ict = null; tradeLines(); }
+
   function resetScale() {
     chart.priceScale('right').applyOptions({ autoScale: true });
     if (data.length) chart.timeScale().scrollToRealTime();
   }
 
-  return { mount, load, stop, toggle, show, resetScale };
+  return { mount, load, stop, pause, toggle, show, resetScale };
 })();

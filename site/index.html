@@ -395,7 +395,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=4"></script>
-<script src="chart.js?v=16"></script>
+<script src="chart.js?v=17"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -649,7 +649,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('tools').hidden = !own;
     $('strip').hidden = !own;
     $('legend').hidden = !own;
-    if (!own) { $('idea').hidden = true; $('auto').hidden = true; }
+    if (!own) { $('idea').hidden = true; $('auto').hidden = true; if (window.MyChart) MyChart.pause(); }
     $('q-name').textContent = current.label;
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
     $('q-px').textContent = own ? '—' : '';
