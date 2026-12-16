@@ -207,7 +207,7 @@
     req();
   }
   function autoY(target) {
-    if (!bars.length) return;
+    if (!bars.length || (!yAuto && !target)) return;
     const a = Math.max(0, Math.floor(view.right - plotW() / view.bw)), z = Math.min(bars.length - 1, Math.ceil(view.right));
     let lo = Infinity, hi = -Infinity;
     for (let i = a; i <= z; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
@@ -413,7 +413,7 @@
       const xTarget = fly.x + (fly.xc - fly.x) * e;
       view.right = fly.i + (plotW() - view.bw / 2 - xTarget) / view.bw;
       if (k >= 1) fly = null; dirty = true;
-    } else if (Math.abs(vel) > 0.02 && !touch.size) {
+    } else if (Math.abs(vel) > 0.02 && !g) {
       view.right -= vel * dt / view.bw; vel *= Math.pow(0.88, dt / 16); clampView(); dirty = true;
     }
     if (bars.length) autoY(false);
@@ -427,49 +427,88 @@
   }
 
   // ---------- жесты ----------
-  const touch = new Map(); let pinch = null, lastTap = 0, moved = false, lastMove = null;
-  // Координаты пальца относительно canvas (offsetX в Safari при захвате указателя бывает неверным)
-  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  // Расстояние между пальцами — по диагонали: на телефоне пальцы часто ставят один над другим
-  const dist = (p, q) => Math.max(20, Math.hypot(p.x - q.x, p.y - q.y));
-  // Safari: не даём странице самой масштабироваться жестом
+  // На iPhone — родные события касаний (touchstart/touchmove), они в Safari надёжнее pointer-событий.
+  // Мышь на компьютере — pointer-события. Два пальца: по горизонтали — масштаб времени, по вертикали — масштаб цены.
+  let g = null, lastTap = 0, lastMove = null, yAuto = true;
+  const rect = () => cv.getBoundingClientRect();
+  const pt = t => { const r = rect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
-  cv.addEventListener('pointerdown', e => {
-    const ps = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} touch.set(e.pointerId, ps); fly = null; vel = 0; moved = false;
-    lastMove = { x: ps.x, t: performance.now() };
-    if (touch.size === 2) {
-      const [p, q] = [...touch.values()];
-      pinch = { d: dist(p, q), bw: view.bw, mid: (p.x + q.x) / 2, right: view.right }; vel = 0;
+  function startPinch(p, q) {
+    g = { mode: 'pinch', dx0: Math.abs(p.x - q.x), dy0: Math.abs(p.y - q.y), bw: view.bw, right: view.right, mid: (p.x + q.x) / 2,
+      midY: (p.y + q.y) / 2, yMin, yMax };
+    vel = 0; fly = null;
+  }
+  function movePinch(p, q) {
+    const dx = Math.abs(p.x - q.x), dy = Math.abs(p.y - q.y), mid = (p.x + q.x) / 2, midY = (p.y + q.y) / 2;
+    // время: только если пальцы раздвинуты по горизонтали хотя бы на 40 px
+    if (g.dx0 > 40) {
+      const bw = Math.max(1.5, Math.min(220, g.bw * Math.max(dx, 10) / g.dx0));
+      const i = g.right - (plotW() - g.bw / 2 - g.mid) / g.bw;
+      view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;
+    } else {
+      view.right = g.right - (mid - g.mid) / view.bw;
     }
-    hideHint();
-  });
-  cv.addEventListener('pointermove', e => {
-    const t = touch.get(e.pointerId); if (!t) return;
-    const ps = pos(e), dx = ps.x - t.x; t.x = ps.x; t.y = ps.y;
-    if (Math.abs(dx) > 1) moved = true;
-    if (touch.size >= 2 && pinch) {
-      const [p, q] = [...touch.values()];
-      const d = dist(p, q), bw = Math.max(1.5, Math.min(220, pinch.bw * d / pinch.d)), mid = (p.x + q.x) / 2;
-      const i = pinch.right - (plotW() - pinch.bw / 2 - pinch.mid) / pinch.bw;   // свеча под серединой
-      view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;   // середина пальцев двигает график
-      clampView(); req(); return;
+    // цена: если пальцы раздвинуты по вертикали хотя бы на 40 px — ручной масштаб цены
+    if (g.dy0 > 40) {
+      yAuto = false; showAuto();
+      const k = g.dy0 / Math.max(dy, 10), h = plotH() - 12;
+      const pAt = g.yMax - (g.midY - 6) / h * (g.yMax - g.yMin);       // цена под серединой пальцев в начале
+      const rng = Math.max(0.5, Math.min(2000, (g.yMax - g.yMin) * k));
+      yMax = pAt + (midY - 6) / h * rng; yMin = yMax - rng;
     }
-    view.right -= dx / view.bw; clampView(); req();
-    const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16; vel = Math.max(-20, Math.min(20, vel * 0.6 + 0.4 * v)); lastMove = { x: ps.x, t: now };
-  });
-  const up = e => {
-    touch.delete(e.pointerId);
-    if (touch.size < 2) pinch = null;
-    if (touch.size === 1) { const [p] = [...touch.values()]; lastMove = { x: p.x, t: performance.now() }; vel = 0; }
-    if (!touch.size) {
-      if (performance.now() - lastMove.t > 80) vel = 0;
-      if (!moved && e.type === 'pointerup') {
-        const now = performance.now();
-        if (now - lastTap < 320) { zoomAt(pos(e).x); lastTap = 0; } else lastTap = now;
-      }
+    clampView(); req();
+  }
+  function startPan(p) { g = { mode: 'pan', x: p.x, y: p.y, moved: false, axis: p.x > W - L.axis }; vel = 0; fly = null; lastMove = { x: p.x, t: performance.now() }; }
+  function movePan(p) {
+    const dx = p.x - g.x, dy = p.y - g.y; g.x = p.x; g.y = p.y;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5) g.moved = true;
+    if (g.axis) {   // тянем шкалу цен: вниз — сжать, вверх — растянуть
+      yAuto = false; showAuto();
+      const c = (yMax + yMin) / 2, r = Math.max(0.5, Math.min(2000, (yMax - yMin) * Math.exp(dy * 0.006)));
+      yMin = c - r / 2; yMax = c + r / 2; req(); return;
     }
+    view.right -= dx / view.bw;
+    if (!yAuto) { const k = (yMax - yMin) / (plotH() - 12); yMin += dy * k; yMax += dy * k; }
+    clampView(); req();
+    const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16;
+    vel = Math.max(-20, Math.min(20, vel * 0.6 + 0.4 * v)); lastMove = { x: p.x, t: now };
+  }
+  function endPan(p) {
+    if (!g || g.mode !== 'pan') { g = null; return; }
+    if (performance.now() - lastMove.t > 80) vel = 0;
+    if (!g.moved) {
+      const now = performance.now();
+      if (now - lastTap < 320) { lastTap = 0; vel = 0; if (p.x > plotW()) resetY(); else zoomAt(p.x); } else lastTap = now;
+    }
+    g = null;
+  }
+  cv.addEventListener('touchstart', e => {
+    e.preventDefault(); hideHint();
+    const t = e.touches;
+    if (t.length >= 2) startPinch(pt(t[0]), pt(t[1])); else if (t.length === 1) startPan(pt(t[0]));
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => {
+    e.preventDefault(); const t = e.touches; if (!g) return;
+    if (t.length >= 2) { if (g.mode !== 'pinch') startPinch(pt(t[0]), pt(t[1])); movePinch(pt(t[0]), pt(t[1])); }
+    else if (t.length === 1) { if (g.mode !== 'pan') { startPan(pt(t[0])); g.moved = true; } movePan(pt(t[0])); }
+  }, { passive: false });
+  const tEnd = e => {
+    e.preventDefault(); const t = e.touches;
+    if (t.length === 1) { startPan(pt(t[0])); g.moved = true; return; }   // убрали один палец из двух — продолжаем двигать
+    if (!t.length) endPan(e.changedTouches[0] ? pt(e.changedTouches[0]) : { x: 0, y: 0 });
   };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('touchend', tEnd, { passive: false });
+  cv.addEventListener('touchcancel', tEnd, { passive: false });
+  // мышь (компьютер)
+  cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} startPan(pt(e)); hideHint(); });
+  cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !g) return; movePan(pt(e)); });
+  cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; endPan(pt(e)); });
+  // кнопка «Авто» — вернуть автомасштаб цены
+  const autoBtn = document.createElement('button');
+  autoBtn.className = 'autob'; autoBtn.textContent = 'Авто'; autoBtn.hidden = true; stage.appendChild(autoBtn);
+  autoBtn.addEventListener('click', resetY);
+  function showAuto() { autoBtn.hidden = false; }
+  function resetY() { yAuto = true; autoBtn.hidden = true; req(); }
   cv.addEventListener('wheel', e => {
     e.preventDefault(); fly = null;
     if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -494,7 +533,7 @@
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     tf = +b.dataset.tf; fpCache.clear(); profDisp.clear();
     view.bw = Math.max(5, Math.min(14, plotW() / 55));
-    rebuild(false); yInit = false; req();
+    rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k; show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]); req();
