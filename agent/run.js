@@ -19,6 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { scan, print } = require('./signal.js');
 const { settle } = require('./outcome.js');
+const { chartScan } = require('./chartsig.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
 const PIP = 0.1;
@@ -121,13 +122,17 @@ async function main() {
   // Проверка идёт каждые 5 минут (GitHub Actions) — в журнал пишем не каждую, а только новое:
   // новый сигнал (другая сторона или вход), смену статуса рынка или раз в час «пульс».
   const ev = { at: out.at, src: out.src, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } };
-  const prev = journal.events[journal.events.length - 1];
+  const prev = [...journal.events].reverse().find(e => !e.origin);
   const lastSig = [...journal.events].reverse().find(e => e.trade && !e.origin);
   const sameSig = ev.trade && lastSig && lastSig.trade.side === ev.trade.side && Math.abs(lastSig.trade.entry - ev.trade.entry) < 0.5 &&
     (!lastSig.result || !['tp', 'sl', 'cancel'].includes(lastSig.result.res));
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
   if (!sameSig && !quiet) journal.events.push(ev);
-  journal.events = journal.events.slice(-200);
+  // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
+  try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
+  catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
+  journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  journal.events = journal.events.slice(-500);
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
   try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }
   const keep = Object.keys(journal.days).sort().slice(-14);

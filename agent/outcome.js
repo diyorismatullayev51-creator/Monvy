@@ -11,8 +11,8 @@ const TF = 3e5, WAIT = 6 * 36e5, KEEP = 14 * 864e5;
 const FINAL = new Set(['tp', 'sl', 'cancel', 'dup']);
 
 // Свечи 5m того же источника, по которому дан сигнал (старые сигналы без src — Binance PAXG)
-async function bars(from, to, src) {
-  return (await candles('5m', { from }, src)).bars.filter(x => x.t <= to).map(x => ({ t: x.t, high: x.high, low: x.low }));
+async function bars(from, to, src, tf = '5m') {
+  return (await candles(tf, { from }, src)).bars.filter(x => x.t <= to).map(x => ({ t: x.t, high: x.high, low: x.low }));
 }
 
 // Прогон одного сигнала по свечам. now — текущее время (незакрытая свеча тоже идёт в расчёт).
@@ -39,17 +39,20 @@ async function settle(journal, now = Date.now()) {
   const ev = journal.events.filter(e => e.trade && +e.trade.entry && now - Date.parse(e.at) < KEEP);
   const todo = ev.filter(e => !e.result || !FINAL.has(e.result.res));
   if (!todo.length) return;
+  // Сделки с графика 1m проверяем по свечам 1m (за последние 2 дня), остальные — по 5m
+  const bkey = e => (e.src || 'binance') + '|' + (e.tf === '1m' && now - Date.parse(e.at) < 2 * 864e5 ? '1m' : '5m');
   const cache = {};
-  for (const src of new Set(todo.map(e => e.src || 'binance'))) {
-    const from = Math.min(...todo.filter(e => (e.src || 'binance') === src).map(e => Date.parse(e.at))) - TF;
-    cache[src] = await bars(from, now, src);
+  for (const k of new Set(todo.map(bkey))) {
+    const [src, tf] = k.split('|');
+    const from = Math.min(...todo.filter(e => bkey(e) === k).map(e => Date.parse(e.at))) - TF;
+    try { cache[k] = await bars(from, now, src, tf); } catch (e) { console.log('Нет свечей', k, e.message); }
   }
   // Повторы считаем отдельно для бота и для сделок с графика, и по каждому инструменту
   const activeUntil = {};                          // до этого времени держится предыдущий сигнал
   for (const e of [...ev].sort((p, q) => Date.parse(p.at) - Date.parse(q.at))) {
-    const at = Date.parse(e.at), key = (e.sym || 'XAUUSD') + '|' + (e.origin || 'bot');
+    const at = Date.parse(e.at), key = (e.sym || 'XAUUSD') + '|' + (e.origin || 'bot') + '|' + (e.tf || '');
     if (at < (activeUntil[key] ?? -Infinity)) { e.result = { res: 'dup' }; continue; }
-    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[e.src || 'binance']; if (!bs) continue; e.result = judge(e, bs, now); }
+    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[bkey(e)]; if (!bs) continue; e.result = judge(e, bs, now); }
     activeUntil[key] = e.result.closedAt || Infinity;
   }
 }
