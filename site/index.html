@@ -868,7 +868,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
         <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">● Онлайн</span></div>
         <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
-        <div class="card sgstat"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Статистика сигналов (7 дней)</b></div><div class="statrow" id="sg-stats"></div></div>
+        <div class="card sgstat"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Статистика с 16 декабря</b></div><div class="statrow" id="sg-stats"></div></div>
         <div class="card sgstat"><div class="sghead"><b>Тест на истории · март–декабрь 2026</b></div><div class="statrow" id="sg-bt"></div><p class="btnote" id="sg-bt-note"></p></div>
       </div>
     </section>
@@ -1440,6 +1440,8 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     const sig = ev.filter(e => e.trade), done = ev.filter(e => e.action && e.action.done);
     return { checks: ev.length, sig: sig.length, done: done.length, buy: sig.filter(e => e.trade.side === 'BUY').length };
   }
+  // Реальная статистика агента считается с 16.12.2026 (00:00 по Ташкенту).
+  const STAT_FROM = new Date('2026-12-16T00:00:00+05:00');
   const BT = { n: 171, win: 33, pips: 1391, dd: 510 };
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   let sigFilter = 'all';
@@ -1455,9 +1457,9 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   });
   function renderSignals() {
     const ev = (journal && journal.events || []).slice().reverse();
-    const week = ev.filter(e => Date.now() - new Date(e.at) < 7 * 864e5), c = counts(week), all = counts(ev);
+    const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup')) : [];
-    const os = outcomeStats(week), oa = outcomeStats(ev);
+    const os = outcomeStats(week), oa = os;
     $('sig-list').innerHTML = list.slice(0, 50).map(sigCard2).join('') ||
       `<p class="sig-empty">${sigFilter === 'btc' || sigFilter === 'nas' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
     $('sg-stats').innerHTML = statBox([['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.pips], [`Прибыль · ${vLot()} лот`, os.usd]]);
