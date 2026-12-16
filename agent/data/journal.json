@@ -448,6 +448,43 @@
         "res": "wait",
         "fillAt": null
       }
+    },
+    {
+      "id": "chart-btc-1m-1797443520000",
+      "at": "2026-12-16T17:52:00.000Z",
+      "sym": "BTCUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance:BTCUSDT",
+      "head": "SHORT · R:R 1.20 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 42983.59,
+        "stop": 43154.67,
+        "target": 42777.78,
+        "rr": 1.2,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "cancel",
+        "closedAt": 1797443700000
+      }
+    },
+    {
+      "at": "2026-12-16T17:56:24.885Z",
+      "src": "binance",
+      "head": "Сетапа нет · ищем шорт",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ]
 }
