@@ -1,7 +1,7 @@
 //@version=5
 // Monvy · ICT + DVWAP — та же стратегия, что на сайте Monvy, но на настоящих котировках TradingView.
 // Модель: тренд старшего ТФ → сбор ликвидности → слом структуры (MSS/BOS) → FVG/IFVG → вход на ретесте.
-// Фильтр из урока AMT: лонг только выше DVWAP дня, шорт только ниже.
+// Фильтры из урока AMT: лонг только выше DVWAP дня и от POC и ниже; шорт — ниже DVWAP и от POC и выше.
 // Сигнал фиксируется и держится до стопа или тейка (или отменяется, если вход не случился).
 // Это авто-анализ по правилам, не совет. Решение и риск — ваши.
 indicator("Monvy · ICT + DVWAP", shorttitle = "Monvy", overlay = true, max_bars_back = 1000, max_boxes_count = 300, max_labels_count = 300)
@@ -15,6 +15,7 @@ tp1P    = input.int(100, "Тейк от, пипсов", group = "Сделка")
 tp2P    = input.int(150, "Тейк до, пипсов", group = "Сделка")
 waitH   = input.int(6, "Сколько часов ждать вход", group = "Сделка")
 useVw   = input.bool(true, "Фильтр DVWAP (лонг выше, шорт ниже)", group = "Фильтры")
+usePoc  = input.bool(true, "Фильтр POC (шорт выше POC, лонг ниже)", group = "Фильтры")
 showVw  = input.bool(true, "Показывать DVWAP", group = "Вид")
 showTab = input.bool(true, "Таблица: статус и итоги", group = "Вид")
 
@@ -48,6 +49,28 @@ type Sweep
 
 bi  = bar_index
 atr = ta.atr(14)
+
+// POC — цена с наибольшим объёмом за последние len свечей (60 строк)
+f_poc(len) =>
+    float lo = low
+    float hi = high
+    float v = 0.0
+    for k = 0 to len - 1
+        lo := math.min(lo, low[k])
+        hi := math.max(hi, high[k])
+        v += nz(volume[k])
+    float res = na
+    if v > 0 and hi > lo
+        step = (hi - lo) / 60
+        rows = array.new_float(60, 0.0)
+        for k = 0 to len - 1
+            a = math.max(0, int(math.floor((low[k] - lo) / step)))
+            z = math.min(59, int(math.floor((high[k] - lo) / step)))
+            for r = a to z
+                rows.set(r, rows.get(r) + nz(volume[k]) / (z - a + 1))
+        pk = rows.indexof(rows.max())
+        res := lo + (pk + 0.5) * step
+    res
 
 // ── Тренд старшего ТФ: структура + EMA 50/200 (по закрытым свечам) ──
 f_bias() =>
@@ -303,7 +326,16 @@ if barstate.isconfirmed and lDir == 0 and not na(bias) and bias != 0 and not na(
                         break
             // 4. Фильтр DVWAP
             vwOk = not useVw or not intraday or na(vw) or volume == 0 or (nDay >= 4 and (close - vw) * dd > 0)
-            if not dead and vwOk
+            // 5. Фильтр POC: вход выше POC суток или дня (шорт), ниже (лонг)
+            pOk = true
+            if usePoc and intraday
+                rollLen = math.min(300, math.max(2, int(86400 / timeframe.in_seconds())))
+                pr = f_poc(math.min(rollLen, bi + 1))
+                pd = nDay >= 4 ? f_poc(math.min(nDay, 300)) : na
+                okR = not na(pr) and (entry - pr) * dd <= 0
+                okD = not na(pd) and (entry - pd) * dd <= 0
+                pOk := okR or okD or (na(pr) and na(pd))
+            if not dead and vwOk and pOk
                 lDir := dd
                 lE := entry
                 lS := stop

@@ -234,6 +234,30 @@
     return { on: true, v: n >= 4 ? pv / v : null };
   }
 
+  /* POC — цена с наибольшим объёмом по свечам [from..to] (объём свечи раскладываем по её диапазону, 60 строк). */
+  function pocOf(b, from, to) {
+    let lo = Infinity, hi = -Infinity, v = 0;
+    for (let j = from; j <= to; j++) { lo = Math.min(lo, b[j].low); hi = Math.max(hi, b[j].high); v += b[j].vol || 0; }
+    if (!v || !(hi > lo)) return null;
+    const R = 60, step = (hi - lo) / R, rows = new Array(R).fill(0);
+    for (let j = from; j <= to; j++) {
+      const x = b[j], a = Math.max(0, Math.floor((x.low - lo) / step)), z = Math.min(R - 1, Math.floor((x.high - lo) / step));
+      for (let r = a; r <= z; r++) rows[r] += (x.vol || 0) / (z - a + 1);
+    }
+    let pk = 0; rows.forEach((x, r) => { if (x > rows[pk]) pk = r; });
+    return lo + (pk + 0.5) * step;
+  }
+  /* Фильтр зоны стоимости: шорт только от POC и выше, лонг только от POC и ниже.
+     POC берём за последние сутки и за текущий день (с 00:00 UTC) — достаточно любого. Только ТФ до 1 часа. */
+  function pocs(b) {
+    const last = b.length - 1;
+    if (last < 1 || b[last].t - b[last - 1].t > 36e5) return null;
+    let r0 = last; while (r0 > 0 && b[r0 - 1].t > b[last].t - 864e5) r0--;
+    const day = Math.floor(b[last].t / 864e5);
+    let d0 = last; while (d0 > 0 && Math.floor(b[d0 - 1].t / 864e5) === day) d0--;
+    return { roll: pocOf(b, r0, last), day: last - d0 >= 3 ? pocOf(b, d0, last) : null };
+  }
+
   const NAMES = { fixed: () => 'фикс.', swing: d => d > 0 ? 'Buyside' : 'Sellside', eq: d => d > 0 ? 'EQH' : 'EQL', PDH: () => 'PDH', PDL: () => 'PDL', PWH: () => 'PWH', PWL: () => 'PWL', '2R': () => '2R' };
   const KIND = { swing: d => d > 0 ? 'swing high' : 'swing low', eq: d => d > 0 ? 'равные вершины' : 'равные донья', PDH: () => 'максимум прошлого дня', PDL: () => 'минимум прошлого дня', PWH: () => 'максимум прошлой недели', PWL: () => 'минимум прошлой недели' };
   const fmtP = v => v >= 1000 ? v.toFixed(1) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
@@ -268,6 +292,11 @@
     const lastSweep = main.sweep;
     // Фильтр из урока AMT: лонг только выше DVWAP дня, шорт только ниже (проверено на истории PAXG 15m)
     const vw = dvwap(b), vwOk = !vw.on || (vw.v !== null && (px - vw.v) * d > 0);
+    // Фильтр POC (проверен на истории): продаём дорого — вход выше POC, покупаем дёшево — ниже POC
+    const pc = main.step === 3 ? pocs(b) : null;
+    const pOk = !pc || (pc.roll === null && pc.day === null) ||
+      [pc.roll, pc.day].some(p => p !== null && (main.entry - p) * d <= 0);
+    const pRef = pc ? (pc.day !== null ? pc.day : pc.roll) : null;
 
     const checks = [
       { ok: bs.dir !== 0 && bs.dir === d, text: bs.dir === 0 ? `Тренд старшего ТФ неясен (${bs.text})` : `Тренд ${opts.htfName || 'старшего ТФ'}: ${bs.dir > 0 ? 'вверх' : 'вниз'} — ${bs.text}` },
@@ -276,6 +305,7 @@
       { ok: !!main.zone, text: main.zone ? `${main.zone.state === 'ifvg' ? 'IFVG' : 'FVG'} для входа ${fmtP(main.zone.lo)}–${fmtP(main.zone.hi)}` : 'Ждём FVG/IFVG после слома' },
       { ok: pd === true, text: pd === null ? 'Premium/discount: нет диапазона' : pd ? `Зона в ${d > 0 ? 'discount (дёшево)' : 'premium (дорого)'}` : `Зона в ${d > 0 ? 'premium — для лонга дорого' : 'discount — для шорта дёшево'}` },
       vw.on ? { ok: vwOk, text: vw.v === null ? 'DVWAP: день только начался — ждём 4 свечи' : `Цена ${px > vw.v ? 'выше' : 'ниже'} DVWAP ${fmtP(vw.v)}${vwOk ? '' : ` — для ${sideName}а против дня`}` } : null,
+      pc && pRef !== null ? { ok: pOk, text: pOk ? `Вход ${d > 0 ? 'ниже' : 'выше'} POC (${d > 0 ? 'дёшево' : 'дорого'})` : `Вход ${d > 0 ? 'выше' : 'ниже'} POC ${fmtP(pRef)} — ${d > 0 ? 'для лонга дорого' : 'для шорта дёшево'}` } : null,
       { ok: !!kz, text: kz ? `Сейчас киллзона: ${kz}` : 'Сейчас не киллзона: лучше ждать Лондон или Нью-Йорк' },
     ].filter(Boolean);
     if (main.step === 3 && fx) {
@@ -286,7 +316,7 @@
     if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
 
     let trade = null;
-    if (main.step === 3 && bs.dir === d && vwOk) {
+    if (main.step === 3 && bs.dir === d && vwOk && pOk) {
       trade = {
         dir: d, entry: main.entry, stop: main.stop, target: main.target, rr: main.rr, i: main.i,
         targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
@@ -296,6 +326,7 @@
     const head = trade
       ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
       : bs.dir === 0 ? 'Сетапа нет · тренд неясен'
+      : main.step === 3 && bs.dir === d && vwOk && !pOk ? `Сетап ${sideName}а есть, но вход ${d > 0 ? 'выше' : 'ниже'} POC — ждём цену ${d > 0 ? 'дешевле' : 'дороже'}`
       : main.step === 3 && bs.dir === d && !vwOk ? `Сетап ${sideName}а есть, но цена ${vw.v === null ? 'в начале дня' : 'не с той стороны DVWAP'} — ждём`
       : `Сетапа нет · ищем ${sideName}`;
 
@@ -307,6 +338,6 @@
     };
   }
 
-  const api = { analyze, dvwap, atr, ema, swings, structure, gaps, liquidity, sweeps, bias, killzone, P };
+  const api = { analyze, dvwap, pocOf, pocs, atr, ema, swings, structure, gaps, liquidity, sweeps, bias, killzone, P };
   if (typeof module !== 'undefined') module.exports = api; else root.ICT = api;
 })(this);
