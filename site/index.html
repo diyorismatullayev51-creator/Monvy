@@ -740,7 +740,9 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 <body>
 <!-- Заставка при входе: видео (1.7 с) → надпись → Monvy → сайт открывается шторкой вверх. Один раз за сессию, есть «Пропустить». -->
 <div id="intro" aria-hidden="true">
-  <video id="intro-v" src="intro/intro.mp4" poster="intro/poster.jpg" muted playsinline autoplay preload="auto"></video>
+  <video id="intro-v" muted playsinline autoplay preload="auto"></video>
+  <script>{ const v = document.getElementById('intro-v'), pc = innerWidth > innerHeight;   // компьютер — версия 16:9 (панели сеткой 2×2), телефон — вертикальная
+    v.poster = pc ? 'intro/poster-pc.jpg' : 'intro/poster.jpg'; v.src = pc ? 'intro/intro-pc.mp4' : 'intro/intro.mp4'; }</script>
   <div id="intro-band"><p><span>Don’t do it for them.</span><br><span>Do it for you.</span></p><b class="ibrand">Monvy</b></div>
   <button id="intro-skip" type="button">Пропустить</button>
 </div>
@@ -748,7 +750,6 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 #intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;will-change:transform}
 #intro.off{transform:translateY(-100%);transition:transform .9s cubic-bezier(.76,0,.24,1);pointer-events:none}
 #intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-@media (min-aspect-ratio:3/4){#intro video{object-fit:contain}}   /* компьютер: вертикальное видео целиком, по бокам чёрное */
 #intro-band{position:absolute;inset:0;background:#000;display:flex;align-items:center;opacity:0}
 #intro-band::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
 #intro-band.on{opacity:1}
