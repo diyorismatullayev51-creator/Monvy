@@ -36,6 +36,25 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "at": "2026-12-16T09:29:31.464Z",
+      "head": "SHORT · R:R 2.86 · ждём отката в зону",
+      "trade": {
+        "side": "SELL",
+        "rr": 2.86,
+        "inZone": false,
+        "entry": 3654.79,
+        "stop": 3658.29,
+        "target": 3644.79,
+        "entryFromPrice": 51,
+        "stopPips": 35,
+        "targetPips": 100
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      }
     }
   ]
 }
