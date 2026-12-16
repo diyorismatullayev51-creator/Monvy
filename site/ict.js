@@ -290,13 +290,22 @@
     const pd = bs.range && main.zone ? ((main.zone.lo + main.zone.hi) / 2 - bs.range.eq) * d < 0 : null;
     const sideName = d > 0 ? 'лонг' : 'шорт';
     const lastSweep = main.sweep;
-    // Чистый ICT: фильтры объёма (DVWAP, POC) убраны по решению владельца 16.12.2026
+    // Фильтр из урока AMT: лонг только выше DVWAP дня, шорт только ниже (проверено на истории PAXG 15m)
+    const vw = dvwap(b), vwOk = !vw.on || (vw.v !== null && (px - vw.v) * d > 0);
+    // Фильтр POC (проверен на истории): продаём дорого — вход выше POC, покупаем дёшево — ниже POC
+    const pc = main.step === 3 ? pocs(b) : null;
+    const pOk = !pc || (pc.roll === null && pc.day === null) ||
+      [pc.roll, pc.day].some(p => p !== null && (main.entry - p) * d <= 0);
+    const pRef = pc ? (pc.day !== null ? pc.day : pc.roll) : null;
+
     const checks = [
       { ok: bs.dir !== 0 && bs.dir === d, text: bs.dir === 0 ? `Тренд старшего ТФ неясен (${bs.text})` : `Тренд ${opts.htfName || 'старшего ТФ'}: ${bs.dir > 0 ? 'вверх' : 'вниз'} — ${bs.text}` },
       { ok: !!lastSweep, text: lastSweep ? `Снята ${d > 0 ? 'sell-side' : 'buy-side'} ликвидность ${fmtP(lastSweep.level)} (${KIND[lastSweep.kind] ? KIND[lastSweep.kind](-d) : lastSweep.kind})` : `Ждём сбор ${d > 0 ? 'sell-side ликвидности снизу' : 'buy-side ликвидности сверху'}` },
       { ok: !!main.mss, text: main.mss ? `${main.mss.type === 'MSS' ? 'MSS (смена структуры)' : 'BOS'} ${d > 0 ? 'вверх' : 'вниз'}${main.mss.disp ? ' с импульсом' : ', импульс слабый'}` : 'Ждём слом структуры (MSS) с импульсом' },
       { ok: !!main.zone, text: main.zone ? `${main.zone.state === 'ifvg' ? 'IFVG' : 'FVG'} для входа ${fmtP(main.zone.lo)}–${fmtP(main.zone.hi)}` : 'Ждём FVG/IFVG после слома' },
       { ok: pd === true, text: pd === null ? 'Premium/discount: нет диапазона' : pd ? `Зона в ${d > 0 ? 'discount (дёшево)' : 'premium (дорого)'}` : `Зона в ${d > 0 ? 'premium — для лонга дорого' : 'discount — для шорта дёшево'}` },
+      vw.on ? { ok: vwOk, text: vw.v === null ? 'DVWAP: день только начался — ждём 4 свечи' : `Цена ${px > vw.v ? 'выше' : 'ниже'} DVWAP ${fmtP(vw.v)}${vwOk ? '' : ` — для ${sideName}а против дня`}` } : null,
+      pc && pRef !== null ? { ok: pOk, text: pOk ? `Вход ${d > 0 ? 'ниже' : 'выше'} POC (${d > 0 ? 'дёшево' : 'дорого'})` : `Вход ${d > 0 ? 'выше' : 'ниже'} POC ${fmtP(pRef)} — ${d > 0 ? 'для лонга дорого' : 'для шорта дёшево'}` } : null,
       { ok: !!kz, text: kz ? `Сейчас киллзона: ${kz}` : 'Сейчас не киллзона: лучше ждать Лондон или Нью-Йорк' },
     ].filter(Boolean);
     if (main.step === 3 && fx) {
@@ -310,7 +319,7 @@
     if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
 
     let trade = null;
-    if (main.step === 3 && bs.dir === d && sOk) {
+    if (main.step === 3 && bs.dir === d && vwOk && pOk && sOk) {
       trade = {
         dir: d, entry: main.entry, stop: main.stop, target: main.target, rr: main.rr, i: main.i,
         targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
@@ -320,7 +329,9 @@
     const head = trade
       ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
       : bs.dir === 0 ? 'Сетапа нет · тренд неясен'
-      : main.step === 3 && bs.dir === d && !sOk ? `Сетап ${sideName}а есть, но стоп за экстремумом слишком широкий — пропускаем`
+      : main.step === 3 && bs.dir === d && vwOk && pOk && !sOk ? `Сетап ${sideName}а есть, но стоп за экстремумом слишком широкий — пропускаем`
+      : main.step === 3 && bs.dir === d && vwOk && !pOk ? `Сетап ${sideName}а есть, но вход ${d > 0 ? 'выше' : 'ниже'} POC — ждём цену ${d > 0 ? 'дешевле' : 'дороже'}`
+      : main.step === 3 && bs.dir === d && !vwOk ? `Сетап ${sideName}а есть, но цена ${vw.v === null ? 'в начале дня' : 'не с той стороны DVWAP'} — ждём`
       : `Сетапа нет · ищем ${sideName}`;
 
     return {

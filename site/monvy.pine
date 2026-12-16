@@ -1,7 +1,7 @@
 //@version=5
 // Monvy · ICT + DVWAP — та же стратегия, что на сайте Monvy, но на настоящих котировках TradingView.
 // Модель: тренд старшего ТФ → сбор ликвидности → слом структуры (MSS/BOS) → FVG/IFVG → вход на ретесте.
-// Чистый ICT: фильтры объёма DVWAP и POC по умолчанию выключены (можно включить в настройках).
+// Фильтры из урока AMT: лонг только выше DVWAP дня и от POC и ниже; шорт — ниже DVWAP и от POC и выше.
 // Сигнал фиксируется и держится до стопа или тейка (или отменяется, если вход не случился).
 // Это авто-анализ по правилам, не совет. Решение и риск — ваши.
 indicator("Monvy · ICT + DVWAP", shorttitle = "Monvy", overlay = true, max_bars_back = 1000, max_boxes_count = 300, max_labels_count = 300)
@@ -15,8 +15,8 @@ maxSlP  = input.int(150, "Макс. стоп за экстремумом, пип
 tp1P    = input.int(100, "Тейк от, пипсов", group = "Сделка")
 tp2P    = input.int(150, "Тейк до, пипсов", group = "Сделка")
 waitH   = input.int(6, "Сколько часов ждать вход", group = "Сделка")
-useVw   = input.bool(false, "Фильтр DVWAP (лонг выше, шорт ниже)", group = "Фильтры")
-usePoc  = input.bool(false, "Фильтр POC (шорт выше POC, лонг ниже)", group = "Фильтры")
+useVw   = input.bool(true, "Фильтр DVWAP (лонг выше, шорт ниже)", group = "Фильтры")
+usePoc  = input.bool(true, "Фильтр POC (шорт выше POC, лонг ниже)", group = "Фильтры")
 showVw  = input.bool(true, "Показывать DVWAP", group = "Вид")
 showTab = input.bool(true, "Таблица: статус и итоги", group = "Вид")
 
