@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=5"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -321,6 +321,7 @@ body.home .sessions,body.home .clock{display:none}
 .mcard{flex:0 0 31.5%;min-width:116px;background:linear-gradient(180deg,rgba(34,211,238,.07),rgba(14,18,23,.6))}
 .mcard .pr{font:600 15px/1.3 "Inter Tight",sans-serif}
 .sgstat{padding:12px 6px 6px}
+.ctag+.ctag{margin-left:4px}
 .ctag{padding:2px 7px;border-radius:6px;background:rgba(139,92,246,.18);color:#c4b5fd;font-size:11px;font-weight:600;white-space:nowrap}
 .sgact{border-top:1px solid var(--line);margin:4px 8px 0;padding:10px 0 2px}
 .sgact h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink)}
@@ -965,6 +966,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
             <p>Бот торгует золото (XAUUSD) по стратегии ICT и проверяет её фильтрами объёма.</p>
             <p>Каждые 5 минут по будням он смотрит графики 15m и 5m. Если все условия совпали — даёт сигнал BUY или SELL со входом, стопом и тейком.</p>
             <p>Если хоть одно главное условие не выполнено — сделки нет. Бот не угадывает и не входит «на всякий случай».</p>
+            <p>Ещё он ведёт сетапы с графика сайта: золото 1m, BTC и ETH 1m, 5m и 15m. Каждый такой сетап сам попадает в демо-счёт: стоп — минус, тейк — плюс. Эти сетапы не проверены на истории.</p>
           </details>
           <details>
             <summary>ICT: шаги до сделки</summary>
@@ -1513,7 +1515,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   // Инструменты в журнале: бот — золото; сделки с графика сайта могут быть и BTC/ETH. c — размер контракта (Exness): $ = путь цены × c × лот
   const SYMS = { XAUUSD: { id: 'xau', c: 100, bn: 'PAXGUSDT' }, BTCUSD: { id: 'btc', c: 1, bn: 'BTCUSDT' }, ETHUSD: { id: 'eth', c: 1, bn: 'ETHUSDT' } };
   const symOf = e => (e && SYMS[e.sym] ? e.sym : 'XAUUSD');
-  const chartTag = e => e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' : '';
+  const chartTag = e => e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
   const when = at => { const d = new Date(at), t = d.toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
     const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
     return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };

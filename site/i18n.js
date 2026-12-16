@@ -211,6 +211,9 @@
     ['Активные сделки бота', 'Bot’s active trades', 'Botun aktif işlemleri'], ['В сделке', 'In a trade', 'İşlemde'], ['Ждёт вход (лимит)', 'Waiting for entry (limit)', 'Giriş bekliyor (limit)'],
     ['Сейчас открытых сделок нет — бот ищет сетап.', 'No open trades right now — the bot is looking for a setup.', 'Şu an açık işlem yok — bot kurulum arıyor.'],
     ['Вход # · SL # · TP # · сейчас #', 'Entry # · SL # · TP # · now #', 'Giriş # · SL # · TP # · şimdi #'], ['Вход # · SL # · TP #', 'Entry # · SL # · TP #', 'Giriş # · SL # · TP #'], ['сейчас', 'now', 'şimdi'],
+    ['Ещё он ведёт сетапы с графика сайта: золото 1m, BTC и ETH 1m, 5m и 15m. Каждый такой сетап сам попадает в демо-счёт: стоп — минус, тейк — плюс. Эти сетапы не проверены на истории.',
+     'It also tracks setups from the site chart: gold 1m, BTC and ETH 1m, 5m and 15m. Each such setup goes into the demo account by itself: a stop is a minus, a take is a plus. These setups are not backtested.',
+     'Ayrıca site grafiğindeki kurulumları da takip eder: altın 1m, BTC ve ETH 1m, 5m ve 15m. Her kurulum demo hesaba kendiliğinden eklenir: stop eksi, kâr al artı. Bu kurulumlar geçmiş veride test edilmedi.'],
     ['с графика', 'from chart', 'grafikten'], ['сделка с графика сайта', 'trade from the site chart', 'site grafiğinden işlem'],
     ['SHORT · R:R # · сделка с графика (#m)', 'SHORT · R:R # · trade from the chart (#m)', 'SHORT · R:R # · grafikten işlem (#m)'], ['LONG · R:R # · сделка с графика (#m)', 'LONG · R:R # · trade from the chart (#m)', 'LONG · R:R # · grafikten işlem (#m)'],
     // ── Настройки: «Как работает бот» ──
