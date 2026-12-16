@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -355,7 +355,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .sgst{margin-top:8px}
 .chips2 .cnt{margin-left:6px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.08);font-size:11px}
 .sggrp span{padding:1px 8px;border-radius:8px;background:rgba(255,255,255,.08);color:var(--mute);font-size:12px;font-weight:600}
-.sggrp.g-open{color:#a78bfa}.sggrp.g-tp{color:var(--up)}.sggrp.g-sl{color:var(--down)}.sggrp.g-cancel{color:var(--mute)}
+.sggrp.g-open{color:#a78bfa}.sggrp.g-tp{color:var(--up)}.sggrp.g-sl{color:var(--down)}.sggrp.g-cancel{color:var(--mute)}.sggrp.g-be{color:#f5c542}
 .chev{position:absolute;right:10px;top:50%;width:20px;height:20px;margin-top:-10px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
 .irow{display:flex;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}
 .irow span{flex:1;white-space:nowrap}
@@ -734,6 +734,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .sres{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .sres.tp{color:var(--up)}
 .sres.sl{color:var(--down)}
+.sres.be{color:#f5c542}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* 3D-анимации на главной: два квадрата под сигналом */
@@ -974,9 +975,9 @@ body,body::before{background:#000}
       <div class="hwrap">
         <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">● Онлайн</span></div>
         <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="eth">ETHUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
-        <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
+        <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="be">Б/У</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
-        <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
+        <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
       </div>
     </section>
 
@@ -1619,18 +1620,19 @@ body,body::before{background:#000}
   function resLine(r, e) {
     if (!r) return '<p class="sres">Итог считается…</p>';
     const gold = symOf(e) === 'XAUUSD', v = (r.res === 'tp' || r.res === 'sl') ? usdS(money(e)) : '';
-    const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], open: ['', 'В сделке — ждём TP или SL'],
+    const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], be: ['be', 'Б/У — стоп был на входе · 0 $'], open: ['', 'В сделке — ждём TP или SL'],
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
     if (r.res === 'open') { const t = safeTrade(e.trade), sy = symOf(e), px = sgPx[SYMS[sy].bn];
-      if (t && px) { const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * vLot(); return `<p class="sres ${v >= 0 ? 'tp' : 'sl'}">В сделке · сейчас ${usdS(v)}</p>`; } }
+      if (t && px) { const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * vLot(); return `<p class="sres ${v >= 0 ? 'tp' : 'sl'}">В сделке · сейчас ${usdS(v)}${r.be ? ' · стоп в Б/У' : ''}</p>`; } }
     return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
   }
   // Статистика по закрытым сигналам (TP/SL). Ничего не выдумываем: нет закрытых — «—».
   function outcomeStats(ev) {
-    const c = ev.filter(e => e.result && (e.result.res === 'tp' || e.result.res === 'sl')), w = c.filter(e => e.result.res === 'tp').length;
+    // Б/У (0 $) входит в число сделок, но не в винрейт: винрейт = TP / (TP + SL)
+    const c = ev.filter(e => e.result && ['tp', 'sl', 'be'].includes(e.result.res)), w = c.filter(e => e.result.res === 'tp').length, ws = c.filter(e => e.result.res !== 'be').length;
     const pips = c.reduce((a, e) => a + (+e.result.pips || 0), 0), r = c.reduce((a, e) => a + (+e.result.r || 0), 0), dol = c.reduce((a, e) => a + money(e), 0);
     const sg = x => (x > 0 ? '+' : '') + x;
-    return { n: c.length, win: c.length ? Math.round(100 * w / c.length) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—', usd: c.length ? usdS(dol) : '—', dol };
+    return { n: c.length, win: ws ? Math.round(100 * w / ws) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—', usd: c.length ? usdS(dol) : '—', dol };
   }
   function sigCard(ev) {
     const t = safeTrade(ev.trade), a = ev.action || {};
@@ -1671,10 +1673,10 @@ body,body::before{background:#000}
     const os = outcomeStats(week), oa = os;
     // Сигналы по частям: активные (в сделке), ожидание входа, TP, SL, отменённые
     const rs = e => (e.result && e.result.res) || 'wait';
-    const GROUPS = [['open', 'Активные'], ['wait', 'Ожидание'], ['tp', 'TP'], ['sl', 'SL'], ['cancel', 'Отменённые']];
+    const GROUPS = [['open', 'Активные'], ['wait', 'Ожидание'], ['tp', 'TP'], ['sl', 'SL'], ['be', 'Б/У'], ['cancel', 'Отменённые']];
     // Счётчики на кнопках статуса
     $('sg-status').querySelectorAll('button').forEach(b => { const n = b.dataset.s === 'all' ? list.length : list.filter(e => rs(e) === b.dataset.s).length;
-      b.innerHTML = `${{ all: 'Все', open: 'Активные', wait: 'Ожидание', tp: 'TP', sl: 'SL', cancel: 'Отменённые' }[b.dataset.s]}<span class="cnt">${n}</span>`; });
+      b.innerHTML = `${{ all: 'Все', open: 'Активные', wait: 'Ожидание', tp: 'TP', sl: 'SL', be: 'Б/У', cancel: 'Отменённые' }[b.dataset.s]}<span class="cnt">${n}</span>`; });
     // «Все» — только итог демо-счёта; остальные кнопки — список сделок с этим статусом
     $('sig-list').hidden = sigStatus === 'all'; $('sg-demo').hidden = sigStatus !== 'all';
     $('sig-list').innerHTML = GROUPS.filter(([k]) => sigStatus === 'all' || k === sigStatus).map(([k, name]) => {
@@ -1688,6 +1690,11 @@ body,body::before{background:#000}
       const k = r => sig.filter(e => e.result && e.result.res === r).length;
       const pnl = sig.reduce((a, e) => a + (e.result && (e.result.res === 'tp' || e.result.res === 'sl') ? money(e) : 0), 0);
       const bal = DEMO_START + pnl;
+      // Правила бота (лот 0.04): цель дня +40 $ — потом до завтра без сделок; прибыль больше 5 $ — стоп в безубыток
+      const tday = x => new Date(x).toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' }), today = tday(Date.now());
+      const dayP = sig.reduce((a, e) => { const r = e.result; return r && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && tday(r.closedAt) === today ? a + money(e) : a; }, 0);
+      const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
+      $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 5 $ → стоп в Б/У. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
       // Активные сделки бота: ждут вход по лимиту или уже в сделке (плавающий P&L по цене PAXG)
       const act = sig.filter(e => !e.result || e.result.res === 'open' || e.result.res === 'wait');

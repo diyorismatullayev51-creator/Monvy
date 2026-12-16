@@ -19,7 +19,7 @@ const STREAMS = [
   { sym: 'BTCUSD', src: 'binance:BTCUSDT', tfs: ['1m', '5m', '15m'] },
   { sym: 'ETHUSD', src: 'binance:ETHUSDT', tfs: ['1m', '5m', '15m'] },
 ];
-const PIP = 0.1, FINAL = new Set(['tp', 'sl', 'cancel', 'dup']);
+const PIP = 0.1, FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
 const key = e => `${e.sym}|${e.tf}`;
 
 // Возвращает новые события для журнала (уже без повторов и без сетапов, пока по этому графику открыта сделка)

@@ -13,12 +13,14 @@
 //   • только демо-счёт; на реальном агент откажется торговать;
 //   • лот не больше 0.04;
 //   • не больше 2 сделок в день и не больше 1 открытой позиции/ордера агента;
-//   • если эквити за день упало на 3% и больше — до завтра без сделок.
+//   • если эквити за день упало на 3% и больше — до завтра без сделок;
+//   • цель дня: закрыто +40 $ (демо-счёт, лот 0.04) — до завтра новых сделок нет;
+//   • прибыль в сделке больше 5 $ — стоп в безубыток (считает outcome.js).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { scan, print } = require('./signal.js');
-const { settle } = require('./outcome.js');
+const { settle, dayPnl, closeDay, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
@@ -103,8 +105,12 @@ async function main() {
   const manualIds = new Set(readJson(path.join(__dirname, 'manual.json'), []).map(m => m.id));
   journal.events = journal.events.filter(e => e.origin !== 'chart' || manualIds.has(e.id) || Date.parse(e.at) >= Date.parse('2026-12-16T15:50:00Z'));
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const sig = out.signal;
-  let action = { done: false, why: sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
+  // Цель дня (+40 $ закрыто за день по Ташкенту): дальше сделки не открываем
+  const dayP = dayPnl(journal), dayDone = dayP >= DAY_TARGET;
+  const STOP_WHY = `цель дня +${DAY_TARGET} $ взята (сегодня ${dayP >= 0 ? '+' : '−'}${Math.abs(dayP).toFixed(2)} $) — до завтра без новых сделок`;
+  if (dayDone) console.log(STOP_WHY);
+  const sig = dayDone ? null : out.signal;
+  let action = { done: false, why: dayDone ? STOP_WHY : sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
 
   if (sig && cfg.trade) {
     if (!cfg.account || !cfg.host) action = { done: false, why: 'торговля включена, но не заданы MONVY_ACCOUNT и MONVY_METAAPI_HOST' };
@@ -114,17 +120,17 @@ async function main() {
     }
   }
 
-  const f = sig || out.frames[0];
+  const f = sig || out.signal || out.frames[0];
   const last = {
     at: out.at, symbol: out.symbol, src: out.src, settings: out.settings,
-    tf: f.tf, price: f.price, head: f.head, killzone: f.killzone, bias: f.bias, checks: f.checks,
+    tf: f.tf, price: f.price, head: dayDone ? 'Цель дня взята · до завтра без сделок' : f.head, killzone: f.killzone, bias: f.bias, checks: f.checks,
     trade: sig ? sig.trade : null,
     action: { ...action, lot: cfg.lot, symbol: cfg.symbol, trading: cfg.trade },
   };
   writeJson(path.join(DATA, 'last.json'), last);
   // Проверка идёт каждые 5 минут (GitHub Actions) — в журнал пишем не каждую, а только новое:
   // новый сигнал (другая сторона или вход), смену статуса рынка или раз в час «пульс».
-  const ev = { at: out.at, src: out.src, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } };
+  const ev = { at: out.at, src: out.src, head: last.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } };
   const prev = [...journal.events].reverse().find(e => !e.origin);
   const lastSig = [...journal.events].reverse().find(e => e.trade && !e.origin);
   const sameSig = ev.trade && lastSig && lastSig.trade.side === ev.trade.side && Math.abs(lastSig.trade.entry - ev.trade.entry) < 0.5 &&
@@ -132,12 +138,14 @@ async function main() {
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
   if (!sameSig && !quiet) journal.events.push(ev);
   // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
-  try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
+  if (!dayDone) try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   journal.events = journal.events.slice(-500);
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
   try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }
+  const cd = closeDay(journal);                                   // цель дня взята — снимаем неисполненные лимитки
+  if (cd.done && !dayDone) console.log(`Цель дня взята: +${cd.pnl.toFixed(2)} $ — новые сделки до завтра не открываются`);
   const keep = Object.keys(journal.days).sort().slice(-14);
   journal.days = Object.fromEntries(keep.map(k => [k, journal.days[k]]));
   writeJson(path.join(DATA, 'journal.json'), journal);
