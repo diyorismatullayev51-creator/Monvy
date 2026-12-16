@@ -1,4 +1,4 @@
-// Итог каждого сигнала агента по реальным ценам (PAXG, свечи 5m) — для статистики на сайте.
+// Итог каждого сигнала агента по реальным ценам (свечи 5m того же источника — OANDA или PAXG) — для статистики на сайте.
 // Правила те же, что у сигнала на графике сайта:
 //   • вход по рынку (если цена была в зоне) или лимитом; ждём вход 6 часов, иначе «отменён»;
 //   • если цена дошла до тейка раньше входа — «отменён»;
@@ -6,22 +6,13 @@
 //   • пока сигнал активен, новые сигналы агента — «повтор» и в статистику не идут.
 'use strict';
 
-const REST = 'https://data-api.binance.vision/api/v3';
-const SYM = 'PAXGUSDT', TF = 3e5, WAIT = 6 * 36e5, KEEP = 14 * 864e5;
+const { candles } = require('./feed.js');
+const TF = 3e5, WAIT = 6 * 36e5, KEEP = 14 * 864e5;
 const FINAL = new Set(['tp', 'sl', 'cancel', 'dup']);
 
-async function bars(from, to) {
-  const out = [];
-  let start = from;
-  while (start < to) {
-    const r = await fetch(`${REST}/klines?symbol=${SYM}&interval=5m&limit=1000&startTime=${start}`, { signal: AbortSignal.timeout(15000) });
-    const j = await r.json();
-    if (!Array.isArray(j) || !j.length) break;
-    j.forEach(k => out.push({ t: k[0], high: +k[2], low: +k[3] }));
-    start = j[j.length - 1][0] + TF;
-    if (j.length < 1000) break;
-  }
-  return out;
+// Свечи 5m того же источника, по которому дан сигнал (старые сигналы без src — Binance PAXG)
+async function bars(from, to, src) {
+  return (await candles('5m', { from }, src)).bars.filter(x => x.t <= to).map(x => ({ t: x.t, high: x.high, low: x.low }));
 }
 
 // Прогон одного сигнала по свечам. now — текущее время (незакрытая свеча тоже идёт в расчёт).
@@ -47,13 +38,16 @@ async function settle(journal, now = Date.now()) {
   const ev = journal.events.filter(e => e.trade && +e.trade.entry && now - Date.parse(e.at) < KEEP);
   const todo = ev.filter(e => !e.result || !FINAL.has(e.result.res));
   if (!todo.length) return;
-  const from = Math.min(...todo.map(e => Date.parse(e.at))) - TF;
-  const bs = await bars(from, now);
+  const cache = {};
+  for (const src of new Set(todo.map(e => e.src || 'binance'))) {
+    const from = Math.min(...todo.filter(e => (e.src || 'binance') === src).map(e => Date.parse(e.at))) - TF;
+    cache[src] = await bars(from, now, src);
+  }
   let activeUntil = -Infinity;                     // до этого времени держится предыдущий сигнал
   for (const e of ev) {
     const at = Date.parse(e.at);
     if (at < activeUntil) { e.result = { res: 'dup' }; continue; }
-    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') e.result = judge(e, bs, now);
+    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[e.src || 'binance']; if (!bs) continue; e.result = judge(e, bs, now); }
     activeUntil = e.result.closedAt || Infinity;
   }
 }

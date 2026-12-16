@@ -14,30 +14,20 @@
 const path = require('path');
 const ICT = require(path.join(__dirname, '..', 'site', 'ict.js'));
 
-const REST = 'https://data-api.binance.vision/api/v3';
-const SYM = 'PAXGUSDT', PIP = 0.1;
+const { candles, SRC_NAME } = require('./feed.js');
+const PIP = 0.1;
 const SL = +process.env.MONVY_SL || 0, TP1 = +process.env.MONVY_TP1 || 100, TP2 = +process.env.MONVY_TP2 || 150, MAXSL = +process.env.MONVY_MAXSL || 150;
 const FRAMES = [['15m', '4h', '4H'], ['5m', '4h', '4H']];   // рабочий ТФ, старший ТФ для тренда
-
-const toBar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
-async function klines(interval, limit) {
-  for (let i = 0; i < 3; i++) {
-    try {
-      const r = await fetch(`${REST}/klines?symbol=${SYM}&interval=${interval}&limit=${limit}`, { signal: AbortSignal.timeout(15000) });
-      const j = await r.json();
-      if (Array.isArray(j) && j.length) return j.map(toBar);
-      throw new Error(JSON.stringify(j).slice(0, 200));
-    } catch (e) { if (i === 2) throw e; await new Promise(r => setTimeout(r, 2000)); }
-  }
-}
 
 const pips = x => Math.round(x / PIP);
 const f2 = x => x.toFixed(2);
 
 async function scan() {
-  const daily = await klines('1d', 60);
+  // Источник выбираем один раз (OANDA, если включён и отвечает, иначе Binance PAXG) — все ТФ берём из него же
+  const d1 = await candles('1d', { limit: 60 }), src = d1.src, daily = d1.bars;
+  const klines = async (interval, limit) => (await candles(interval, { limit }, src)).bars;
   const fixed = SL ? { stop: SL * PIP, tpMin: TP1 * PIP, tpMax: TP2 * PIP } : null;
-  const out = { at: new Date().toISOString(), symbol: SYM, settings: SL ? { sl: SL, tp1: TP1, tp2: TP2 } : { stop: 'extreme', maxsl: MAXSL, minRR: 1 }, frames: [] };
+  const out = { at: new Date().toISOString(), symbol: src === 'oanda' ? 'XAUUSD' : 'PAXGUSDT', src, settings: SL ? { sl: SL, tp1: TP1, tp2: TP2 } : { stop: 'extreme', maxsl: MAXSL, minRR: 1 }, frames: [] };
 
   for (const [tf, htfTf, htfName] of FRAMES) {
     const [bars, htf] = await Promise.all([klines(tf, 1000), klines(htfTf, 500)]);
@@ -64,7 +54,7 @@ async function scan() {
 function print(out) {
 
   const kz = out.frames[0].killzone;
-  console.log(`Monvy агент · золото (${SYM}) · ${out.at.slice(0, 16).replace('T', ' ')} UTC`);
+  console.log(`Monvy агент · золото (${SRC_NAME[out.src]}) · ${out.at.slice(0, 16).replace('T', ' ')} UTC`);
   console.log(`Сессия: ${kz || 'вне killzone'} · ${SL ? `стоп ${SL}п, тейк ${TP1}–${TP2}п` : `стоп за экстремумом (до ${MAXSL}п), тейк — ликвидность ≥ 1R`}`);
   for (const f of out.frames) {
     if (f.error) { console.log(`\n[${f.tf}] ${f.error}`); continue; }
@@ -77,7 +67,7 @@ function print(out) {
         ? '    Вход: по рынку'
         : `    Вход: лимит на ${Math.abs(x.entryFromPrice)}п ${dir} текущей цены`);
       console.log(`    Стоп: ${x.stopPips}п от входа · Тейк: ${x.targetPips}п от входа`);
-      console.log(`    (по PAXG: вход ${x.entry}, стоп ${x.stop}, тейк ${x.target})`);
+      console.log(`    (по ${out.src === "oanda" ? "OANDA" : "PAXG"}: вход ${x.entry}, стоп ${x.stop}, тейк ${x.target})`);
     }
   }
   console.log(out.signal ? `\nИТОГ: есть сигнал на ${out.signal.tf}` : '\nИТОГ: сигнала нет');
