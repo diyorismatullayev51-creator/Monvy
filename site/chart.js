@@ -540,7 +540,7 @@ window.MyChart = (() => {
       setFpMode(on);
       fit(canvas, ctx, host.clientWidth, host.clientHeight);
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
-      if (!on && !(show.ict && ict)) drawProfile(from, to);   // анализ рисует свои зоны справа — профиль бы их закрыл   // при футпринте профиль справа не нужен — он закрыл бы свечи
+      if (!on) drawProfile(from, to, host.clientWidth - chart.priceScale('right').width());   // при футпринте профиль не нужен — цифры и так по ценам
       drawAnalysis(host.clientWidth - chart.priceScale('right').width());
       drawDrawings(host.clientWidth - chart.priceScale('right').width());
       drawStrip(from, to);
@@ -593,69 +593,121 @@ window.MyChart = (() => {
 
   // ── Профиль объёма видимой части с цифрами ──
   // Покупки/продажи — реальные данные Binance (taker buy volume), распределённые по ценам свечи.
-  function drawProfile(from, to) {
-    const w = host.clientWidth, h = host.clientHeight;
+  // ── Профиль объёма видимой части (как Volume Profile Visible Range в TradingView) ──
+  // Точность: объём берём с мелких свечей (1m/5m/…) — так видно, на какой цене реально торговали,
+  // а не размазываем всю свечу 15m по её диапазону. Пока мелкие свечи грузятся — считаем по текущим.
+  const LTFS = ['1m', '5m', '15m', '1h', '4h'];
+  let vpSrc = null, vpWant = '', vpTimer = 0;
+  function vpLtf(from, to) {
+    const span = data[to].t - data[from].t + TF_MS[tf];
+    return LTFS.find(l => TF_MS[l] < TF_MS[tf] && span / TF_MS[l] <= 1000) || null;
+  }
+  function ensureVp(from, to) {
+    const l = vpLtf(from, to);
+    if (!l) { vpSrc = null; return; }
+    const t0 = data[from].t, t1 = data[to].t + TF_MS[tf] - 1;
+    const key = `${sym}|${l}|${t0}|${t1}`;
+    const fresh = vpSrc && vpSrc.key === key && Date.now() - vpSrc.at < 60e3;
+    if (fresh || vpWant === key) return;
+    clearTimeout(vpTimer);
+    vpTimer = setTimeout(async () => {          // ждём, пока перестанут двигать график
+      vpWant = key;
+      const my = token;
+      try {
+        const kl = await getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${l}&startTime=${t0}&endTime=${t1}&limit=1000`, 10000);
+        if (my !== token || !Array.isArray(kl)) return;
+        vpSrc = { key, l, t0, at: Date.now(), bars: kl.map(toBar) };
+        redraw();
+      } catch (e) { /* остаёмся на текущих свечах */ }
+      finally { if (vpWant === key) vpWant = ''; }
+    }, 300);
+  }
+  function drawProfile(from, to, right) {
+    const h = host.clientHeight;
     if (!show.vp || to <= from) return;
-
+    ensureVp(from, to);
     let top = -Infinity, bot = Infinity;
     for (let i = from; i <= to; i++) { top = Math.max(top, data[i].high); bot = Math.min(bot, data[i].low); }
     if (!(top > bot)) return;
 
-    const rows = Math.max(16, Math.min(48, Math.round(h / 16)));
+    // Строки ~5 px: тонкие полоски, как на профиле TradingView
+    const rows = Math.max(30, Math.min(140, Math.round(h / 5)));
     const step = (top - bot) / rows;
-    const buy = new Array(rows).fill(0), sell = new Array(rows).fill(0);
+    const buy = new Float64Array(rows), sell = new Float64Array(rows);
+    // Объём свечи делим по строкам пропорционально тому, какую часть её диапазона занимает строка
+    const add = b => {
+      const lo = Math.max(bot, b.low), hi = Math.min(top, b.high);
+      if (hi < lo) return;
+      const range = b.high - b.low;
+      if (!range) { const k = Math.min(rows - 1, Math.floor((lo - bot) / step)); buy[k] += b.buy; sell[k] += b.vol - b.buy; return; }
+      const k0 = Math.min(rows - 1, Math.floor((lo - bot) / step)), k1 = Math.min(rows - 1, Math.floor((hi - bot) / step));
+      for (let k = k0; k <= k1; k++) {
+        const part = (Math.min(hi, bot + step * (k + 1)) - Math.max(lo, bot + step * k)) / range;
+        if (part > 0) { buy[k] += b.buy * part; sell[k] += (b.vol - b.buy) * part; }
+      }
+    };
+    const t0 = data[from].t, tEnd = data[to].t + TF_MS[tf];
+    let done = t0;                                  // до этого времени объём уже взят с мелких свечей
+    const src = vpSrc && vpSrc.key.startsWith(`${sym}|${vpSrc.l}|${t0}|`) ? vpSrc : null;
+    if (src) src.bars.forEach(b => { if (b.t >= t0 && b.t < tEnd) { add(b); done = Math.max(done, b.t + TF_MS[src.l]); } });
     for (let i = from; i <= to; i++) {
       const b = data[i];
-      const i0 = Math.min(rows - 1, Math.floor((b.low - bot) / step));
-      const i1 = Math.min(rows - 1, Math.floor((b.high - bot) / step));
-      const n = i1 - i0 + 1;
-      for (let k = i0; k <= i1; k++) { buy[k] += b.buy / n; sell[k] += (b.vol - b.buy) / n; }
+      if (b.t >= done) add(b);                      // свежие свечи (живой поток) — пока целиком
+      else if (b.t + TF_MS[tf] > done && i === data.length - 1) {
+        // текущая свеча: мелкие свечи взяли её начало, остаток объёма добавляем по её диапазону
+        let got = 0, gotB = 0;
+        src.bars.forEach(x => { if (x.t >= b.t) { got += x.vol; gotB += x.buy; } });
+        if (b.vol > got) add({ low: b.low, high: b.high, vol: b.vol - got, buy: Math.max(0, b.buy - gotB) });
+      }
     }
-    const tot = buy.map((v, k) => v + sell[k]);
-    const max = Math.max(...tot);
+    const tot = Array.from(buy, (v, k) => v + sell[k]);
+    let max = 0, poc = 0, all = 0;
+    tot.forEach((v, k) => { all += v; if (v > max) { max = v; poc = k; } });
     if (!max) return;
-
-    const poc = tot.indexOf(max);
-    const all = tot.reduce((a, b) => a + b, 0);
+    // Зона стоимости (Value Area) — 70% объёма вокруг POC
     let lo = poc, hi = poc, acc = max;
     while (acc < all * 0.7 && (lo > 0 || hi < rows - 1)) {
       const up = hi < rows - 1 ? tot[hi + 1] : -1, dn = lo > 0 ? tot[lo - 1] : -1;
       if (up >= dn) acc += tot[++hi]; else acc += tot[--lo];
     }
 
-    const right = w - chart.priceScale('right').width();
-    const width = Math.min(right * 0.32, 300);
+    const width = Math.min(right * (right < 500 ? 0.4 : 0.3), 240);
     const y = p => candles.priceToCoordinate(p);
-    ctx.font = '600 10px Inter, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'right';
-
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, right, h); ctx.clip();
     for (let k = 0; k < rows; k++) {
+      if (!tot[k]) continue;
       const yTop = y(bot + step * (k + 1)), yBot = y(bot + step * k);
-      if (yTop === null || yBot === null) continue;
+      if (yTop === null || yBot === null || yBot < 0 || yTop > h) continue;
       const hh = Math.max(1, yBot - yTop - 1);
       const len = tot[k] / max * width, lb = buy[k] / max * width;
-      const a = k >= lo && k <= hi ? 0.5 : 0.2;
+      const inVa = k >= lo && k <= hi;
       const x0 = right - len;
-      ctx.fillStyle = `rgba(${C.buy},${a})`;
+      if (k === poc) { ctx.fillStyle = 'rgba(255,179,0,.85)'; ctx.fillRect(x0, yTop, len, hh); continue; }
+      ctx.fillStyle = `rgba(${C.buy},${inVa ? 0.55 : 0.22})`;
       ctx.fillRect(x0, yTop, lb, hh);
-      ctx.fillStyle = `rgba(${C.sell},${a})`;
+      ctx.fillStyle = `rgba(${C.sell},${inVa ? 0.55 : 0.22})`;
       ctx.fillRect(x0 + lb, yTop, len - lb, hh);
     }
-
-    ctx.textAlign = 'left';
-    const line = (price, color, dash, label) => {
+    const dec = top >= 100 ? 2 : 4;
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.textBaseline = 'middle';
+    const line = (price, color, dash, label, full) => {
       const yy = y(price);
-      if (yy === null) return;
-      ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(dash);
-      ctx.beginPath(); ctx.moveTo(0, Math.round(yy) + 0.5); ctx.lineTo(right, Math.round(yy) + 0.5); ctx.stroke();
+      if (yy === null || yy < 0 || yy > h) return;
+      ctx.strokeStyle = color; ctx.lineWidth = full ? 1.5 : 1; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(full ? 0 : right - width, Math.round(yy) + 0.5); ctx.lineTo(right, Math.round(yy) + 0.5); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = color;
-      ctx.fillText(label, 6, yy - 7);
+      const txt = `${label} ${price.toFixed(dec)}`;
+      ctx.textAlign = 'right';
+      const tw = ctx.measureText(txt).width + 8;
+      ctx.fillStyle = 'rgba(19,23,34,.85)'; ctx.fillRect(right - width - tw - 2, yy - 7, tw, 14);
+      ctx.fillStyle = color; ctx.fillText(txt, right - width - 6, yy);
     };
-    line(bot + step * (poc + 0.5), 'rgba(255,255,255,.75)', [], 'POC');
-    line(bot + step * (hi + 1), 'rgba(160,160,170,.6)', [4, 4], 'VAH');
-    line(bot + step * lo, 'rgba(160,160,170,.6)', [4, 4], 'VAL');
+    line(bot + step * (poc + 0.5), '#ffb300', [], 'POC', true);
+    line(bot + step * (hi + 1), 'rgba(178,181,190,.8)', [4, 4], 'VAH');
+    line(bot + step * lo, 'rgba(178,181,190,.8)', [4, 4], 'VAL');
+    ctx.restore();
   }
 
   // ── Дельта-панель под графиком (как Deep Delta) ─
@@ -969,7 +1021,7 @@ window.MyChart = (() => {
   function pause() { ++token; stop(); clearAll(); }
   // Убираем всё от прошлой пары/таймфрейма, чтобы старые свечи и старая сделка не висели под новым именем.
   function clearAll() {
-    data = []; ict = null; hover = -1; tradeLines();
+    data = []; ict = null; hover = -1; vpSrc = null; tradeLines();
     [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
     if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
     if (legend) legend.innerHTML = '';

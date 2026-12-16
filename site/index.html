@@ -168,6 +168,11 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .chart .host{position:absolute;inset:0}
 .fs{position:relative;flex:none;margin-left:auto;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--ink)}
 .fs svg{width:18px;height:18px}
+.vpb{flex:none;margin-left:auto;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--mute);font:700 12px Inter,sans-serif}
+.vpb[aria-pressed="true"]{color:#ffb300;border-color:rgba(255,179,0,.5)}
+.vpb+.fs{margin-left:6px}
+.vpb[hidden]{display:none}
+.vpb[hidden]+.fs{margin-left:auto}
 .auto{position:absolute;z-index:6;top:6px;right:46px;height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--rose);background:rgba(19,19,21,.9);color:var(--rose);font-weight:600;font-size:13px}
 .auto[hidden]{display:none}
 .fs .fs-out,.full .fs .fs-in{display:none}
@@ -357,7 +362,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .quote .px,.quote .ch{display:none}
 .card.full .aib{display:none}
 .card.full .tools{display:flex !important;padding-top:calc(6px + env(safe-area-inset-top))}
-.card.full .tools>*:not(.fs){display:none}
+.card.full .tools>*:not(.fs):not(.vpb){display:none}
 .botpill{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
 .botpill i{width:11px;height:11px}
 /* Полный экран — только график, объём и инструменты рисования */
@@ -611,6 +616,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <button class="chip" data-ind="vol" style="--c:#8b5cf6" aria-pressed="true"><i></i>Объёмы</button>
               <button class="chip xtra" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip xtra" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
+              <button class="vpb" id="vpb" aria-pressed="true" title="Профиль объёма (Volume Profile)">VP</button>
               <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
                 <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
                 <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
@@ -796,7 +802,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=23"></script>
+<script src="chart.js?v=24"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -1052,6 +1058,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
   $('dtools').querySelector('[data-tool=cross]').classList.add('on');
+  // Профиль объёма: включён по умолчанию, выбор запоминаем
+  const vpOn = () => load('monvy-vp') !== '0';
+  $('vpb').setAttribute('aria-pressed', vpOn());
+  $('vpb').addEventListener('click', () => {
+    const on = !vpOn(); save('monvy-vp', on ? '1' : '0');
+    $('vpb').setAttribute('aria-pressed', on);
+    if (lwReady) MyChart.toggle('vp', on);
+  });
   $('vmode').value = load('monvy-vmode') === 'split' ? 'split' : 'total';
   $('vmode').addEventListener('change', () => { save('monvy-vmode', $('vmode').value); if (lwReady) MyChart.volMode($('vmode').value); });
   $('aib-ref').addEventListener('click', () => { if (lwReady && current.bn) MyChart.toggle('ict', true); loadAgent(); });
@@ -1323,7 +1337,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
-    $('tools').hidden = false;
+    $('tools').hidden = false; $('vpb').hidden = !own;
     $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
     $('volpane').hidden = !ana; $('deltapane').hidden = !ana;
     $('aib').hidden = !ana;
@@ -1334,6 +1348,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (own) $('tv').innerHTML = ''; else drawTv();
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
+      MyChart.toggle('vp', vpOn());
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
       const k = current.bn + '|' + tf;
