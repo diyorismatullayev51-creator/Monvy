@@ -3,12 +3,20 @@
 //   • вход по рынку (если цена была в зоне) или лимитом; ждём вход 6 часов, иначе «отменён»;
 //   • если цена дошла до тейка раньше входа — «отменён»;
 //   • после входа: стоп раньше тейка — «SL», тейк — «TP»; если оба в одной свече — считаем SL (честнее);
+//   • прибыль больше 5 $ → стоп на вход (безубыток); если потом цена вернулась на вход — «Б/У», 0 $;
 //   • пока сигнал активен, новые сигналы агента — «повтор» и в статистику не идут.
 'use strict';
 
 const { candles } = require('./feed.js');
 const TF = 3e5, WAIT = 6 * 36e5, KEEP = 14 * 864e5;
-const FINAL = new Set(['tp', 'sl', 'cancel', 'dup']);
+const FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
+// Правила демо-счёта (лот 0.04, как на сайте по умолчанию):
+//   • прибыль в сделке больше BE_USD → стоп переносится в безубыток (на вход): в минус сделка уже не уйдёт, итог «Б/У» 0 $;
+//   • за день (по Ташкенту) закрыто в плюс DAY_TARGET $ и больше → до завтра новые сделки не открываются.
+const LOT = 0.04, BE_USD = 5, DAY_TARGET = 40;
+const CONTRACT = { XAUUSD: 100, BTCUSD: 1, ETHUSD: 1 };             // $ = путь цены × контракт × лот (Exness)
+const usdOf = (e, move) => move * (CONTRACT[e.sym] || 100) * LOT;
+const dayKey = t => new Date(t + 5 * 36e5).toISOString().slice(0, 10);   // день по Ташкенту (UTC+5)
 
 // Свечи 5m того же источника, по которому дан сигнал (старые сигналы без src — Binance PAXG)
 async function bars(from, to, src, tf = '5m') {
@@ -18,7 +26,8 @@ async function bars(from, to, src, tf = '5m') {
 // Прогон одного сигнала по свечам. now — текущее время (незакрытая свеча тоже идёт в расчёт).
 function judge(ev, bs, now) {
   const t = ev.trade, d = t.side === 'BUY' ? 1 : -1, at = Date.parse(ev.at);
-  let filled = !!t.inZone, fillAt = filled ? at : null;
+  let filled = !!t.inZone, fillAt = filled ? at : null, be = false;
+  const beMove = BE_USD / ((CONTRACT[ev.sym] || 100) * LOT);       // сколько цене пройти в плюс, чтобы прибыль была больше 5 $
   for (const x of bs) {
     if (x.t < at) continue;
     if (!filled) {
@@ -27,11 +36,15 @@ function judge(ev, bs, now) {
       if (d > 0 ? x.low <= t.entry : x.high >= t.entry) { filled = true; fillAt = x.t; } else continue;
     }
     // move — путь цены в $ за единицу (для денег на любом инструменте: $ = move × контракт × лот)
-    if (d > 0 ? x.low <= t.stop : x.high >= t.stop) return { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1, move: -Math.abs(t.entry - t.stop) };
+    // Стоп уже в безубытке: цена вернулась на вход — закрыто в 0
+    if (be && (d > 0 ? x.low <= t.entry : x.high >= t.entry)) return { res: 'be', closedAt: x.t, fillAt, pips: 0, r: 0, move: 0 };
+    if (!be && (d > 0 ? x.low <= t.stop : x.high >= t.stop)) return { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1, move: -Math.abs(t.entry - t.stop) };
     if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'tp', closedAt: x.t, fillAt, pips: t.targetPips, r: t.rr, move: Math.abs(t.target - t.entry) };
+    // Прибыль в этой свече дошла до 5 $ → со следующей свечи стоп на входе (внутри свечи порядок цен неизвестен — честнее со следующей)
+    if (!be && (d > 0 ? x.high - t.entry : t.entry - x.low) > beMove) be = true;
   }
   if (!filled && now - at > WAIT) return { res: 'cancel', closedAt: at + WAIT };
-  return { res: filled ? 'open' : 'wait', fillAt };
+  return filled ? { res: 'open', fillAt, ...(be ? { be: true } : {}) } : { res: 'wait' };
 }
 
 // Обновляет ev.result у сигналов журнала. Ошибка сети — не страшно: досчитаем в следующий запуск.
@@ -57,4 +70,22 @@ async function settle(journal, now = Date.now()) {
   }
 }
 
-module.exports = { settle, judge };
+// Закрытый итог дня (по Ташкенту) в $ при лоте 0.04 — для цели дня
+function dayPnl(journal, now = Date.now()) {
+  const k = dayKey(now);
+  return journal.events.reduce((a, e) => {
+    const r = e.result;
+    return r && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && dayKey(r.closedAt) === k ? a + usdOf(e, (r.res === 'sl' ? -1 : 1) * Math.abs(+r.move || 0)) : a;
+  }, 0);
+}
+
+// Цель дня взята: лимитки, которые ещё не исполнились, снимаем — новых сделок до завтра не открываем
+function closeDay(journal, now = Date.now()) {
+  const pnl = dayPnl(journal, now);
+  if (pnl < DAY_TARGET) return { done: false, pnl };
+  for (const e of journal.events) if (e.trade && e.result && e.result.res === 'wait' && dayKey(Date.parse(e.at)) === dayKey(now))
+    e.result = { res: 'cancel', closedAt: now, why: 'цель дня' };
+  return { done: true, pnl };
+}
+
+module.exports = { settle, judge, dayPnl, closeDay, DAY_TARGET, BE_USD, LOT };
