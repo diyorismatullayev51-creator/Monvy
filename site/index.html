@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="theme-color" content="#07070b">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -735,6 +735,13 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .sres.tp{color:var(--up)}
 .sres.sl{color:var(--down)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ══ Полностью чёрная тема: только цвета фона, функции не меняются ══ */
+:root{--bg:#000;--panel:#000;--panel2:#0d0d10}
+body,body::before{background:#000}
+.side,.card,.scard,.mcard,.bkpi div,.segtop{background:#000!important}
+.bar,.tabbar{background:rgba(0,0,0,.86)!important}
+.idea,.fs,.vpb,.auto,.vsel{background:rgba(0,0,0,.92)!important}
 </style>
 </head>
 <body>
@@ -753,7 +760,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 #intro-band{position:absolute;inset:0;background:#000;display:flex;align-items:center;opacity:0}
 #intro-band::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
 #intro-band.on{opacity:1}
-#intro-band p{margin:0;padding:0 7vw;color:#fff;font:700 clamp(30px,9vw,120px)/1.12 "HelveticaNeue-CondensedBold","Helvetica Neue","Arial Narrow",Arial,sans-serif;font-stretch:condensed;letter-spacing:-.035em;
+#intro-band p{margin:0;padding:0 7vw;color:#fff;font:700 clamp(26px,6.8vw,120px)/1.12 "HelveticaNeue-CondensedBold","Helvetica Neue","Arial Narrow",Arial,sans-serif;font-stretch:condensed;letter-spacing:-.035em;
   text-shadow:-1.5px 0 rgba(255,30,70,.8),1.5px 0 rgba(0,235,255,.8);opacity:0}
 #intro-band p span{white-space:nowrap}
 #intro-band.on p{animation:introTxt .45s steps(5) forwards}
@@ -1089,7 +1096,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=7"></script>
-<script src="chart.js?v=30"></script>
+<script src="chart.js?v=31"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -1711,7 +1718,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     new TradingView.widget({
       container_id: 'tv', autosize: true, symbol: current.symbol,
       interval: TVI[tf] || '15', timezone: 'Asia/Tashkent',
-      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#131722',
+      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#000000',
       enable_publishing: false, allow_symbol_change: false, withdateranges: false,
       hide_side_toolbar: false, details: false, save_image: false,
       studies: ['Volume@tv-basicstudies'],
