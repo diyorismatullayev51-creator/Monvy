@@ -789,15 +789,21 @@ body,body::before{background:#000}
   const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 950); };
   document.getElementById('intro-skip').onclick = close;
   // Видео не пошло (Telegram, режим энергосбережения, запрет автозапуска) — показываем ту же анимацию картинкой WebP: она играет всегда
-  const toImg = () => {
-    if (useImg || done || (v.currentTime > .05 && !v.paused)) return;
+  const toImg = force => {
+    if (useImg || done || (force !== true && v.currentTime > .05 && !v.paused && frames !== 0)) return;
     useImg = true; v.pause(); v.hidden = true; img.hidden = false;
     img.onload = () => { st = performance.now(); }; img.onerror = () => { st = performance.now() - TXT * 1000; };
     img.src = innerWidth > innerHeight ? 'intro/intro-pc.webp' : 'intro/intro.webp';
   };
-  v.addEventListener('playing', () => { if (!useImg && !st) st = performance.now() - v.currentTime * 1000; });
+  // Браузер приложения Google и часть встроенных браузеров: время видео идёт, а кадр стоит на месте.
+  // Считаем реально показанные кадры (requestVideoFrameCallback); за 0.7 с после старта меньше 5 — переходим на WebP
+  let frames = null;
+  if (v.requestVideoFrameCallback) { frames = 0; const cnt = () => { frames++; if (!done && !useImg) v.requestVideoFrameCallback(cnt); }; v.requestVideoFrameCallback(cnt); }
+  v.addEventListener('playing', () => { if (!useImg && !st) st = performance.now() - v.currentTime * 1000;
+    if (frames !== null) setTimeout(() => { if (!useImg && !done && frames < 5) { st = 0; toImg(true); } }, 700); });
   const p = v.play(); if (p && p.catch) p.catch(toImg);
   setTimeout(toImg, 900);
+  setTimeout(() => { if (!useImg && !done && frames === 0) { st = 0; toImg(true); } }, 1600);   // кадров нет совсем — тоже на WebP
   const t0 = performance.now();
   (function tick() {
     if (done) return;
