@@ -683,6 +683,11 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .pop:active{color:#fff;border-color:var(--acc-line)}
 .card.full .panebar{display:none !important}
 .chart,.volpane{isolation:isolate}
+/* Полный экран как в TradingView: без левой панели рисования, график на всю ширину */
+.card.full .dtools{display:none !important}
+.card.full .chart .host{left:0 !important}
+.card.full .chart .legend{left:8px}
+#chart-card.own.full .wait{left:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -993,6 +998,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     $('chart-card').classList.toggle('full', on);
     document.body.classList.toggle('fs-on', on);
     if (lwReady) MyChart.fullAxis(on);
+    if (on && lwReady) MyChart.setTool('cross');   // панели рисования нет — сбрасываем инструмент
     if (!on) requestAnimationFrame(() => window.scrollTo(0, fsY));
     $('fs').setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'График на весь экран');
     window.dispatchEvent(new Event('resize'));
