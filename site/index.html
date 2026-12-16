@@ -695,6 +695,10 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .chart .host,#chart-card.own .volpane .host{left:0 !important}
 .chart .legend{left:8px}
 #chart-card.own .wait{left:0}
+/* Итог сигнала на карточке */
+.sres{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.sres.tp{color:var(--up)}
+.sres.sl{color:var(--down)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -914,14 +918,14 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
             <label>Лот (если всегда один)<input id="set-lot" inputmode="decimal" placeholder="авто"></label>
             <label>Цена в MT5 сейчас<input id="set-mt5" inputmode="decimal" placeholder="для поправки"></label>
             <label class="chk"><input type="checkbox" id="set-fix"> Свои стоп и тейк (золото, в пипсах)</label>
-            <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="35"></label>
+            <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="40"></label>
             <label>Тейк, пипсов (от–до)<input id="set-tp" inputmode="text" placeholder="100-150"></label>
             <label class="chk"><input type="checkbox" id="set-sound"> Звук при новом сетапе</label>
             <button type="submit">Сохранить</button>
             <small id="set-note"></small>
           </form>
         </div>
-        <p class="hsub">Облачный агент торгует по своим настройкам: лот 0.01, стоп 35п, тейк 100–150п, только демо. Поменять их — напиши мне.</p>
+        <p class="hsub">Облачный агент торгует по своим настройкам: лот 0.01, стоп 40п, тейк 100–150п, только демо. Поменять их — напиши мне.</p>
       </div>
     </section>
 
@@ -1054,7 +1058,9 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   const sets = (() => { try { return JSON.parse(load('monvy-trade') || '{}'); } catch (e) { return {}; } })();
   sets.off = sets.off || {};
   let src = '';   // символ Binance, с которого сейчас идут цены
-  if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 35, tp1: 100, tp2: 150 });   // правила пользователя по золоту
+  if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 40, tp1: 100, tp2: 150 });
+  // Стоп по умолчанию теперь 40п (просьба пользователя): старое значение 35 по умолчанию меняем один раз
+  if (load('monvy-sl40') !== '1') { if (+sets.sl === 35) sets.sl = 40; save('monvy-sl40', '1'); save('monvy-trade', JSON.stringify(sets)); }   // правила пользователя по золоту
   const saveSets = () => save('monvy-trade', JSON.stringify(sets));
   let lastIdea = null, lastKey = {}, audio = null;
   const num = v => { const x = parseFloat(String(v).replace(',', '.').replace(/\s/g, '')); return isFinite(x) ? x : null; };
@@ -1403,7 +1409,24 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   function sigCard2(ev) {
     const t = safeTrade(ev.trade), [ic, bg] = COIN.xau;
     return `<a class="scard" href="#chart" data-go="xau"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
-      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result)}${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+  }
+  // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
+  // Виртуальный лот для подсчёта денег: из Настроек, иначе 0.04. Золото: 1 лот = 100 унций → 1 пипс (0.1 $) = 10 $ × лот.
+  const vLot = () => num(sets.lot) || 0.04;
+  const usd = p => { const v = p * 10 * vLot(); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' $'; };
+  function resLine(r) {
+    if (!r) return '<p class="sres">Итог считается…</p>';
+    const m = { tp: ['tp', `TP ✓ +${+r.pips}п · ${usd(+r.pips)} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${Math.abs(+r.pips)}п · ${usd(+r.pips)} · −1R`], open: ['', 'В сделке — ждём TP или SL'],
+      wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
+    return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
+  }
+  // Статистика по закрытым сигналам (TP/SL). Ничего не выдумываем: нет закрытых — «—».
+  function outcomeStats(ev) {
+    const c = ev.filter(e => e.result && (e.result.res === 'tp' || e.result.res === 'sl')), w = c.filter(e => e.result.res === 'tp').length;
+    const pips = c.reduce((a, e) => a + (+e.result.pips || 0), 0), r = c.reduce((a, e) => a + (+e.result.r || 0), 0);
+    const sg = x => (x > 0 ? '+' : '') + x;
+    return { n: c.length, win: c.length ? Math.round(100 * w / c.length) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—', usd: c.length ? usd(pips) : '—' };
   }
   function sigCard(ev) {
     const t = safeTrade(ev.trade), a = ev.action || {};
@@ -1430,12 +1453,13 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   function renderSignals() {
     const ev = (journal && journal.events || []).slice().reverse();
     const week = ev.filter(e => Date.now() - new Date(e.at) < 7 * 864e5), c = counts(week), all = counts(ev);
-    const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry) : [];
+    const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup')) : [];
+    const os = outcomeStats(week), oa = outcomeStats(ev);
     $('sig-list').innerHTML = list.slice(0, 50).map(sigCard2).join('') ||
       `<p class="sig-empty">${sigFilter === 'btc' || sigFilter === 'nas' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
-    $('sg-stats').innerHTML = statBox([['Сделок', c.done], ['Винрейт', '—'], ['P&L', '—'], ['Прибыль', '—']]);
-    $('stat-kpi').innerHTML = statBox([['Сделок', all.done], ['Win Rate', '—'], ['P&L', '—'], ['Сигналов', all.sig]]);
-    $('st-kpi').querySelectorAll('b')[1].textContent = all.done;
+    $('sg-stats').innerHTML = statBox([['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.pips], [`Прибыль · ${vLot()} лот`, os.usd]]);
+    $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.pips], ['Сигналов', all.sig]]);
+    { const kb = $('st-kpi').querySelectorAll('b'); kb[0].textContent = oa.win; kb[1].textContent = oa.n; kb[2].textContent = oa.usd; }
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
     const last = ev[0], lastSig = ev.find(e => e.trade);
@@ -1456,7 +1480,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
       ['Стратегия', 'Smart Trend (ICT)'],
       ['Торговля в MT5', a.trading ? 'включена (демо)' : 'выключена — ждёт MetaApi'],
       ['Лот', a.lot ? String(+a.lot) : '0.01'],
-      ['Стоп / тейк', '35п / 100–150п'],
+      ['Стоп / тейк', '40п / 100–150п'],
       ['Лимиты', '2 сделки в день · −3% стоп'],
     ].map(([k, v]) => `<div><span>${k}</span><b>${escH(v)}</b></div>`).join('');
   }

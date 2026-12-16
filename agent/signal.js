@@ -4,7 +4,7 @@
 //
 // Запуск:  node agent/signal.js            — текст для человека
 //          node agent/signal.js --json     — то же в JSON
-// Настройки (переменные окружения): MONVY_SL=35  MONVY_TP1=100  MONVY_TP2=150  (в пипсах золота, 1 пипс = 0.1 $)
+// Настройки (переменные окружения): MONVY_SL=40  MONVY_TP1=100  MONVY_TP2=150  (в пипсах золота, 1 пипс = 0.1 $)
 //
 // Цены: Binance PAXG (токен золота). Он может отличаться от XAUUSD у брокера на 10–20 $,
 // поэтому вход, стоп и тейк выдаются ещё и в пипсах от текущей цены — их можно ставить в MT5 как есть.
@@ -14,7 +14,7 @@ const ICT = require(path.join(__dirname, '..', 'site', 'ict.js'));
 
 const REST = 'https://data-api.binance.vision/api/v3';
 const SYM = 'PAXGUSDT', PIP = 0.1;
-const SL = +process.env.MONVY_SL || 35, TP1 = +process.env.MONVY_TP1 || 100, TP2 = +process.env.MONVY_TP2 || 150;
+const SL = +process.env.MONVY_SL || 40, TP1 = +process.env.MONVY_TP1 || 100, TP2 = +process.env.MONVY_TP2 || 150;
 const FRAMES = [['15m', '4h', '4H'], ['5m', '4h', '4H']];   // рабочий ТФ, старший ТФ для тренда
 
 const toBar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
