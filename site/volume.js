@@ -414,7 +414,7 @@
       view.right = fly.i + (plotW() - view.bw / 2 - xTarget) / view.bw;
       if (k >= 1) fly = null; dirty = true;
     } else if (Math.abs(vel) > 0.02 && !touch.size) {
-      view.right -= vel * dt / view.bw; vel *= Math.pow(0.9, dt / 16); clampView(); dirty = true;
+      view.right -= vel * dt / view.bw; vel *= Math.pow(0.88, dt / 16); clampView(); dirty = true;
     }
     if (bars.length) autoY(false);
     if (dirty) { dirty = false; draw(now); }
@@ -428,28 +428,34 @@
 
   // ---------- жесты ----------
   const touch = new Map(); let pinch = null, lastTap = 0, moved = false, lastMove = null;
+  // Координаты пальца относительно canvas (offsetX в Safari при захвате указателя бывает неверным)
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // Расстояние между пальцами — по диагонали: на телефоне пальцы часто ставят один над другим
+  const dist = (p, q) => Math.max(20, Math.hypot(p.x - q.x, p.y - q.y));
+  // Safari: не даём странице самой масштабироваться жестом
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
   cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); fly = null; vel = 0; moved = false;
-    lastMove = { x: e.offsetX, t: performance.now() };
+    const ps = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} touch.set(e.pointerId, ps); fly = null; vel = 0; moved = false;
+    lastMove = { x: ps.x, t: performance.now() };
     if (touch.size === 2) {
       const [p, q] = [...touch.values()];
-      pinch = { d: Math.abs(p.x - q.x) || 1, bw: view.bw, mid: (p.x + q.x) / 2, right: view.right };
+      pinch = { d: dist(p, q), bw: view.bw, mid: (p.x + q.x) / 2, right: view.right }; vel = 0;
     }
     hideHint();
   });
   cv.addEventListener('pointermove', e => {
     const t = touch.get(e.pointerId); if (!t) return;
-    const dx = e.offsetX - t.x; t.x = e.offsetX; t.y = e.offsetY;
+    const ps = pos(e), dx = ps.x - t.x; t.x = ps.x; t.y = ps.y;
     if (Math.abs(dx) > 1) moved = true;
     if (touch.size >= 2 && pinch) {
       const [p, q] = [...touch.values()];
-      const d = Math.abs(p.x - q.x) || 1, bw = Math.max(1.5, Math.min(220, pinch.bw * d / pinch.d));
+      const d = dist(p, q), bw = Math.max(1.5, Math.min(220, pinch.bw * d / pinch.d)), mid = (p.x + q.x) / 2;
       const i = pinch.right - (plotW() - pinch.bw / 2 - pinch.mid) / pinch.bw;   // свеча под серединой
-      view.bw = bw; view.right = i + (plotW() - bw / 2 - pinch.mid) / bw;
+      view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;   // середина пальцев двигает график
       clampView(); req(); return;
     }
     view.right -= dx / view.bw; clampView(); req();
-    const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16; vel = Math.max(-30, Math.min(30, vel * 0.6 + 0.4 * v)); lastMove = { x: e.offsetX, t: now };
+    const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16; vel = Math.max(-20, Math.min(20, vel * 0.6 + 0.4 * v)); lastMove = { x: ps.x, t: now };
   });
   const up = e => {
     touch.delete(e.pointerId);
@@ -459,7 +465,7 @@
       if (performance.now() - lastMove.t > 80) vel = 0;
       if (!moved && e.type === 'pointerup') {
         const now = performance.now();
-        if (now - lastTap < 320) { zoomAt(e.offsetX); lastTap = 0; } else lastTap = now;
+        if (now - lastTap < 320) { zoomAt(pos(e).x); lastTap = 0; } else lastTap = now;
       }
     }
   };
