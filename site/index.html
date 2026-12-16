@@ -168,6 +168,12 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .chart .host{position:absolute;inset:0}
 .fs{position:relative;flex:none;margin-left:auto;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--ink)}
 .fs svg{width:18px;height:18px}
+.vpb{flex:none;margin-left:auto;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:rgba(19,19,21,.85);color:var(--mute);font:700 12px Inter,sans-serif}
+.vpb[aria-pressed="true"]{color:#ffb300;border-color:rgba(255,179,0,.5)}
+.vpb+.fs{margin-left:6px}
+.vpb+.vpb{margin-left:6px}
+.vpb[hidden]{display:none}
+.vpb[hidden]+.fs{margin-left:auto}
 .auto{position:absolute;z-index:6;top:6px;right:46px;height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--rose);background:rgba(19,19,21,.9);color:var(--rose);font-weight:600;font-size:13px}
 .auto[hidden]{display:none}
 .fs .fs-out,.full .fs .fs-in{display:none}
@@ -357,7 +363,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .quote .px,.quote .ch{display:none}
 .card.full .aib{display:none}
 .card.full .tools{display:flex !important;padding-top:calc(6px + env(safe-area-inset-top))}
-.card.full .tools>*:not(.fs){display:none}
+.card.full .tools>*:not(.fs):not(.vpb){display:none}
 .botpill{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
 .botpill i{width:11px;height:11px}
 /* Полный экран — только график, объём и инструменты рисования */
@@ -557,6 +563,116 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .hwrap{padding:12px 10px 20px}
   .hero .ava{width:72px;height:72px}
 }
+
+/* ══ Дизайн-слой: единая иерархия, типографика, отступы, контраст ══
+   Один акцент (фиолетовый) для выбора и действий; зелёный/красный — только рост/падение и BUY/SELL.
+   Цифры — Inter Tight с табличными цифрами; моноширинный шрифт остаётся только на графике. */
+:root{
+  --bg:#08080c; --panel:#111118; --panel2:#191922; --line:rgba(255,255,255,.065); --line2:rgba(255,255,255,.11);
+  --ink:#f5f5f7; --mute:#b4b4bf; --dim:#8b8b97;
+  --rose:#a27bff; --rose2:#7c3aed; --grad:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 100%);
+  --acc-bg:rgba(162,123,255,.14); --acc-line:rgba(162,123,255,.45);
+  --up:#34d399; --down:#fb7185; --r:18px;
+  --sh:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px -12px rgba(0,0,0,.6);
+  --num:"Inter Tight",Inter,system-ui,sans-serif;
+}
+body{font:15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+body::before{background:radial-gradient(1000px 520px at 90% -12%,rgba(139,92,246,.12),transparent 62%),radial-gradient(700px 420px at -10% 110%,rgba(139,92,246,.05),transparent 60%),linear-gradient(var(--bg),var(--bg))}
+h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--ink)}
+.card,.scard,.mcard,.bkpi div{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008)) ,var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+/* Заголовки страниц и разделов */
+.htitle{margin:10px 2px 2px;font-weight:600;font-size:20px;line-height:1.25}
+.ptitle h3{font-size:22px;font-weight:650}
+.ptitle small,.hsub,.hero p{color:var(--mute)}
+.hero h2{font-size:21px;font-weight:650}
+/* Подписи метрик: мелкие, разрежённые, приглушённые; значения — крупные табличные цифры */
+.statrow small,.kpis small,.kpis2 small,.etl small,.bkpi small,.aib-row small,.irow{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.irow{text-transform:none;letter-spacing:0;font-size:13px}
+.statrow b,.kpis b,.kpis2 b,.etl b,.bkpi b,.mcard .pr,.mkt .pr,.irow b,.aib-row b{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:-.01em}
+.statrow b{font-size:22px}
+.etl b{font-size:16px}
+.bkpi b{font-size:22px}
+.statrow div+div,.kpis2 div+div,.etl div+div,.irow span+span{border-color:var(--line)}
+/* Отступы: единый ритм 16 / 12 / 8 */
+.hwrap{gap:14px;padding:18px 16px 28px}
+.aisig,.strat,.setcard,.ovc{padding:16px}
+.scard{padding:14px 40px 14px 16px}
+.kv div{padding:13px 16px}
+.kv span{color:var(--mute)}
+.kv b,.kv div>:last-child{font-weight:600}
+/* Сегменты и вкладки: одинаковая форма; выбранное — фиолетовый акцент */
+.segtop,.view,.tabs,.seg{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px}
+.segtop a,.view button,.tabs button,.seg button,.ovtf button,.chips2 button{color:var(--mute);font-weight:600;transition:background .15s,color .15s}
+.segtop a.on{background:var(--grad);color:#fff;box-shadow:0 6px 18px -6px rgba(124,58,237,.7)}
+.view button[aria-selected=true],.tabs button[aria-selected=true]{background:var(--acc-bg);color:#fff;box-shadow:0 0 0 1px var(--acc-line) inset}
+.tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#fff}
+.seg button[aria-pressed=true],.ovtf button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px -4px rgba(124,58,237,.8)}
+.view button,.tabs button,.seg button{border-radius:10px}
+.chips2 button{height:36px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.02)}
+.chips2 button[aria-pressed=true]{background:var(--acc-bg);border-color:var(--acc-line);color:#fff}
+/* Кнопки на графике: День / VP / полный экран — нейтральные, включённые с акцентом */
+.vpb,.fs{height:34px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--mute)}
+.vpb{padding:0 11px;font:600 12.5px Inter,sans-serif}
+.vpb[aria-pressed="true"]{color:#fff;background:var(--acc-bg);border-color:var(--acc-line)}
+.fs{color:var(--ink)}
+.auto{border-radius:10px;border-color:var(--acc-line);background:rgba(17,17,24,.92)}
+/* Инструменты рисования */
+.dtools{background:var(--panel);border-right:1px solid var(--line)}
+.dtools button{color:#c9c9d2;border-radius:9px}
+.dtools button.on{color:#fff;background:var(--acc-bg)}
+.dtools button[data-tool=cross].on{color:#fff;background:var(--acc-bg)}
+/* Шапка графика */
+.qsel select{font-weight:650;letter-spacing:-.02em}
+.vsel{border-radius:10px;border-color:var(--line2);background:rgba(17,17,24,.92)}
+.volpane,.dpane{border-top:1px solid var(--line)}
+/* Бейджи BUY/SELL: мягкая подложка вместо заливки */
+.sbadge.buy,.scard .sbadge.buy{background:rgba(52,211,153,.13)!important;color:var(--up)!important;box-shadow:0 0 0 1px rgba(52,211,153,.35) inset}
+.sbadge.sell,.scard .sbadge.sell{background:rgba(251,113,133,.13)!important;color:var(--down)!important;box-shadow:0 0 0 1px rgba(251,113,133,.35) inset}
+.scard .sbadge{padding:3px 10px;border-radius:8px;font-size:12.5px;letter-spacing:.03em}
+.bigside{border-radius:12px;font-size:17px;letter-spacing:.04em}
+.bigside.buy{background:rgba(52,211,153,.14);color:var(--up);box-shadow:0 0 0 1px rgba(52,211,153,.4) inset}
+.bigside.sell{background:rgba(251,113,133,.14);color:var(--down);box-shadow:0 0 0 1px rgba(251,113,133,.4) inset}
+.pill,.online{border-radius:999px;padding:3px 10px;font-size:12.5px}
+.pill{background:var(--acc-bg);color:#d6c6ff}
+.tag2{border-radius:999px;padding:1px 9px;border-color:var(--acc-line);color:#d6c6ff}
+.tag2.dim{color:var(--dim);border-color:var(--line2)}
+/* Карточки рынков */
+.mcard{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),var(--panel);padding:12px 14px}
+.mcard b{font-size:12px;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.mcard .pr{font-size:17px;margin-top:2px}
+.strat.on{border-color:var(--acc-line);box-shadow:var(--sh),0 0 0 1px rgba(162,123,255,.15)}
+.tgl.on{background:var(--rose2)}
+/* Поля и кнопки */
+.idea-set input:not([type]),.idea-set input[inputmode],.bconn input{height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink);font:500 16px var(--num);font-variant-numeric:tabular-nums}
+.idea-set input:focus,.bconn input:focus{outline:none;border-color:var(--acc-line);box-shadow:0 0 0 3px rgba(162,123,255,.18)}
+.idea-set label{font-size:12px;color:var(--mute);gap:6px}
+.idea-set{gap:12px}
+.idea-set button,.bbtn.pri{height:46px;border-radius:12px;background:var(--grad);font-weight:600;letter-spacing:.01em;box-shadow:0 10px 24px -10px rgba(124,58,237,.8)}
+.bbtn{border-radius:12px;border-color:var(--line2);background:rgba(255,255,255,.04)}
+.hrow a,.idea-link{color:var(--rose)}
+/* Верхняя панель и нижнее меню — стекло */
+.bar{background:rgba(8,8,12,.72);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid var(--line)}
+.burger{border-radius:12px;background:rgba(255,255,255,.04);border-color:var(--line)}
+.tbrand b{letter-spacing:-.02em}
+.blogo,.mlogo{filter:none}
+.idea{border-radius:14px;border-color:var(--line2);box-shadow:var(--sh)}
+@media (max-width:800px){
+  .tabbar{background:rgba(10,10,14,.78);backdrop-filter:saturate(160%) blur(20px);-webkit-backdrop-filter:saturate(160%) blur(20px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar a{color:var(--dim);font-size:10.5px;font-weight:600;letter-spacing:.01em;padding:7px 0 5px}
+  .tabbar a.on{color:#fff;background:var(--acc-bg)}
+  .tabbar a.on svg{filter:none;color:var(--rose)}
+  .hwrap{padding:14px 12px 24px}
+  .segtop{width:calc(100% - 24px)}
+  .head .tabs button{height:34px !important;border-radius:10px}
+  .head .view button{height:32px}
+  .ptitle h3{font-size:20px}
+  .tools{gap:5px}
+  .seg{padding:3px}
+  .seg button{min-width:0;padding:0 7px;height:30px;font-size:12.5px}
+  .vpb{padding:0 9px;height:32px;font-size:12px}
+  .fs{width:32px;height:32px}
+}
+input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -611,6 +727,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
               <button class="chip" data-ind="vol" style="--c:#8b5cf6" aria-pressed="true"><i></i>Объёмы</button>
               <button class="chip xtra" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip xtra" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
+              <button class="vpb" id="dayb" aria-pressed="true" title="Дневной профиль и DVWAP">День</button>
+              <button class="vpb" id="vpb" aria-pressed="true" title="Профиль объёма (Volume Profile)">VP</button>
               <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
                 <svg class="fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
                 <svg class="fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
@@ -796,7 +914,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=23"></script>
+<script src="chart.js?v=25"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -1052,6 +1170,21 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
   $('dtools').querySelector('[data-tool=cross]').classList.add('on');
+  // Профиль объёма: включён по умолчанию, выбор запоминаем
+  const vpOn = () => load('monvy-vp') !== '0';
+  $('vpb').setAttribute('aria-pressed', vpOn());
+  $('vpb').addEventListener('click', () => {
+    const on = !vpOn(); save('monvy-vp', on ? '1' : '0');
+    $('vpb').setAttribute('aria-pressed', on);
+    if (lwReady) MyChart.toggle('vp', on);
+  });
+  const dayOn = () => load('monvy-day') !== '0';
+  $('dayb').setAttribute('aria-pressed', dayOn());
+  $('dayb').addEventListener('click', () => {
+    const on = !dayOn(); save('monvy-day', on ? '1' : '0');
+    $('dayb').setAttribute('aria-pressed', on);
+    if (lwReady) MyChart.toggle('day', on);
+  });
   $('vmode').value = load('monvy-vmode') === 'split' ? 'split' : 'total';
   $('vmode').addEventListener('change', () => { save('monvy-vmode', $('vmode').value); if (lwReady) MyChart.volMode($('vmode').value); });
   $('aib-ref').addEventListener('click', () => { if (lwReady && current.bn) MyChart.toggle('ict', true); loadAgent(); });
@@ -1323,7 +1456,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
-    $('tools').hidden = false;
+    $('tools').hidden = false; $('vpb').hidden = !own; $('dayb').hidden = !own;
     $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
     $('volpane').hidden = !ana; $('deltapane').hidden = !ana;
     $('aib').hidden = !ana;
@@ -1334,6 +1467,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
     if (own) $('tv').innerHTML = ''; else drawTv();
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
+      MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn());
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
       const k = current.bn + '|' + tf;
