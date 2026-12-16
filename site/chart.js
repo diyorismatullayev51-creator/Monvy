@@ -268,6 +268,7 @@ window.MyChart = (() => {
     else if (!last || b.time > last.time) { data.push(b); if (show.ict) analyze(); }
     else return false;
     const i = data.length - 1;
+    if (show.ict) lockTick(b.close);
     candles.update(candle(b));
     volume.update(volBar(i));
     volBuy.update(buyBar(i));
@@ -966,6 +967,72 @@ window.MyChart = (() => {
     htfCache.set(key, { at: Date.now(), bars: out });
     return out;
   }
+
+  // ── Фиксация сигнала ───────────────────────
+  // Сигнал «замораживается»: вход, стоп и тейк не меняются при новых свечах и при смене ТФ,
+  // новый сигнал появляется только когда старый закрылся по SL или TP (или вход не случился).
+  const LOCK_WAIT = 6 * 36e5;                     // сколько ждём вход по лимиту
+  const lkey = () => 'monvy-lock-' + sym, rkey = () => 'monvy-lockres-' + sym;
+  const getL = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const setL = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) { /* нет памяти */ } };
+  const idxAt = t => { const i = data.findIndex(x => x.t >= t); return i < 0 ? data.length - 1 : i; };
+  // Прогнать цену (минимум/максимум) через сделку. Возвращает true, если сделка закрылась.
+  function lockStep(L, lo, hi) {
+    const t = L.trade, d = t.dir;
+    if (!L.filled) {
+      if (d > 0 ? hi >= t.target : lo <= t.target) { L.res = 'cancel'; return true; }
+      if (d > 0 ? lo <= t.entry : hi >= t.entry) L.filled = true; else return false;
+    }
+    if (d > 0 ? lo <= t.stop : hi >= t.stop) { L.res = 'sl'; return true; }
+    if (d > 0 ? hi >= t.target : lo <= t.target) { L.res = 'tp'; return true; }
+    return false;
+  }
+  function lockDone(L) {
+    setL(lkey(), null);
+    setL(rkey(), { dir: L.trade.dir, res: L.res, at: Date.now() });
+  }
+  function lockCheck(L) {                          // свечи, открывшиеся после фиксации
+    for (const x of data) {
+      if (x.t < L.seen) continue;
+      if (lockStep(L, x.low, x.high)) return true;
+    }
+    if (!L.filled && Date.now() - L.at > LOCK_WAIT) { L.res = 'cancel'; return true; }
+    return false;
+  }
+  function lockIdea(r) {
+    if (!r) return r;
+    let L = getL(lkey());
+    if (L && lockCheck(L)) { lockDone(L); L = null; }
+    if (!L && r.trade) {
+      const t = r.trade, z = r.zones[0];
+      L = { at: Date.now(), seen: Date.now(), filled: !!t.inZone, t0: data[t.i] ? data[t.i].t : Date.now(),
+        trade: { ...t }, zone: z ? { dir: z.dir, lo: z.lo, hi: z.hi, ce: z.ce, state: z.state, t: data[z.state === 'ifvg' ? z.inv : z.i].t } : null };
+      setL(lkey(), L);
+    }
+    const res = getL(rkey());
+    if (res && Date.now() - res.at < 4 * 36e5) {
+      const side = res.dir > 0 ? 'LONG' : 'SHORT';
+      r.checks.push(res.res === 'tp' ? { ok: true, text: `Прошлый сигнал ${side}: закрыт по тейку` }
+        : res.res === 'sl' ? { ok: false, text: `Прошлый сигнал ${side}: закрыт по стопу` }
+        : { ok: false, text: `Прошлый сигнал ${side}: отменён — цена не дошла до входа` });
+    }
+    if (!L) return r;
+    setL(lkey(), L);
+    const t = { ...L.trade, i: idxAt(L.t0), locked: true, filled: L.filled, since: L.at };
+    const zs = L.zone ? [{ ...L.zone, i: idxAt(L.zone.t), inv: idxAt(L.zone.t), end: -1 }] : [];
+    const tm = new Date(L.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return { ...r, trade: t, zones: zs, events: [], sweeps: [],
+      head: `${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · ${L.filled ? 'в сделке — ждём SL или TP' : 'ждём вход'} · с ${tm}` };
+  }
+  // Живая цена: закрылась ли зафиксированная сделка
+  function lockTick(price) {
+    const L = getL(lkey());
+    if (!L) return;
+    if (lockStep(L, price, price)) { lockDone(L); if (show.ict) analyze(); return; }
+    setL(lkey(), L);
+    if (ict && ict.trade && ict.trade.locked && ict.trade.filled !== L.filled) { ict.trade.filled = L.filled; analyze(); }
+  }
+
   async function analyze() {
     if (!window.ICT) return;
     if (ictBusy) { ictAgain = true; return; }
@@ -974,7 +1041,7 @@ window.MyChart = (() => {
     try {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
-      ict = ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) });
+      ict = lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) }));
       tradeLines();
       onIdea(ict);
       redraw();
@@ -1053,7 +1120,10 @@ window.MyChart = (() => {
     // Идея сделки — как «Позиция» в TradingView: зона риска и цели, справа плашки SL / Entry / TP
     const t = ict.trade;
     if (t) {
-      const x2 = Math.max(60, right - 128), x1 = Math.min(Math.max(0, X(t.i) ?? 0), x2 - 60);
+      // Рамка привязана к свечам: от сигнала до 6 свечей правее последней — двигается вместе с графиком
+      const xa = X(t.i), xb = X(Math.max(t.i + 8, data.length + 5));
+      if (xa === null || xb === null) { ctx.restore(); return; }
+      const x1 = xa, x2 = Math.max(x1 + 20, xb);
       const ye = Y(t.entry), yt = Y(t.target), ys = Y(t.stop);
       if (ye !== null && yt !== null && ys !== null) {
         ctx.fillStyle = 'rgba(34,197,94,.22)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
@@ -1065,7 +1135,7 @@ window.MyChart = (() => {
         ctx.lineWidth = 1;
         const pill = (txt, y, bd, bg) => {
           ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'left';
-          const w = ctx.measureText(txt).width + 14, x = x2 + 6;
+          const w = ctx.measureText(txt).width + 14, x = Math.max(4, Math.min(x2 + 6, right - w - 4));
           ctx.fillStyle = bg; ctx.strokeStyle = bd;
           ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y - 11, w, 22, 6) : ctx.rect(x, y - 11, w, 22); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#f4f4f5'; ctx.fillText(txt, x + 7, y + 1);
