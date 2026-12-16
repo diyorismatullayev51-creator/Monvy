@@ -97,7 +97,7 @@ async function main() {
   const journal = readJson(path.join(DATA, 'journal.json'), { days: {}, events: [] });
   // Сделки, добавленные вручную с графика сайта (agent/manual.json): один раз попадают в журнал, итог считается как у бота
   for (const m of readJson(path.join(__dirname, 'manual.json'), [])) {
-    if (m && m.id && m.trade && !journal.events.some(e => e.id === m.id || (m.tf && e.origin === 'chart' && e.sym === m.sym && e.tf === m.tf && e.trade && e.trade.side === m.trade.side && Math.abs(e.trade.entry - m.trade.entry) < Math.abs(m.trade.entry) * 1e-4))) journal.events.push({ ...m, action: { done: false, why: 'сделка с графика сайта' } });
+    if (m && m.id && m.trade && !journal.events.some(e => e.id === m.id)) journal.events.push({ ...m, action: { done: false, why: 'сделка с графика сайта' } });
   }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const sig = out.signal;
