@@ -99,6 +99,9 @@ async function main() {
   for (const m of readJson(path.join(__dirname, 'manual.json'), [])) {
     if (m && m.id && m.trade && !journal.events.some(e => e.id === m.id)) journal.events.push({ ...m, action: { done: false, why: 'сделка с графика сайта' } });
   }
+  // Сделки с графика считаем только с 16.12 15:50 UTC (запуск авто-сетапов) и вручную внесённые из manual.json — более ранние убираем
+  const manualIds = new Set(readJson(path.join(__dirname, 'manual.json'), []).map(m => m.id));
+  journal.events = journal.events.filter(e => e.origin !== 'chart' || manualIds.has(e.id) || Date.parse(e.at) >= Date.parse('2026-12-16T15:50:00Z'));
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const sig = out.signal;
   let action = { done: false, why: sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
