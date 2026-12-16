@@ -300,6 +300,38 @@ window.MyChart = (() => {
     } catch (e) { /* попробуем через 3 с */ }
     finally { polling = false; }
   }
+
+  // ── Живая цена по каждой сделке (как в TradingView) и таймер до закрытия свечи ──
+  let tickRaf = 0;
+  function tick(p, at) {
+    const b = data[data.length - 1];
+    if (!b || !(p > 0) || at < b.t || at >= b.t + TF_MS[tf]) return;   // новую свечу создаст поток свечей
+    if (p === b.close) return;
+    b.close = p; if (p > b.high) b.high = p; if (p < b.low) b.low = p;
+    candles.update(candle(b));
+    if (show.ict) lockTick(p);
+    if (!tickRaf) tickRaf = requestAnimationFrame(() => { tickRaf = 0; emit(); redraw(); countdown(); });
+  }
+  let cdEl = null;
+  function countdown() {
+    if (!cdEl) {
+      cdEl = document.createElement('div');
+      cdEl.style.cssText = 'position:absolute;right:0;z-index:5;pointer-events:none;font:600 11px/16px "Inter Tight",Inter,system-ui,sans-serif;color:#fff;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 3px 3px';
+      host.appendChild(cdEl);
+    }
+    const b = data[data.length - 1];
+    const y = b && candles ? candles.priceToCoordinate(b.close) : null;
+    if (!b || y === null || !host.clientWidth || y < 0 || y > host.clientHeight - 40) { cdEl.hidden = true; return; }
+    let left = Math.max(0, Math.round((b.t + TF_MS[tf] - Date.now()) / 1000));
+    const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, z = n => String(n).padStart(2, '0');
+    cdEl.textContent = h ? `${h}:${z(m)}:${z(sec)}` : `${z(m)}:${z(sec)}`;
+    cdEl.style.width = chart.priceScale('right').width() + 'px';
+    cdEl.style.top = Math.round(y + 9) + 'px';
+    cdEl.style.background = b.close >= b.open ? C.up : C.down;
+    cdEl.hidden = false;
+  }
+  setInterval(() => { if (!document.hidden && data.length && onScreen()) countdown(); }, 1000);
+
   function pulse() {
     if (document.hidden || !data.length || !onScreen()) return;
     const quiet = Date.now() - lastMsg;
@@ -318,14 +350,16 @@ window.MyChart = (() => {
     const s = sym.toLowerCase();
     let opened = false;
     const sub = subOf();
-    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}` + (sub ? `/${s}@kline_${sub}` : ''));
+    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@aggTrade` + (sub ? `/${s}@kline_${sub}` : ''));
     ws = sock;
     sock.onopen = () => { opened = true; wsFails = 0; lastMsg = Date.now(); if (my === token) onStatus('live'); };
     const wait = setTimeout(() => { if (!opened) sock.close(); }, 8000);   // молчит — закрываем и пробуем снова
     sock.onmessage = e => {
       if (my !== token) return;
       lastMsg = Date.now();
-      const k = JSON.parse(e.data).data.k;
+      const m = JSON.parse(e.data).data;
+      if (m.e === 'aggTrade') { tick(+m.p, m.T); return; }
+      const k = m.k;
       if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
       if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
     };
@@ -689,7 +723,7 @@ window.MyChart = (() => {
   function redraw() {
     if (raf) return;
     raf = requestAnimationFrame(() => {
-      raf = 0;
+      raf = 0; countdown();
       if (!data.length) return;
       paneLegend();
       if (!host.clientWidth) { emitLast(); return; }   // главный график скрыт (сверху TradingView)
