@@ -219,6 +219,21 @@
     };
   }
 
+  /* DVWAP — средняя цена текущего дня (с 00:00 UTC) с учётом объёма. Только для ТФ до 1 часа
+     и когда с начала дня прошло хотя бы 4 свечи; иначе null (рано судить). */
+  function dvwap(b) {
+    const last = b.length - 1;
+    if (last < 1 || b[last].t - b[last - 1].t > 36e5) return { on: false };
+    const day = Math.floor(b[last].t / 864e5);
+    let pv = 0, v = 0, n = 0;
+    for (let j = last; j >= 0 && Math.floor(b[j].t / 864e5) === day; j--, n++) {
+      const x = b[j]; if (!(x.vol > 0)) continue;
+      pv += (x.high + x.low + x.close) / 3 * x.vol; v += x.vol;
+    }
+    if (!v) return { on: false };
+    return { on: true, v: n >= 4 ? pv / v : null };
+  }
+
   const NAMES = { fixed: () => 'фикс.', swing: d => d > 0 ? 'Buyside' : 'Sellside', eq: d => d > 0 ? 'EQH' : 'EQL', PDH: () => 'PDH', PDL: () => 'PDL', PWH: () => 'PWH', PWL: () => 'PWL', '2R': () => '2R' };
   const KIND = { swing: d => d > 0 ? 'swing high' : 'swing low', eq: d => d > 0 ? 'равные вершины' : 'равные донья', PDH: () => 'максимум прошлого дня', PDL: () => 'минимум прошлого дня', PWH: () => 'максимум прошлой недели', PWL: () => 'минимум прошлой недели' };
   const fmtP = v => v >= 1000 ? v.toFixed(1) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
@@ -251,6 +266,8 @@
     const pd = bs.range && main.zone ? ((main.zone.lo + main.zone.hi) / 2 - bs.range.eq) * d < 0 : null;
     const sideName = d > 0 ? 'лонг' : 'шорт';
     const lastSweep = main.sweep;
+    // Фильтр из урока AMT: лонг только выше DVWAP дня, шорт только ниже (проверено на истории PAXG 15m)
+    const vw = dvwap(b), vwOk = !vw.on || (vw.v !== null && (px - vw.v) * d > 0);
 
     const checks = [
       { ok: bs.dir !== 0 && bs.dir === d, text: bs.dir === 0 ? `Тренд старшего ТФ неясен (${bs.text})` : `Тренд ${opts.htfName || 'старшего ТФ'}: ${bs.dir > 0 ? 'вверх' : 'вниз'} — ${bs.text}` },
@@ -258,8 +275,9 @@
       { ok: !!main.mss, text: main.mss ? `${main.mss.type === 'MSS' ? 'MSS (смена структуры)' : 'BOS'} ${d > 0 ? 'вверх' : 'вниз'}${main.mss.disp ? ' с импульсом' : ', импульс слабый'}` : 'Ждём слом структуры (MSS) с импульсом' },
       { ok: !!main.zone, text: main.zone ? `${main.zone.state === 'ifvg' ? 'IFVG' : 'FVG'} для входа ${fmtP(main.zone.lo)}–${fmtP(main.zone.hi)}` : 'Ждём FVG/IFVG после слома' },
       { ok: pd === true, text: pd === null ? 'Premium/discount: нет диапазона' : pd ? `Зона в ${d > 0 ? 'discount (дёшево)' : 'premium (дорого)'}` : `Зона в ${d > 0 ? 'premium — для лонга дорого' : 'discount — для шорта дёшево'}` },
+      vw.on ? { ok: vwOk, text: vw.v === null ? 'DVWAP: день только начался — ждём 4 свечи' : `Цена ${px > vw.v ? 'выше' : 'ниже'} DVWAP ${fmtP(vw.v)}${vwOk ? '' : ` — для ${sideName}а против дня`}` } : null,
       { ok: !!kz, text: kz ? `Сейчас киллзона: ${kz}` : 'Сейчас не киллзона: лучше ждать Лондон или Нью-Йорк' },
-    ];
+    ].filter(Boolean);
     if (main.step === 3 && fx) {
       if (main.blocker) checks.push({ ok: false, text: `Ликвидность ${fmtP(main.blocker.p)} ближе тейка — цена может развернуться там` });
       if (main.tight) checks.push({ ok: false, text: 'Фиксированный стоп ближе экстремума sweep — его могут выбить' });
@@ -268,7 +286,7 @@
     if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
 
     let trade = null;
-    if (main.step === 3 && bs.dir === d) {
+    if (main.step === 3 && bs.dir === d && vwOk) {
       trade = {
         dir: d, entry: main.entry, stop: main.stop, target: main.target, rr: main.rr, i: main.i,
         targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
@@ -277,7 +295,9 @@
     }
     const head = trade
       ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
-      : bs.dir === 0 ? 'Сетапа нет · тренд неясен' : `Сетапа нет · ищем ${sideName}`;
+      : bs.dir === 0 ? 'Сетапа нет · тренд неясен'
+      : main.step === 3 && bs.dir === d && !vwOk ? `Сетап ${sideName}а есть, но цена ${vw.v === null ? 'в начале дня' : 'не с той стороны DVWAP'} — ждём`
+      : `Сетапа нет · ищем ${sideName}`;
 
     return {
       price: px, atr: a[last], bias: bs, killzone: kz,
@@ -287,6 +307,6 @@
     };
   }
 
-  const api = { analyze, atr, ema, swings, structure, gaps, liquidity, sweeps, bias, killzone, P };
+  const api = { analyze, dvwap, atr, ema, swings, structure, gaps, liquidity, sweeps, bias, killzone, P };
   if (typeof module !== 'undefined') module.exports = api; else root.ICT = api;
 })(this);
