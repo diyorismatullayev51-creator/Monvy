@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -337,6 +337,11 @@ body.home .sessions,body.home .clock{display:none}
 #sg-stats b{white-space:nowrap;font-size:18px}
 .btnote{margin:6px 10px 4px;font-size:12px;line-height:1.4;color:var(--mute)}
 a.scard{display:block;color:inherit;text-decoration:none}
+.scbox{position:relative}.scard.hasbtn{padding-bottom:54px}
+.scbox .sclose{position:absolute;left:14px;bottom:12px;margin:0;z-index:3}
+.sclose{margin-top:8px;padding:7px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.sclose.sc-wait{border-color:var(--line2);background:rgba(255,255,255,.05);color:var(--mute)}
+.sres.man{color:#a78bfa}
 .scard{position:relative;padding:12px 34px 12px 14px}
 .scard .top{gap:12px}
 .scard .top small{margin-left:0;color:var(--mute);font-size:12px;white-space:nowrap}
@@ -1613,10 +1618,30 @@ body,body::before{background:#000}
     const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
     return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };
   const trend = up => `<svg class="spk" viewBox="0 0 48 22" aria-hidden="true"><polyline points="${up ? '1,19 8,15 13,17 20,10 26,12 33,6 39,8 47,2' : '1,4 8,9 13,7 20,13 26,11 33,16 39,14 47,20'}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  // Ручное закрытие сделок демо-счёта: хранится на этом телефоне (localStorage), бот об этом не знает
+  const ekey = e => e.id || (e.at + '|' + symOf(e));
+  let manClosed = {}; try { manClosed = JSON.parse(localStorage.getItem('monvy-closed') || '{}'); } catch (e) { /* приватный режим */ }
+  const saveClosed = () => { try { localStorage.setItem('monvy-closed', JSON.stringify(manClosed)); } catch (e) {} };
+  // Итог с учётом ручного закрытия: «в сделке» → закрыта по цене нажатия; «ждёт вход» → отменена.
+  // Если бот успел увидеть TP/SL раньше нажатия — остаётся его итог.
+  function withManual(e) {
+    const m = manClosed[ekey(e)], r = e.result; if (!m || !e.trade) return e;
+    if (r && ['tp', 'sl', 'be', 'cancel'].includes(r.res) && r.closedAt && r.closedAt <= m.at) return e;
+    if (m.wait) return { ...e, result: { res: 'cancel', closedAt: m.at, manual: true } };
+    const t = safeTrade(e.trade), move = (m.px - t.entry) * (t.side === 'BUY' ? 1 : -1);
+    return { ...e, result: { res: move >= 0 ? 'tp' : 'sl', manual: true, closedAt: m.at, px: m.px, move, pips: symOf(e) === 'XAUUSD' ? Math.round(move / .1) : 0, r: t.entry !== t.stop ? move / Math.abs(t.entry - t.stop) : 0 } };
+  }
+  function closeBtn(ev) {
+    const r = ev.result, st = r ? r.res : 'wait';
+    if (st === 'open') return `<button class="sclose" data-close="${escH(ekey(ev))}">Закрыть позицию</button>`;
+    if (st === 'wait') return `<button class="sclose sc-wait" data-close="${escH(ekey(ev))}" data-wait="1">Отменить ордер</button>`;
+    return '';
+  }
   function sigCard2(ev) {
     const t = safeTrade(ev.trade), sy = symOf(ev), id = SYMS[sy].id, [ic, bg] = COIN[id];
-    return `<a class="scard" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${sy}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
-      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result, ev)}${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+    const btn = closeBtn(ev);
+    return (btn ? '<div class="scbox">' : '') + `<a class="scard${btn ? ' hasbtn' : ''}" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${sy}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result, ev)}${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>` + (btn ? btn + '</div>' : '');
   }
   // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
   // Виртуальный лот для подсчёта денег: из Настроек, иначе 0.04. Золото: 1 лот = 100 унций → 1 пипс (0.1 $) = 10 $ × лот.
@@ -1627,6 +1652,7 @@ body,body::before{background:#000}
   const money = e => { const r = e.result || {}; return r.move !== undefined ? +r.move * SYMS[symOf(e)].c * vLot() : (+r.pips || 0) * 10 * vLot(); };
   function resLine(r, e) {
     if (!r) return '<p class="sres">Итог считается…</p>';
+    if (r.manual) return r.res === 'cancel' ? '<p class="sres man">Ордер отменён вручную</p>' : `<p class="sres man">Закрыто вручную по ${fmt(r.px)} · ${usdS(money(e))}</p>`;
     const gold = symOf(e) === 'XAUUSD', v = (r.res === 'tp' || r.res === 'sl') ? usdS(money(e)) : '';
     const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], be: ['be', 'Б/У — стоп был на входе · 0 $'], open: ['', 'В сделке — ждём TP или SL'],
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
@@ -1658,6 +1684,20 @@ body,body::before{background:#000}
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   let sigFilter = 'all';
   $('sig-list').addEventListener('click', e => {
+    const cb = e.target.closest('[data-close]');
+    if (cb) {
+      e.preventDefault(); e.stopPropagation();
+      const k = cb.dataset.close, ev = (journal && journal.events || []).find(x => ekey(x) === k); if (!ev) return;
+      const sy = symOf(ev), t = safeTrade(ev.trade);
+      if (cb.dataset.wait) { if (!confirm(`Отменить ордер ${sy} ${t.side} по ${fmt(t.entry)}?`)) return; manClosed[k] = { at: Date.now(), wait: true }; }
+      else {
+        const px = sgPx[SYMS[sy].bn]; if (!px) { alert('Нет текущей цены — подожди пару секунд и нажми ещё раз.'); return; }
+        const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * vLot();
+        if (!confirm(`Закрыть ${sy} ${t.side} по ${fmt(px)}? Итог: ${usdS(v)}`)) return;
+        manClosed[k] = { at: Date.now(), px };
+      }
+      saveClosed(); renderSignals(); return;
+    }
     const a = e.target.closest('[data-go]'), t = a && tabs.querySelector(`[data-id="${a.dataset.go}"]`);
     if (t && a.dataset.go !== current.id) t.click();
   });
@@ -1675,7 +1715,7 @@ body,body::before{background:#000}
     renderSignals();
   });
   function renderSignals() {
-    const ev = (journal && journal.events || []).slice().reverse();
+    const ev = (journal && journal.events || []).map(withManual).reverse();
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const list = ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup') && (sigFilter === 'all' || SYMS[symOf(e)].id === sigFilter));
     const os = outcomeStats(week), oa = os;
