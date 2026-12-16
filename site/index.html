@@ -748,15 +748,17 @@ body,body::before{background:#000}
 <!-- Заставка при входе: видео (3.4 с) → надпись → Monvy → сайт открывается шторкой вверх. Один раз за сессию, есть «Пропустить». -->
 <div id="intro" aria-hidden="true">
   <video id="intro-v" muted playsinline autoplay preload="auto"></video>
+  <img id="intro-img" alt="" hidden>
   <script>{ const v = document.getElementById('intro-v'), pc = innerWidth > innerHeight;   // компьютер — версия 16:9 (панели сеткой 2×2), телефон — вертикальная
-    v.poster = pc ? 'intro/poster-pc.jpg' : 'intro/poster.jpg'; v.src = pc ? 'intro/intro-pc.mp4' : 'intro/intro.mp4'; }</script>
+    v.muted = true; v.poster = pc ? 'intro/poster-pc.jpg' : 'intro/poster.jpg'; v.src = pc ? 'intro/intro-pc.mp4' : 'intro/intro.mp4'; }</script>
   <div id="intro-band"><p><span>Don’t do it for them.</span><br><span>Do it for you.</span></p><b class="ibrand">Monvy</b></div>
   <button id="intro-skip" type="button">Пропустить</button>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;will-change:transform}
 #intro.off{transform:translateY(-100%);transition:transform .9s cubic-bezier(.76,0,.24,1);pointer-events:none}
-#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#intro video,#intro-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#intro-img[hidden]{display:none}
 #intro-band{position:absolute;inset:0;background:#000;display:flex;align-items:center;opacity:0}
 #intro-band::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
 #intro-band.on{opacity:1}
@@ -776,18 +778,28 @@ body,body::before{background:#000}
   const el = document.getElementById('intro');
   let seen = false; try { seen = sessionStorage.getItem('monvy-intro') === '1'; sessionStorage.setItem('monvy-intro', '1'); } catch (e) {}
   if (seen || /[?&]nointro\b/.test(location.search)) { el.remove(); return; }
-  const v = document.getElementById('intro-v'), band = document.getElementById('intro-band');
+  const v = document.getElementById('intro-v'), img = document.getElementById('intro-img'), band = document.getElementById('intro-band');
   const TXT = 3.4, OPEN = 5.9;                                 // надпись — после видео; на 5.9 с сайт открывается (шторка 0.9 с)
-  let done = false;
+  let done = false, st = 0, useImg = false;                    // st — когда реально пошла картинка
   const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 950); };
   document.getElementById('intro-skip').onclick = close;
-  const t0 = Date.now(); let endT = 0; v.addEventListener('ended', () => { endT = Date.now(); });
-  const at = () => endT ? TXT + (Date.now() - endT) / 1000 : v.currentTime > 0 ? v.currentTime : (Date.now() - t0) / 1000;
-  const p = v.play(); if (p && p.catch) p.catch(() => {});   // если автозапуск запрещён — таймер всё равно идёт
+  // Видео не пошло (Telegram, режим энергосбережения, запрет автозапуска) — показываем ту же анимацию картинкой WebP: она играет всегда
+  const toImg = () => {
+    if (useImg || done || (v.currentTime > .05 && !v.paused)) return;
+    useImg = true; v.pause(); v.hidden = true; img.hidden = false;
+    img.onload = () => { st = performance.now(); }; img.onerror = () => { st = performance.now() - TXT * 1000; };
+    img.src = innerWidth > innerHeight ? 'intro/intro-pc.webp' : 'intro/intro.webp';
+  };
+  v.addEventListener('playing', () => { if (!useImg && !st) st = performance.now() - v.currentTime * 1000; });
+  const p = v.play(); if (p && p.catch) p.catch(toImg);
+  setTimeout(toImg, 900);
+  const t0 = performance.now();
   (function tick() {
     if (done) return;
-    const s = Math.max(at(), (Date.now() - t0) / 1000 - 1.5);  // видео подвисло на загрузке — не ждём дольше 1.5 с
-    if (s >= TXT - .03 && !band.classList.contains('on')) band.classList.add('on');
+    const now = performance.now();
+    let s = st ? (useImg ? now - st : (v.ended ? now - st : Math.max(v.currentTime * 1000, now - st - 800))) / 1000 : 0;
+    if (!st && now - t0 > 4000) s = TXT;                       // совсем ничего не загрузилось — сразу к надписи
+    if (s >= TXT - .03 && !band.classList.contains('on')) { band.classList.add('on'); if (!st) st = now - TXT * 1000; }
     if (s >= OPEN) return close();
     requestAnimationFrame(tick);
   })();
