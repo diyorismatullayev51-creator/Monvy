@@ -113,7 +113,15 @@ async function main() {
     action: { ...action, lot: cfg.lot, symbol: cfg.symbol, trading: cfg.trade },
   };
   writeJson(path.join(DATA, 'last.json'), last);
-  journal.events.push({ at: out.at, src: out.src, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } });
+  // Проверка идёт каждые 5 минут (GitHub Actions) — в журнал пишем не каждую, а только новое:
+  // новый сигнал (другая сторона или вход), смену статуса рынка или раз в час «пульс».
+  const ev = { at: out.at, src: out.src, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } };
+  const prev = journal.events[journal.events.length - 1];
+  const lastSig = [...journal.events].reverse().find(e => e.trade);
+  const sameSig = ev.trade && lastSig && lastSig.trade.side === ev.trade.side && Math.abs(lastSig.trade.entry - ev.trade.entry) < 0.5 &&
+    (!lastSig.result || !['tp', 'sl', 'cancel'].includes(lastSig.result.res));
+  const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
+  if (!sameSig && !quiet) journal.events.push(ev);
   journal.events = journal.events.slice(-200);
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
   try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }
