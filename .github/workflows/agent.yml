@@ -1,7 +1,10 @@
 name: Monvy agent (5 min)
+# GitHub сильно задерживает расписание «каждые 5 минут» (бывает раз в час),
+# поэтому одна задача живёт ~50 минут и сама проверяет рынок каждые 5 минут.
+# Следующий запуск ждёт в очереди и стартует сразу после — проверки идут без пауз.
 on:
   schedule:
-    - cron: '*/5 * * * 1-5'
+    - cron: '*/10 * * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,13 +14,21 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Проверка рынка
+      - name: Проверка рынка каждые 5 минут
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash agent/cloud.sh
+        run: |
+          end=$(( $(date +%s) + 50*60 ))
+          while :; do
+            start=$(date +%s)
+            bash agent/cloud.sh || echo "Проверка не удалась — следующая через 5 минут"
+            next=$(( start + 300 ))
+            [ $next -ge $end ] && break
+            sleep $(( next - $(date +%s) > 0 ? next - $(date +%s) : 1 ))
+          done
