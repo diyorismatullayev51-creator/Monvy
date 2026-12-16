@@ -673,6 +673,16 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
   .fs{width:32px;height:32px}
 }
 input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
+/* Закрыть / вернуть панели объёма и дельты */
+.pcl{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line2);background:rgba(16,16,22,.95);color:var(--mute);pointer-events:auto}
+.pcl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.pcl:active{color:#fff;background:var(--acc-bg)}
+.panebar{display:flex;gap:8px;margin-top:10px;padding:0 4px}
+.panebar[hidden],.pop[hidden]{display:none}
+.pop{height:36px;padding:0 14px;border-radius:12px;border:1px dashed var(--line2);color:var(--mute);font:500 13px Inter,sans-serif;background:none}
+.pop:active{color:#fff;border-color:var(--acc-line)}
+.card.full .panebar{display:none !important}
+.chart,.volpane{isolation:isolate}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -744,8 +754,9 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
               <div class="legend mono" id="legend"></div>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
             </div>
-            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div></div></div>
-            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта + CVD</span></span><div class="vlegend mono" id="dlegend"></div></div></div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div><button class="pcl" data-pane="vol" aria-label="Закрыть панель объёма" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта + CVD</span></span><div class="vlegend mono" id="dlegend"></div><button class="pcl" data-pane="delta" aria-label="Закрыть панель дельты" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+            <div class="panebar" id="panebar" hidden><button class="pop" data-pane="vol" hidden>+ Объём</button><button class="pop" data-pane="delta" hidden>+ Дельта + CVD</button></div>
             <canvas class="strip" id="strip"></canvas>
             <div class="aib" id="aib">
               <div class="aib-top">
@@ -914,7 +925,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=5"></script>
-<script src="chart.js?v=25"></script>
+<script src="chart.js?v=26"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -1448,6 +1459,21 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
       studies: ['Volume@tv-basicstudies'],
     });
   }
+  // Панели «Объём» и «Дельта + CVD»: крестик закрывает, кнопка снизу возвращает
+  const paneOn = k => load('monvy-pane-' + k) !== 'off';
+  function paneShow(ana) {
+    const v = paneOn('vol'), d = paneOn('delta');
+    $('volpane').hidden = !ana || !v; $('deltapane').hidden = !ana || !d;
+    $('panebar').hidden = !ana || (v && d);
+    $('panebar').querySelector('[data-pane=vol]').hidden = v;
+    $('panebar').querySelector('[data-pane=delta]').hidden = d;
+    if (lwReady) MyChart.panes(v, d);
+  }
+  document.querySelectorAll('.pcl, .pop').forEach(b => b.addEventListener('click', () => {
+    save('monvy-pane-' + b.dataset.pane, b.classList.contains('pcl') ? 'off' : 'on');
+    paneShow(!!current.bn);
+  }));
+
   let shownKey = '';
   function drawChart(keep) {
     showAgent();
@@ -1458,7 +1484,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     $('chart-card').classList.toggle('own', own);
     $('tools').hidden = false; $('vpb').hidden = !own; $('dayb').hidden = !own;
     $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
-    $('volpane').hidden = !ana; $('deltapane').hidden = !ana;
+    paneShow(ana);
     $('aib').hidden = !ana;
     $('idea').hidden = true;
     $('q-name').textContent = current.label;
@@ -1467,7 +1493,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     if (own) $('tv').innerHTML = ''; else drawTv();
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
-      MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn());
+      MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta'));
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
       const k = current.bn + '|' + tf;

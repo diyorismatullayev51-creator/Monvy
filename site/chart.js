@@ -928,10 +928,30 @@ window.MyChart = (() => {
 
   // ── Управление ─────────────────────────────
   // Полный экран: панели объёма скрыты — время показываем под свечами.
-  function fullAxis(on) { chart.timeScale().applyOptions({ visible: on || !show.vol }); }
+  // Время рисуем под самой нижней видимой панелью.
+  let isFull = false, pv = { vol: true, delta: true };
+  function axes() {
+    const v = pv.vol && show.vol, d = pv.delta && !!dchart;
+    chart.timeScale().applyOptions({ visible: isFull || (!v && !d) });
+    if (vchart) vchart.timeScale().applyOptions({ visible: v && !d });
+    if (dchart) dchart.timeScale().applyOptions({ visible: d });
+  }
+  function fullAxis(on) { isFull = on; axes(); }
+  // Панели объёма/дельты закрыты или открыты (из страницы)
+  function panes(vol, delta) {
+    const opened = (vol && !pv.vol) || (delta && !pv.delta);
+    pv = { vol, delta }; axes();
+    if (!opened) return;
+    requestAnimationFrame(() => {
+      if (!host.clientWidth) { fitPanes(); return; }
+      const r = chart.timeScale().getVisibleLogicalRange();
+      if (r) [vchart, dchart].forEach(b => b && b.timeScale().setVisibleLogicalRange(r));
+      redraw();
+    });
+  }
   function toggle(name, on) {
     show[name] = on;
-    if (name === 'vol') chart.timeScale().applyOptions({ visible: !on });
+    if (name === 'vol') axes();
     if (name === 'ict') { if (on && data.length) analyze(); if (!on) { ict = null; tradeLines(); onIdea(null); } }
     redraw();
   }
@@ -1195,5 +1215,5 @@ window.MyChart = (() => {
     if (data.length) chart.timeScale().scrollToRealTime();
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes };
 })();
