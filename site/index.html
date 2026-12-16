@@ -801,6 +801,8 @@ body,body::before{background:#000}
   if (v.requestVideoFrameCallback) { frames = 0; const cnt = () => { frames++; if (!done && !useImg) v.requestVideoFrameCallback(cnt); }; v.requestVideoFrameCallback(cnt); }
   v.addEventListener('playing', () => { if (!useImg && !st) st = performance.now() - v.currentTime * 1000;
     if (frames !== null) setTimeout(() => { if (!useImg && !done && frames < 5) { st = 0; toImg(true); } }, 700); });
+  // Браузер приложения Google (GSA), Facebook, Instagram: видео там часто стоит на первом кадре — сразу WebP
+  if (/\bGSA\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)) toImg(true);
   const p = v.play(); if (p && p.catch) p.catch(toImg);
   setTimeout(toImg, 900);
   setTimeout(() => { if (!useImg && !done && frames === 0) { st = 0; toImg(true); } }, 1600);   // кадров нет совсем — тоже на WebP
