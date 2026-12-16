@@ -738,24 +738,30 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 </style>
 </head>
 <body>
-<!-- Заставка при входе: видео (затемнено) → на 6-й секунде надпись → на 8-й сайт. Один раз за сессию, есть «Пропустить». -->
+<!-- Заставка при входе: видео (1.7 с) → надпись → Monvy → сайт открывается шторкой вверх. Один раз за сессию, есть «Пропустить». -->
 <div id="intro" aria-hidden="true">
   <video id="intro-v" src="intro/intro.mp4" poster="intro/poster.jpg" muted playsinline autoplay preload="auto"></video>
-  <div id="intro-band"><p><span>Don’t do it for them.</span><br><span>Do it for you.</span></p></div>
+  <div id="intro-band"><p><span>Don’t do it for them.</span><br><span>Do it for you.</span></p><b class="ibrand">Monvy</b></div>
   <button id="intro-skip" type="button">Пропустить</button>
 </div>
 <style>
-#intro{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s ease}
-#intro.off{opacity:0;pointer-events:none}
+#intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;will-change:transform}
+#intro.off{transform:translateY(-100%);transition:transform .9s cubic-bezier(.76,0,.24,1);pointer-events:none}
 #intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#intro-band{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;opacity:0}
-#intro-band.on{opacity:1;transition:opacity .15s steps(2)}
-#intro-band p{margin:0;padding:0 8vw;color:#fff;font:700 clamp(26px,7.4vw,112px)/1.1 "HelveticaNeue-CondensedBold","Helvetica Neue","Arial Narrow",Arial,sans-serif;font-stretch:condensed;letter-spacing:-.02em;
-  text-shadow:-1px 0 rgba(255,40,80,.7),1px 0 rgba(0,240,255,.7);opacity:0}
+@media (min-aspect-ratio:3/4){#intro video{object-fit:contain}}   /* компьютер: вертикальное видео целиком, по бокам чёрное */
+#intro-band{position:absolute;inset:0;background:#000;display:flex;align-items:center;opacity:0}
+#intro-band::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
+#intro-band.on{opacity:1}
+#intro-band p{margin:0;padding:0 7vw;color:#fff;font:700 clamp(30px,9vw,120px)/1.12 "HelveticaNeue-CondensedBold","Helvetica Neue","Arial Narrow",Arial,sans-serif;font-stretch:condensed;letter-spacing:-.035em;
+  text-shadow:-1.5px 0 rgba(255,30,70,.8),1.5px 0 rgba(0,235,255,.8);opacity:0}
 #intro-band p span{white-space:nowrap}
-#intro-band.on p{animation:introTxt .5s steps(5) .12s forwards}
-@keyframes introTxt{0%{opacity:0;transform:translateX(-6px)}40%{opacity:1;transform:translateX(4px)}60%{opacity:.4}100%{opacity:1;transform:none}}
-#intro-skip{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));color:rgba(255,255,255,.55);font:600 12px Inter,system-ui,sans-serif;background:none;border:0;padding:6px}
+#intro-band.on p{animation:introTxt .45s steps(5) forwards}
+@keyframes introTxt{0%{opacity:0;transform:translateX(-8px)}30%{opacity:1;transform:translateX(5px)}55%{opacity:.35;transform:translateX(-2px)}100%{opacity:1;transform:none}}
+#intro-band .ibrand{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));color:#fff;font:700 clamp(16px,4.4vw,28px)/1 Inter,system-ui,sans-serif;letter-spacing:.04em;opacity:0}
+#intro-band.on .ibrand{animation:introBrand .6s ease .5s forwards}
+@keyframes introBrand{from{opacity:0;transform:translateY(8px)}to{opacity:.9;transform:none}}
+#intro.off #intro-band p{filter:blur(4px);opacity:.4;transition:filter .5s,opacity .5s}
+#intro-skip{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:2;color:rgba(255,255,255,.55);font:600 12px Inter,system-ui,sans-serif;background:none;border:0;padding:6px}
 </style>
 <script>
 (() => {
@@ -763,17 +769,18 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   let seen = false; try { seen = sessionStorage.getItem('monvy-intro') === '1'; sessionStorage.setItem('monvy-intro', '1'); } catch (e) {}
   if (seen || /[?&]nointro\b/.test(location.search)) { el.remove(); return; }
   const v = document.getElementById('intro-v'), band = document.getElementById('intro-band');
+  const TXT = 1.7, OPEN = 4.2;                                 // надпись — после видео; на 4.2 с сайт открывается (шторка 0.9 с)
   let done = false;
-  const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 650); };
+  const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 950); };
   document.getElementById('intro-skip').onclick = close;
   const t0 = Date.now(); let endT = 0; v.addEventListener('ended', () => { endT = Date.now(); });
-  const at = () => endT ? v.duration + (Date.now() - endT) / 1000 : v.currentTime > 0 ? v.currentTime : (Date.now() - t0) / 1000;
+  const at = () => endT ? TXT + (Date.now() - endT) / 1000 : v.currentTime > 0 ? v.currentTime : (Date.now() - t0) / 1000;
   const p = v.play(); if (p && p.catch) p.catch(() => {});   // если автозапуск запрещён — таймер всё равно идёт
   (function tick() {
     if (done) return;
     const s = Math.max(at(), (Date.now() - t0) / 1000 - 1.5);  // видео подвисло на загрузке — не ждём дольше 1.5 с
-    if (s >= 6 && !band.classList.contains('on')) band.classList.add('on');
-    if (s >= 7.4) return close();                              // ещё 0.6 с — плавный переход, всего 8 с
+    if (s >= TXT - .03 && !band.classList.contains('on')) band.classList.add('on');
+    if (s >= OPEN) return close();
     requestAnimationFrame(tick);
   })();
 })();
