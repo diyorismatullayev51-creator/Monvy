@@ -363,6 +363,60 @@
         "r": 1.42,
         "move": 142.52999999999884
       }
+    },
+    {
+      "id": "chart-xau-1m-1797442560000",
+      "at": "2026-12-16T17:36:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance",
+      "head": "SHORT · R:R 1.27 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3609.12,
+        "stop": 3616.28,
+        "target": 3600,
+        "rr": 1.27,
+        "inZone": false,
+        "stopPips": 72,
+        "targetPips": 91
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797442620000
+      }
+    },
+    {
+      "id": "chart-btc-1m-1797442560000",
+      "at": "2026-12-16T17:36:00.000Z",
+      "sym": "BTCUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance:BTCUSDT",
+      "head": "SHORT · R:R 1.15 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 42881.03,
+        "stop": 43081.78,
+        "target": 42650.98,
+        "rr": 1.15,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797442560000
+      }
     }
   ]
 }
