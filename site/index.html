@@ -351,6 +351,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .scard .top>*{flex-shrink:0}
 .sggrp{display:flex;align-items:center;gap:8px;margin:14px 2px 2px;font-size:15px;font-weight:700;color:var(--text,#f4f4f5)}
 .sggrp:first-child{margin-top:0}
+#sig-list[hidden],#sg-demo[hidden],#sg-active[hidden],#sg-note[hidden]{display:none!important}
 .sgst{margin-top:8px}
 .chips2 .cnt{margin-left:6px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.08);font-size:11px}
 .sggrp span{padding:1px 8px;border-radius:8px;background:rgba(255,255,255,.08);color:var(--mute);font-size:12px;font-weight:600}
@@ -903,7 +904,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
         <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="eth">ETHUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
         <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
-        <div class="card sgstat"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><div class="sgact" id="sg-active"></div><p class="btnote" id="sg-note"></p></div>
+        <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
       </div>
     </section>
 
@@ -1600,6 +1601,8 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     // Счётчики на кнопках статуса
     $('sg-status').querySelectorAll('button').forEach(b => { const n = b.dataset.s === 'all' ? list.length : list.filter(e => rs(e) === b.dataset.s).length;
       b.innerHTML = `${{ all: 'Все', open: 'Активные', wait: 'Ожидание', tp: 'TP', sl: 'SL', cancel: 'Отменённые' }[b.dataset.s]}<span class="cnt">${n}</span>`; });
+    // «Все» — только итог демо-счёта; остальные кнопки — список сделок с этим статусом
+    $('sig-list').hidden = sigStatus === 'all'; $('sg-demo').hidden = sigStatus !== 'all';
     $('sig-list').innerHTML = GROUPS.filter(([k]) => sigStatus === 'all' || k === sigStatus).map(([k, name]) => {
       const g = list.filter(e => rs(e) === k);
       if (sigStatus !== 'all') return g.slice(0, 50).map(sigCard2).join('') || `<p class="sig-empty">${name}: пока нет сделок.</p>`;
