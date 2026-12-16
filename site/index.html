@@ -695,6 +695,10 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .chart .host,#chart-card.own .volpane .host{left:0 !important}
 .chart .legend{left:8px}
 #chart-card.own .wait{left:0}
+/* Итог сигнала на карточке */
+.sres{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.sres.tp{color:var(--up)}
+.sres.sl{color:var(--down)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1403,7 +1407,21 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   function sigCard2(ev) {
     const t = safeTrade(ev.trade), [ic, bg] = COIN.xau;
     return `<a class="scard" href="#chart" data-go="xau"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
-      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result)}${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+  }
+  // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
+  function resLine(r) {
+    if (!r) return '<p class="sres">Итог считается…</p>';
+    const m = { tp: ['tp', `TP ✓ +${+r.pips}п · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${+r.pips}п · −1R`], open: ['', 'В сделке — ждём TP или SL'],
+      wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
+    return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
+  }
+  // Статистика по закрытым сигналам (TP/SL). Ничего не выдумываем: нет закрытых — «—».
+  function outcomeStats(ev) {
+    const c = ev.filter(e => e.result && (e.result.res === 'tp' || e.result.res === 'sl')), w = c.filter(e => e.result.res === 'tp').length;
+    const pips = c.reduce((a, e) => a + (+e.result.pips || 0), 0), r = c.reduce((a, e) => a + (+e.result.r || 0), 0);
+    const sg = x => (x > 0 ? '+' : '') + x;
+    return { n: c.length, win: c.length ? Math.round(100 * w / c.length) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—' };
   }
   function sigCard(ev) {
     const t = safeTrade(ev.trade), a = ev.action || {};
@@ -1430,12 +1448,13 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   function renderSignals() {
     const ev = (journal && journal.events || []).slice().reverse();
     const week = ev.filter(e => Date.now() - new Date(e.at) < 7 * 864e5), c = counts(week), all = counts(ev);
-    const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry) : [];
+    const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup')) : [];
+    const os = outcomeStats(week), oa = outcomeStats(ev);
     $('sig-list').innerHTML = list.slice(0, 50).map(sigCard2).join('') ||
       `<p class="sig-empty">${sigFilter === 'btc' || sigFilter === 'nas' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
-    $('sg-stats').innerHTML = statBox([['Сделок', c.done], ['Винрейт', '—'], ['P&L', '—'], ['Прибыль', '—']]);
-    $('stat-kpi').innerHTML = statBox([['Сделок', all.done], ['Win Rate', '—'], ['P&L', '—'], ['Сигналов', all.sig]]);
-    $('st-kpi').querySelectorAll('b')[1].textContent = all.done;
+    $('sg-stats').innerHTML = statBox([['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.pips], ['Прибыль', os.r]]);
+    $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.pips], ['Сигналов', all.sig]]);
+    { const kb = $('st-kpi').querySelectorAll('b'); kb[0].textContent = oa.win; kb[1].textContent = oa.n; kb[2].textContent = oa.r; }
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
     const last = ev[0], lastSig = ev.find(e => e.trade);

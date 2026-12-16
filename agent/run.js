@@ -18,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const { scan, print } = require('./signal.js');
+const { settle } = require('./outcome.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
 const PIP = 0.1;
@@ -114,6 +115,8 @@ async function main() {
   writeJson(path.join(DATA, 'last.json'), last);
   journal.events.push({ at: out.at, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } });
   journal.events = journal.events.slice(-200);
+  // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
+  try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }
   const keep = Object.keys(journal.days).sort().slice(-14);
   journal.days = Object.fromEntries(keep.map(k => [k, journal.days[k]]));
   writeJson(path.join(DATA, 'journal.json'), journal);
