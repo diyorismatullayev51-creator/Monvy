@@ -738,7 +738,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 </style>
 </head>
 <body>
-<!-- Заставка при входе: видео (1.7 с) → надпись → Monvy → сайт открывается шторкой вверх. Один раз за сессию, есть «Пропустить». -->
+<!-- Заставка при входе: видео (3.4 с) → надпись → Monvy → сайт открывается шторкой вверх. Один раз за сессию, есть «Пропустить». -->
 <div id="intro" aria-hidden="true">
   <video id="intro-v" muted playsinline autoplay preload="auto"></video>
   <script>{ const v = document.getElementById('intro-v'), pc = innerWidth > innerHeight;   // компьютер — версия 16:9 (панели сеткой 2×2), телефон — вертикальная
@@ -770,7 +770,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   let seen = false; try { seen = sessionStorage.getItem('monvy-intro') === '1'; sessionStorage.setItem('monvy-intro', '1'); } catch (e) {}
   if (seen || /[?&]nointro\b/.test(location.search)) { el.remove(); return; }
   const v = document.getElementById('intro-v'), band = document.getElementById('intro-band');
-  const TXT = 1.7, OPEN = 4.2;                                 // надпись — после видео; на 4.2 с сайт открывается (шторка 0.9 с)
+  const TXT = 3.4, OPEN = 5.9;                                 // надпись — после видео; на 5.9 с сайт открывается (шторка 0.9 с)
   let done = false;
   const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 950); };
   document.getElementById('intro-skip').onclick = close;
