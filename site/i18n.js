@@ -208,6 +208,9 @@
     ['Автоматические сделки в диапазоне, подходит для флэта.', 'Automated trades in a range, good for a flat market.', 'Aralıkta otomatik işlemler, yatay piyasa için uygun.'],
     ['Этот раздел добавим на следующих шагах.', 'This section is coming in the next steps.', 'Bu bölüm sonraki adımlarda eklenecek.'],
 
+    ['Активные сделки бота', 'Bot’s active trades', 'Botun aktif işlemleri'], ['В сделке', 'In a trade', 'İşlemde'], ['Ждёт вход (лимит)', 'Waiting for entry (limit)', 'Giriş bekliyor (limit)'],
+    ['Сейчас открытых сделок нет — бот ищет сетап.', 'No open trades right now — the bot is looking for a setup.', 'Şu an açık işlem yok — bot kurulum arıyor.'],
+    ['Вход # · SL # · TP # · сейчас #', 'Entry # · SL # · TP # · now #', 'Giriş # · SL # · TP # · şimdi #'], ['Вход # · SL # · TP #', 'Entry # · SL # · TP #', 'Giriş # · SL # · TP #'], ['сейчас', 'now', 'şimdi'],
     // ── Настройки: «Как работает бот» ──
     ["Как работает бот", "How the bot works", "Bot nasıl çalışır"],
     ["Что бот знает и по каким правилам решает. Всё ниже — ровно то, что записано в его коде.", "What the bot knows and the rules it decides by. Everything below is exactly what is written in its code.", "Botun ne bildiği ve hangi kurallarla karar verdiği. Aşağıdaki her şey tam olarak kodunda yazanlardır."],
@@ -277,12 +280,13 @@
   ];
 
   const CY = /[А-Яа-яЁё]/;
-  const NUM = /\d+(?:[.,]\d+)?/g;
+  // Число: 3654.79, 3 654,79 (русский формат с пробелами), 40
+  const NUM = /\d{1,3}(?:[\u00a0\u202f ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g;
   const L = LANGS.indexOf(lang);
   const norm = k => k.replace(/\s+/g, ' ').trim();
   const exact = new Map();
   // Числа в словаре тоже становятся # — подставляются из текста по порядку
-  const H = x => x.replace(/\d+(?:[.,]\d+)?/g, '#').replace(/#[.,]#/g, '#');
+  const H = x => x.replace(NUM, '#').replace(/#[.,]#/g, '#');
   for (const row of D) { const k = norm(H(row[0])); if (!exact.has(k)) exact.set(k, H(row[L] || row[1])); }
   // Кусочки: длинные первыми; # в ключе — любое число, переносится в перевод
   const LET = 'А-Яа-яЁё';
@@ -290,7 +294,7 @@
   function fragList() {
     if (frags) return frags;
     frags = [...exact].sort((x, y) => y[0].length - x[0].length).map(([k, v]) => {
-      const body = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+').replace(/#/g, '(\\d+(?:[.,]\\d+)?)');
+      const body = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+').replace(/#/g, '(' + NUM.source + ')');
       const re = new RegExp((CY.test(k[0]) ? `(?<![${LET}])` : '') + body + (CY.test(k[k.length - 1]) ? `(?![${LET}])` : ''), 'g');
       return [re, v];
     });
