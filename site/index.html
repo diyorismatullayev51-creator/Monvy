@@ -755,20 +755,17 @@ body,body::before{background:#000}
 </style>
 </head>
 <body>
-<!-- Заставка при входе: видео (3.4 с) → надпись → Monvy → сайт открывается шторкой вверх. Один раз за сессию, есть «Пропустить». -->
+<!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
+     Без <video>: во встроенных браузерах (Google, Telegram) видео часто стоит на первом кадре, а холст работает везде. Один раз за сессию, есть «Пропустить». -->
 <div id="intro" aria-hidden="true">
-  <video id="intro-v" muted playsinline autoplay preload="auto"></video>
-  <img id="intro-img" alt="" hidden>
-  <script>{ const v = document.getElementById('intro-v'), pc = innerWidth > innerHeight;   // компьютер — версия 16:9 (панели сеткой 2×2), телефон — вертикальная
-    v.muted = true; v.poster = pc ? 'intro/poster-pc.jpg' : 'intro/poster.jpg'; v.src = pc ? 'intro/intro-pc.mp4' : 'intro/intro.mp4'; }</script>
+  <canvas id="intro-c"></canvas>
   <div id="intro-band"><p><span>Don’t do it for them.</span><br><span>Do it for you.</span></p><b class="ibrand">Monvy</b></div>
   <button id="intro-skip" type="button">Пропустить</button>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;will-change:transform}
 #intro.off{transform:translateY(-100%);transition:transform .9s cubic-bezier(.76,0,.24,1);pointer-events:none}
-#intro video,#intro-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#intro-img[hidden]{display:none}
+#intro-c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #intro-band{position:absolute;inset:0;background:#000;display:flex;align-items:center;opacity:0}
 #intro-band::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
 #intro-band.on{opacity:1}
@@ -788,35 +785,37 @@ body,body::before{background:#000}
   const el = document.getElementById('intro');
   let seen = false; try { seen = sessionStorage.getItem('monvy-intro') === '1'; sessionStorage.setItem('monvy-intro', '1'); } catch (e) {}
   if (seen || /[?&]nointro\b/.test(location.search)) { el.remove(); return; }
-  const v = document.getElementById('intro-v'), img = document.getElementById('intro-img'), band = document.getElementById('intro-band');
-  const TXT = 3.4, OPEN = 5.9;                                 // надпись — после видео; на 5.9 с сайт открывается (шторка 0.9 с)
-  let done = false, st = 0, useImg = false;                    // st — когда реально пошла картинка
+  const cv = document.getElementById('intro-c'), cx = cv.getContext('2d'), band = document.getElementById('intro-band');
+  const TXT = 3.4, OPEN = 5.9, N = 51, FPS = 15;               // 51 кадр по 1/15 с = 3.4 с; надпись — после кадров, на 5.9 с сайт открывается
+  const pc = innerWidth > innerHeight, pre = pc ? 'intro/f/d' : 'intro/f/p';   // компьютер — 16:9 (панели сеткой 2×2), телефон — вертикальная
+  let done = false, st = 0, shown = -1;
   const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 950); };
   document.getElementById('intro-skip').onclick = close;
-  // Видео не пошло (Telegram, режим энергосбережения, запрет автозапуска) — показываем ту же анимацию картинкой WebP: она играет всегда
-  const toImg = force => {
-    if (useImg || done || (force !== true && v.currentTime > .05 && !v.paused && frames !== 0)) return;
-    useImg = true; v.pause(); v.hidden = true; img.hidden = false;
-    img.onload = () => { st = performance.now(); }; img.onerror = () => { st = performance.now() - TXT * 1000; };
-    img.src = innerWidth > innerHeight ? 'intro/intro-pc.webp' : 'intro/intro.webp';
-  };
-  // Браузер приложения Google и часть встроенных браузеров: время видео идёт, а кадр стоит на месте.
-  // Считаем реально показанные кадры (requestVideoFrameCallback); за 0.7 с после старта меньше 5 — переходим на WebP
-  let frames = null;
-  if (v.requestVideoFrameCallback) { frames = 0; const cnt = () => { frames++; if (!done && !useImg) v.requestVideoFrameCallback(cnt); }; v.requestVideoFrameCallback(cnt); }
-  v.addEventListener('playing', () => { if (!useImg && !st) st = performance.now() - v.currentTime * 1000;
-    if (frames !== null) setTimeout(() => { if (!useImg && !done && frames < 5) { st = 0; toImg(true); } }, 700); });
-  // Браузер приложения Google (GSA), Facebook, Instagram: видео там часто стоит на первом кадре — сразу WebP
-  if (/\bGSA\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)) toImg(true);
-  const p = v.play(); if (p && p.catch) p.catch(toImg);
-  setTimeout(toImg, 900);
-  setTimeout(() => { if (!useImg && !done && frames === 0) { st = 0; toImg(true); } }, 1600);   // кадров нет совсем — тоже на WebP
+  const size = () => { const D = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * D); cv.height = Math.round(innerHeight * D); shown = -1; };
+  size(); addEventListener('resize', size);
+  // Кадры грузим все сразу; старт, когда загружены все (или через 2.5 с — с теми, что есть: недостающий кадр = предыдущий)
+  const fr = [], ok = []; let loaded = 0;
+  const ready = () => { if (!st && !done) st = performance.now(); };
+  for (let i = 0; i < N; i++) {
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { ok[i] = true; if (++loaded === N) ready(); if (i === 0) draw(0); };
+    im.onerror = () => { if (++loaded === N) ready(); };
+    im.src = pre + String(i + 1).padStart(2, '0') + '.webp'; fr.push(im);
+  }
   const t0 = performance.now();
+  function draw(k) {                                           // кадр k, растянутый на экран без полос (как object-fit: cover)
+    while (k > 0 && !ok[k]) k--; if (!ok[k] || k === shown) return; shown = k;
+    const im = fr[k], W = cv.width, H = cv.height, sc = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+    const w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+    cx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+  }
   (function tick() {
     if (done) return;
     const now = performance.now();
-    let s = st ? (useImg ? now - st : (v.ended ? now - st : Math.max(v.currentTime * 1000, now - st - 800))) / 1000 : 0;
+    if (!st && now - t0 > 2500 && loaded > 0) ready();          // медленный интернет — не ждём все кадры
+    let s = st ? (now - st) / 1000 : 0;
     if (!st && now - t0 > 4000) s = TXT;                       // совсем ничего не загрузилось — сразу к надписи
+    if (st && s < TXT) draw(Math.min(N - 1, Math.floor(s * FPS)));
     if (s >= TXT - .03 && !band.classList.contains('on')) { band.classList.add('on'); if (!st) st = now - TXT * 1000; }
     if (s >= OPEN) return close();
     requestAnimationFrame(tick);
