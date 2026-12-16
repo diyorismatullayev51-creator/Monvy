@@ -919,7 +919,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
             <label>Риск, %<input id="set-risk" inputmode="decimal" placeholder="1"></label>
             <label>Лот (если всегда один)<input id="set-lot" inputmode="decimal" placeholder="авто"></label>
             <label>Цена в MT5 сейчас<input id="set-mt5" inputmode="decimal" placeholder="для поправки"></label>
-            <label class="chk"><input type="checkbox" id="set-fix"> Свои стоп и тейк (золото, в пипсах)</label>
+            <label class="chk"><input type="checkbox" id="set-fix"> Фиксированные стоп и тейк (золото, в пипсах). Выключено — стоп за экстремумом, не шире 150п</label>
             <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="40"></label>
             <label>Тейк, пипсов (от–до)<input id="set-tp" inputmode="text" placeholder="100-150"></label>
             <label class="chk"><input type="checkbox" id="set-sound"> Звук при новом сетапе</label>
@@ -927,7 +927,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
             <small id="set-note"></small>
           </form>
         </div>
-        <p class="hsub">Облачный агент торгует по своим настройкам: лот 0.01, стоп 40п, тейк 100–150п, только демо. Поменять их — напиши мне.</p>
+        <p class="hsub">Облачный агент торгует по своим настройкам: стоп за экстремумом (не шире 150п), тейк — ближайшая ликвидность не меньше 1R, только демо. Поменять их — напиши мне.</p>
       </div>
     </section>
 
@@ -942,7 +942,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script src="ict.js?v=6"></script>
+<script src="ict.js?v=7"></script>
 <script src="chart.js?v=29"></script>
 <script src="bot.js?v=1"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
@@ -1063,6 +1063,9 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 40, tp1: 100, tp2: 150 });
   // Стоп по умолчанию теперь 40п (просьба пользователя): старое значение 35 по умолчанию меняем один раз
   if (load('monvy-sl40') !== '1') { if (+sets.sl === 35) sets.sl = 40; save('monvy-sl40', '1'); save('monvy-trade', JSON.stringify(sets)); }   // правила пользователя по золоту
+  // 16.12: по умолчанию стоп за экстремумом, сигналы со стопом шире 150п пропускаем (проверено на истории 2023–2026). Переключаем один раз.
+  const MAX_SL = 150;
+  if (load('monvy-ext150') !== '1') { sets.fix = false; save('monvy-ext150', '1'); save('monvy-trade', JSON.stringify(sets)); }
   const saveSets = () => save('monvy-trade', JSON.stringify(sets));
   let lastIdea = null, lastKey = {}, audio = null;
   const num = v => { const x = parseFloat(String(v).replace(',', '.').replace(/\s/g, '')); return isFinite(x) ? x : null; };
@@ -1190,7 +1193,8 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
       onTool: t => document.querySelectorAll('#dtools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t)),
       planOpts: () => {
         const spec = MT5[current.id];
-        if (!spec || !spec.pip || !sets.fix) return {};
+        if (!spec || !spec.pip) return {};
+        if (!sets.fix) return { maxStop: MAX_SL * spec.pip };
         return { fixed: { stop: sets.sl * spec.pip, tpMin: sets.tp1 * spec.pip, tpMax: sets.tp2 * spec.pip } };
       },
       onTick: q => {
@@ -1468,7 +1472,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
       const pnl = sig.reduce((a, e) => a + (e.result && (e.result.res === 'tp' || e.result.res === 'sl') ? (+e.result.pips || 0) * 10 * vLot() : 0), 0);
       const bal = DEMO_START + pnl;
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
-      $('sg-note').textContent = `Сигналов: ${sig.length} · в сделке: ${k('open')} · ждут вход: ${k('wait')} · отменено (вход не исполнился): ${k('cancel')}. Лот ${vLot()}: стоп −${(40 * 10 * vLot()).toFixed(0)} $, тейк +${(100 * 10 * vLot()).toFixed(0)}–${(150 * 10 * vLot()).toFixed(0)} $.` + (bal <= 0 ? ' Счёт слит — депозит закончился.' : '');
+      $('sg-note').textContent = `Сигналов: ${sig.length} · в сделке: ${k('open')} · ждут вход: ${k('wait')} · отменено (вход не исполнился): ${k('cancel')}. Лот ${vLot()}: стоп за экстремумом, максимум 150п = −${(150 * 10 * vLot()).toFixed(0)} $.` + (bal <= 0 ? ' Счёт слит — депозит закончился.' : '');
     }
     $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.pips], ['Сигналов', all.sig]]);
     { const kb = $('st-kpi').querySelectorAll('b'); kb[0].textContent = oa.win; kb[1].textContent = oa.n; kb[2].textContent = oa.usd; }
@@ -1491,8 +1495,8 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
       ['Расписание', 'каждый час, пн–пт'],
       ['Стратегия', 'Smart Trend (ICT)'],
       ['Торговля в MT5', a.trading ? 'включена (демо)' : 'выключена — ждёт MetaApi'],
-      ['Лот', a.lot ? String(+a.lot) : '0.01'],
-      ['Стоп / тейк', '40п / 100–150п'],
+      ['Лот', a.lot ? String(+a.lot) : '0.04'],
+      ['Стоп / тейк', 'за экстремумом (до 150п) / ликвидность ≥ 1R'],
       ['Лимиты', '2 сделки в день · −3% стоп'],
     ].map(([k, v]) => `<div><span>${k}</span><b>${escH(v)}</b></div>`).join('');
   }

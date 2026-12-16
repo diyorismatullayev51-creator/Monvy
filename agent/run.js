@@ -29,7 +29,7 @@ const cfg = {
   account: env.MONVY_ACCOUNT || '',
   host: env.MONVY_METAAPI_HOST || '',
   symbol: env.MONVY_SYMBOL || 'XAUUSD',          // на счетах Exness Standard бывает XAUUSDm
-  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.01),
+  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.04),
   dry: process.argv.includes('--dry'),            // всё посчитать, но заявку не отправлять
 };
 
