@@ -8,9 +8,10 @@ indicator("Monvy · ICT + DVWAP", shorttitle = "Monvy", overlay = true, max_bars
 
 // ── Настройки ──────────────────────────────
 htfTf   = input.timeframe("240", "Старший ТФ для тренда")
-useFix  = input.bool(true, "Фиксированные стоп и тейк (как в Monvy)", group = "Сделка")
+useFix  = input.bool(false, "Фиксированные стоп и тейк (выкл. = стоп за экстремумом)", group = "Сделка")
 pip     = input.float(0.1, "1 пипс в цене (золото = 0.1)", group = "Сделка")
-slP     = input.int(40, "Стоп, пипсов", group = "Сделка")
+slP     = input.int(40, "Стоп, пипсов (если фиксированный)", group = "Сделка")
+maxSlP  = input.int(150, "Макс. стоп за экстремумом, пипсов (шире — пропуск)", group = "Сделка")
 tp1P    = input.int(100, "Тейк от, пипсов", group = "Сделка")
 tp2P    = input.int(150, "Тейк до, пипсов", group = "Сделка")
 waitH   = input.int(6, "Сколько часов ждать вход", group = "Сделка")
@@ -335,7 +336,8 @@ if barstate.isconfirmed and lDir == 0 and not na(bias) and bias != 0 and not na(
                 okR = not na(pr) and (entry - pr) * dd <= 0
                 okD = not na(pd) and (entry - pd) * dd <= 0
                 pOk := okR or okD or (na(pr) and na(pd))
-            if not dead and vwOk and pOk
+            sOk = useFix or risk <= maxSlP * pip + 1e-9
+            if not dead and vwOk and pOk and sOk
                 lDir := dd
                 lE := entry
                 lS := stop

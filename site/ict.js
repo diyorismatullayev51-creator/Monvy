@@ -313,10 +313,13 @@
       if (main.tight) checks.push({ ok: false, text: 'Фиксированный стоп ближе экстремума sweep — его могут выбить' });
       if (main.targetKind !== 'fixed') checks.push({ ok: true, text: `Тейк на ликвидности (${KIND[main.targetKind] ? KIND[main.targetKind](d) : main.targetKind})` });
     }
+    // Стоп за экстремумом: если он шире лимита (opts.maxStop, в цене) — сигнал пропускаем (проверено на истории 2023–2026)
+    const sOk = fx || !opts.maxStop || main.step !== 3 || Math.abs(main.entry - main.stop) <= opts.maxStop + 1e-9;
+    if (main.step === 3 && !fx && opts.maxStop) checks.push({ ok: sOk, text: sOk ? `Стоп за экстремумом в пределах лимита` : `Стоп за экстремумом слишком широкий — пропускаем сигнал` });
     if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
 
     let trade = null;
-    if (main.step === 3 && bs.dir === d && vwOk && pOk) {
+    if (main.step === 3 && bs.dir === d && vwOk && pOk && sOk) {
       trade = {
         dir: d, entry: main.entry, stop: main.stop, target: main.target, rr: main.rr, i: main.i,
         targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
@@ -326,6 +329,7 @@
     const head = trade
       ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
       : bs.dir === 0 ? 'Сетапа нет · тренд неясен'
+      : main.step === 3 && bs.dir === d && vwOk && pOk && !sOk ? `Сетап ${sideName}а есть, но стоп за экстремумом слишком широкий — пропускаем`
       : main.step === 3 && bs.dir === d && vwOk && !pOk ? `Сетап ${sideName}а есть, но вход ${d > 0 ? 'выше' : 'ниже'} POC — ждём цену ${d > 0 ? 'дешевле' : 'дороже'}`
       : main.step === 3 && bs.dir === d && !vwOk ? `Сетап ${sideName}а есть, но цена ${vw.v === null ? 'в начале дня' : 'не с той стороны DVWAP'} — ждём`
       : `Сетапа нет · ищем ${sideName}`;
