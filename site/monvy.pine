@@ -1,0 +1,337 @@
+//@version=5
+// Monvy · ICT + DVWAP — та же стратегия, что на сайте Monvy, но на настоящих котировках TradingView.
+// Модель: тренд старшего ТФ → сбор ликвидности → слом структуры (MSS/BOS) → FVG/IFVG → вход на ретесте.
+// Фильтр из урока AMT: лонг только выше DVWAP дня, шорт только ниже.
+// Сигнал фиксируется и держится до стопа или тейка (или отменяется, если вход не случился).
+// Это авто-анализ по правилам, не совет. Решение и риск — ваши.
+indicator("Monvy · ICT + DVWAP", shorttitle = "Monvy", overlay = true, max_bars_back = 1000, max_boxes_count = 300, max_labels_count = 300)
+
+// ── Настройки ──────────────────────────────
+htfTf   = input.timeframe("240", "Старший ТФ для тренда")
+useFix  = input.bool(true, "Фиксированные стоп и тейк (как в Monvy)", group = "Сделка")
+pip     = input.float(0.1, "1 пипс в цене (золото = 0.1)", group = "Сделка")
+slP     = input.int(35, "Стоп, пипсов", group = "Сделка")
+tp1P    = input.int(100, "Тейк от, пипсов", group = "Сделка")
+tp2P    = input.int(150, "Тейк до, пипсов", group = "Сделка")
+waitH   = input.int(6, "Сколько часов ждать вход", group = "Сделка")
+useVw   = input.bool(true, "Фильтр DVWAP (лонг выше, шорт ниже)", group = "Фильтры")
+showVw  = input.bool(true, "Показывать DVWAP", group = "Вид")
+showTab = input.bool(true, "Таблица: статус и итоги", group = "Вид")
+
+// Параметры модели (как в ict.js)
+FVG_MIN  = 0.05   // FVG меньше 0.05·ATR не считаем
+LOOKBACK = 80     // сбор ликвидности ищем за последние 80 свечей
+MSS_IN   = 30     // слом структуры не позже чем через 30 свечей после сбора
+STOP_PAD = 0.1    // запас стопа за экстремумом, в ATR (если стоп не фиксированный)
+
+// ── Типы ──────────────────────────────────
+type Zone
+    int dir
+    float lo
+    float hi
+    float ce
+    int born
+    int inv
+    string state
+    bool ended
+
+type Level
+    int side
+    float p
+    int from
+    int swept
+
+type Sweep
+    int dir
+    int bar
+    float ext
+
+bi  = bar_index
+atr = ta.atr(14)
+
+// ── Тренд старшего ТФ: структура + EMA 50/200 (по закрытым свечам) ──
+f_bias() =>
+    var float sh = na
+    var float sl = na
+    var int tr = 0
+    if high[1] > high[2] and high[1] >= high
+        sh := high[1]
+    if low[1] < low[2] and low[1] <= low
+        sl := low[1]
+    if not na(sh) and close > sh
+        tr := 1
+        sh := na
+    else if not na(sl) and close < sl
+        tr := -1
+        sl := na
+    e50 = ta.ema(close, 50)
+    e200 = ta.ema(close, 200)
+    sc = tr + math.sign(close - e50) + math.sign(e50 - e200)
+    b = math.abs(sc) >= 2 ? math.sign(sc) : 0.0
+    b[1]
+
+bias = request.security(syminfo.tickerid, htfTf, f_bias(), lookahead = barmerge.lookahead_on)
+
+// ── День и неделя по UTC (как дневная свеча Exness MT5) ──
+dayU    = math.floor(time / 86400000)
+newDay  = dayU != dayU[1]
+weekU   = math.floor((dayU + 3) / 7)
+newWeek = weekU != weekU[1]
+var int nDay = 0
+nDay := newDay ? 1 : nDay + 1
+vw = ta.vwap(hlc3, newDay)
+intraday = timeframe.in_seconds() <= 3600
+plot(showVw and intraday and not newDay ? vw : na, "DVWAP", color = color.new(#4fc3f7, 0), linewidth = 2, style = plot.style_linebr)
+
+// ── Структура рабочего ТФ: события слома (BOS/MSS) ──
+var float sSh = na
+var float sSl = na
+var evUp = array.new_int()
+var evDn = array.new_int()
+if high[1] > high[2] and high[1] >= high
+    sSh := high[1]
+if low[1] < low[2] and low[1] <= low
+    sSl := low[1]
+if not na(sSh) and close > sSh
+    evUp.push(bi)
+    sSh := na
+else if not na(sSl) and close < sSl
+    evDn.push(bi)
+    sSl := na
+if evUp.size() > 60
+    evUp.shift()
+if evDn.size() > 60
+    evDn.shift()
+
+// ── FVG / IFVG ──
+var zones = array.new<Zone>()
+if zones.size() > 0
+    for i = zones.size() - 1 to 0
+        z = zones.get(i)
+        c = close
+        if z.state == "ifvg"
+            if z.dir == 1 ? c > z.hi : c < z.lo
+                z.ended := true
+        else
+            if z.dir == 1 ? c < z.lo : c > z.hi
+                z.dir := -z.dir
+                z.state := "ifvg"
+                z.inv := bi
+            else if z.state == "fvg" and (z.dir == 1 ? c < z.ce : c > z.ce)
+                z.state := "weak"
+        if z.ended or bi - z.born > 400
+            zones.remove(i)
+if not na(atr) and bi >= 2
+    if low > high[2] and low - high[2] >= FVG_MIN * atr
+        zones.push(Zone.new(1, high[2], low, (high[2] + low) / 2, bi, -1, "fvg", false))
+    else if high < low[2] and low[2] - high >= FVG_MIN * atr
+        zones.push(Zone.new(-1, high, low[2], (high + low[2]) / 2, bi, -1, "fvg", false))
+if zones.size() > 80
+    zones.shift()
+
+// ── Ликвидность: swing (5 свечей), PDH/PDL, PWH/PWL ──
+var levels = array.new<Level>()
+if high[2] > high[3] and high[2] > high[4] and high[2] >= high[1] and high[2] >= high
+    levels.push(Level.new(1, high[2], bi + 1, -1))
+if low[2] < low[3] and low[2] < low[4] and low[2] <= low[1] and low[2] <= low
+    levels.push(Level.new(-1, low[2], bi + 1, -1))
+var float dH = na
+var float dL = na
+var float wH = na
+var float wL = na
+if newDay
+    if not na(dH)
+        levels.push(Level.new(1, dH, bi, -1))
+        levels.push(Level.new(-1, dL, bi, -1))
+    dH := high
+    dL := low
+else
+    dH := math.max(nz(dH, high), high)
+    dL := math.min(nz(dL, low), low)
+if newWeek
+    if not na(wH)
+        levels.push(Level.new(1, wH, bi, -1))
+        levels.push(Level.new(-1, wL, bi, -1))
+    wH := high
+    wL := low
+else
+    wH := math.max(nz(wH, high), high)
+    wL := math.min(nz(wL, low), low)
+
+// Сбор ликвидности: тень за уровнем и закрытие телом обратно
+var sweeps = array.new<Sweep>()
+if levels.size() > 0
+    for i = levels.size() - 1 to 0
+        l = levels.get(i)
+        if l.swept < 0 and bi >= l.from
+            if l.side > 0 and high > l.p
+                l.swept := bi
+                if close < l.p
+                    sweeps.push(Sweep.new(-1, bi, high))
+            else if l.side < 0 and low < l.p
+                l.swept := bi
+                if close > l.p
+                    sweeps.push(Sweep.new(1, bi, low))
+        if l.swept >= 0 and bi - l.swept > 400
+            levels.remove(i)
+if levels.size() > 250
+    levels.shift()
+if sweeps.size() > 60
+    sweeps.shift()
+
+// ── Зафиксированная сделка ──
+var int   lDir  = 0
+var float lE    = na
+var float lS    = na
+var float lT    = na
+var bool  lFill = false
+var int   lAt   = na
+var int   lBar  = na
+var box   bRisk = na
+var box   bRew  = na
+var int   nTp = 0
+var int   nSl = 0
+var int   nCx = 0
+var float sumR = 0.0
+
+// Проверка: закрылась ли сделка (как на сайте: сначала вход, потом стоп, потом тейк)
+if barstate.isconfirmed and lDir != 0 and bi > lBar
+    string res = ""
+    if not lFill
+        if lDir > 0 ? high >= lT : low <= lT
+            res := "cancel"
+        else if lDir > 0 ? low <= lE : high >= lE
+            lFill := true
+    if res == "" and lFill
+        if lDir > 0 ? low <= lS : high >= lS
+            res := "sl"
+        else if lDir > 0 ? high >= lT : low <= lT
+            res := "tp"
+    if res == "" and not lFill and time - lAt > waitH * 3600000
+        res := "cancel"
+    if res != ""
+        rr = math.abs(lT - lE) / math.abs(lE - lS)
+        side = lDir > 0 ? "LONG" : "SHORT"
+        if res == "tp"
+            nTp += 1
+            sumR += rr
+            label.new(bi, lT, "TP ✓ +" + str.tostring(rr, "#.##") + "R", color = color.new(color.green, 10), textcolor = color.white, style = lDir > 0 ? label.style_label_down : label.style_label_up, size = size.small)
+            alert("Monvy: " + side + " " + syminfo.ticker + " закрыт по тейку " + str.tostring(lT, format.mintick), alert.freq_once_per_bar_close)
+        else if res == "sl"
+            nSl += 1
+            sumR -= 1
+            label.new(bi, lS, "SL ✗ −1R", color = color.new(color.red, 10), textcolor = color.white, style = lDir > 0 ? label.style_label_up : label.style_label_down, size = size.small)
+            alert("Monvy: " + side + " " + syminfo.ticker + " закрыт по стопу " + str.tostring(lS, format.mintick), alert.freq_once_per_bar_close)
+        else
+            nCx += 1
+            label.new(bi, lE, "отменён", color = color.new(color.gray, 30), textcolor = color.white, style = label.style_label_left, size = size.tiny)
+        bRisk.set_right(bi)
+        bRew.set_right(bi)
+        lDir := 0
+
+// Пока сделка открыта — рамка тянется до текущей свечи
+if lDir != 0
+    bRisk.set_right(bi + 3)
+    bRew.set_right(bi + 3)
+
+// ── Поиск нового сетапа (только когда нет зафиксированной сделки) ──
+if barstate.isconfirmed and lDir == 0 and not na(bias) and bias != 0 and not na(atr)
+    int dd = bias > 0 ? 1 : -1
+    // 1. Последний сбор ликвидности в нашу сторону
+    int sBar = na
+    float sExt = na
+    if sweeps.size() > 0
+        for i = sweeps.size() - 1 to 0
+            s = sweeps.get(i)
+            if s.dir == dd
+                if s.bar >= bi - LOOKBACK
+                    sBar := s.bar
+                    sExt := s.ext
+                break
+    // 2. Слом структуры после сбора
+    int mBar = na
+    if not na(sBar)
+        ev = evDn
+        if dd > 0
+            ev := evUp
+        if ev.size() > 0
+            for i = 0 to ev.size() - 1
+                e = ev.get(i)
+                if e >= sBar and e - sBar <= MSS_IN
+                    mBar := e
+                    break
+    // 3. Зона FVG/IFVG после сбора
+    Zone zn = na
+    if not na(mBar) and zones.size() > 0
+        for i = 0 to zones.size() - 1
+            z = zones.get(i)
+            if z.dir == dd and not z.ended and z.state != "weak" and (z.state == "ifvg" ? z.inv >= sBar : z.born >= sBar)
+                zn := z
+    if not na(zn)
+        since = zn.state == "ifvg" ? zn.inv : zn.born
+        // экстремум от сбора до слома/зоны
+        ext = sExt
+        endB = math.max(mBar, since)
+        for k = 0 to bi - sBar
+            j = bi - k
+            if j <= endB
+                ext := dd > 0 ? math.min(ext, low[k]) : math.max(ext, high[k])
+        inZone = close <= zn.hi and close >= zn.lo
+        entry = inZone ? close : dd > 0 ? zn.hi : zn.lo
+        stop = useFix ? entry - dd * slP * pip : ext - dd * STOP_PAD * atr
+        risk = (entry - stop) * dd
+        if risk > 0
+            // цель — ближайшая нетронутая ликвидность (в коридоре тейка, если фиксированный)
+            float tgt = na
+            float best = na
+            if levels.size() > 0
+                for i = 0 to levels.size() - 1
+                    l = levels.get(i)
+                    dist = (l.p - entry) * dd
+                    if l.side == dd and (l.swept < 0 or l.swept > since) and dist > 0
+                        ok = useFix ? (dist >= tp1P * pip and dist <= tp2P * pip) : dist >= risk
+                        if ok and (na(best) or dist < best)
+                            best := dist
+                            tgt := l.p
+            target = na(tgt) ? entry + dd * (useFix ? tp1P * pip : 2 * risk) : tgt
+            // сетап уже отработал? (стоп или цель после зоны)
+            dead = false
+            if bi - since - 1 >= 0
+                for k = 0 to bi - since - 1
+                    if dd > 0 ? (low[k] <= stop or high[k] >= target) : (high[k] >= stop or low[k] <= target)
+                        dead := true
+                        break
+            // 4. Фильтр DVWAP
+            vwOk = not useVw or not intraday or na(vw) or volume == 0 or (nDay >= 4 and (close - vw) * dd > 0)
+            if not dead and vwOk
+                lDir := dd
+                lE := entry
+                lS := stop
+                lT := target
+                lFill := inZone
+                lAt := time
+                lBar := bi
+                rr = math.abs(target - entry) / risk
+                bRisk := box.new(bi, math.max(entry, stop), bi + 3, math.min(entry, stop), border_color = color.new(color.red, 20), bgcolor = color.new(color.red, 78))
+                bRew := box.new(bi, math.max(entry, target), bi + 3, math.min(entry, target), border_color = color.new(color.green, 20), bgcolor = color.new(color.green, 80))
+                side = dd > 0 ? "LONG" : "SHORT"
+                txt = side + " · R:R " + str.tostring(rr, "#.##") + "\nВход " + str.tostring(entry, format.mintick) + "\nSL " + str.tostring(stop, format.mintick) + "\nTP " + str.tostring(target, format.mintick)
+                label.new(bi, stop, txt, color = dd > 0 ? color.new(color.green, 15) : color.new(color.red, 15), textcolor = color.white, style = dd > 0 ? label.style_label_up : label.style_label_down, size = size.small)
+                alert("Monvy: " + side + " " + syminfo.ticker + " · вход " + str.tostring(entry, format.mintick) + (inZone ? " (по рынку)" : " (лимит)") + " · SL " + str.tostring(stop, format.mintick) + " · TP " + str.tostring(target, format.mintick), alert.freq_once_per_bar_close)
+
+// ── Таблица: статус и итоги на этом графике ──
+var table tb = table.new(position.top_right, 2, 6, bgcolor = color.new(#111118, 10), border_width = 0)
+if showTab and barstate.islast
+    tb.cell(0, 0, "Тренд " + htfTf, text_color = color.gray, text_size = size.small)
+    tb.cell(1, 0, bias > 0 ? "вверх" : bias < 0 ? "вниз" : "неясен", text_color = bias > 0 ? color.green : bias < 0 ? color.red : color.gray, text_size = size.small)
+    tb.cell(0, 1, "Сигнал", text_color = color.gray, text_size = size.small)
+    tb.cell(1, 1, lDir == 0 ? "нет — ищем" : (lDir > 0 ? "LONG" : "SHORT") + (lFill ? " · в сделке" : " · ждём вход"), text_color = lDir > 0 ? color.green : lDir < 0 ? color.red : color.gray, text_size = size.small)
+    tb.cell(0, 2, "DVWAP", text_color = color.gray, text_size = size.small)
+    tb.cell(1, 2, na(vw) or not intraday ? "—" : close > vw ? "цена выше" : "цена ниже", text_color = color.white, text_size = size.small)
+    n = nTp + nSl
+    tb.cell(0, 3, "Сделок (история)", text_color = color.gray, text_size = size.small)
+    tb.cell(1, 3, str.tostring(n) + " · TP " + str.tostring(nTp) + " / SL " + str.tostring(nSl), text_color = color.white, text_size = size.small)
+    tb.cell(0, 4, "Винрейт", text_color = color.gray, text_size = size.small)
+    tb.cell(1, 4, n > 0 ? str.tostring(100.0 * nTp / n, "#") + "%" : "—", text_color = color.white, text_size = size.small)
+    tb.cell(0, 5, "Итог, R", text_color = color.gray, text_size = size.small)
+    tb.cell(1, 5, n > 0 ? str.tostring(sumR, "#.#") + "R (без спреда)" : "—", text_color = sumR >= 0 ? color.green : color.red, text_size = size.small)

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monvy · индикатор для TradingView</title>
+<style>
+:root{--bg:#08080c;--panel:#111118;--line:rgba(255,255,255,.08);--ink:#f5f5f7;--mute:#b4b4bf;--acc:#a27bff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+main{max-width:720px;margin:0 auto}
+a{color:var(--acc)}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{color:var(--mute);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+ol{margin:0;padding-left:22px}
+li{margin:6px 0}
+b{color:#fff}
+button{width:100%;height:50px;border:0;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font:600 17px Inter,system-ui,sans-serif}
+button:active{opacity:.85}
+.ok{color:#34d399;text-align:center;min-height:24px;margin:8px 0 0}
+pre{margin:12px 0 0;max-height:260px;overflow:auto;background:#000;border:1px solid var(--line);border-radius:12px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#d4d4d8;white-space:pre}
+.warn{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Индикатор Monvy для TradingView</h1>
+  <p class="sub">Та же стратегия, что на сайте: тренд 4H → сбор ликвидности → слом структуры → FVG → вход, фильтр DVWAP. Работает на настоящих котировках XAUUSD в вашем TradingView. Пароль никому давать не нужно.</p>
+
+  <div class="card">
+    <button id="copy">Скопировать код</button>
+    <p class="ok" id="msg"></p>
+    <pre id="code">Загружаю…</pre>
+  </div>
+
+  <div class="card">
+    <b>Шаг 1. Один раз добавить индикатор</b>
+    <p class="warn">В приложении TradingView на iPhone нет редактора кода, поэтому один раз нужен сайт TradingView в полной версии (на компьютере или в Safari).</p>
+    <ol>
+      <li>Нажмите <b>«Скопировать код»</b> выше.</li>
+      <li>Откройте в Safari <b>tradingview.com/chart</b> и войдите в свой аккаунт.</li>
+      <li>На iPhone: нажмите <b>«аА»</b> слева в адресной строке → <b>«Запросить настольный веб-сайт»</b>.</li>
+      <li>Внизу графика откройте вкладку <b>«Редактор Pine»</b> (Pine Editor).</li>
+      <li>Выделите весь текст в редакторе и вставьте скопированный код вместо него.</li>
+      <li>Нажмите <b>«Сохранить»</b> (назовите Monvy), затем <b>«Добавить на график»</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <b>Шаг 2. Смотреть в приложении на iPhone</b>
+    <ol>
+      <li>Откройте приложение TradingView, график <b>XAUUSD</b> (OANDA или ваш брокер, если есть).</li>
+      <li>Таймфрейм <b>15m</b> или <b>5m</b>.</li>
+      <li><b>Индикаторы</b> → <b>«Мои скрипты»</b> → <b>Monvy · ICT + DVWAP</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <b>Шаг 3. Уведомления на телефон</b>
+    <ol>
+      <li>На графике с индикатором нажмите <b>«Оповещения»</b> (будильник) → <b>«+»</b>.</li>
+      <li>Условие: <b>Monvy · ICT + DVWAP</b> → <b>«Любой вызов функции alert()»</b>.</li>
+      <li>Включите <b>«Уведомление в приложении»</b> и сохраните.</li>
+    </ol>
+    <p class="warn">Придёт: новый сигнал (вход, SL, TP), закрытие по тейку или по стопу.</p>
+  </div>
+
+  <div class="card warn">
+    <b>Что на графике:</b> зелёная/красная рамка — сделка (тейк/стоп), подпись с входом, SL и TP. Сигнал держится до SL или TP. Голубая линия — DVWAP. Таблица справа: тренд, текущий сигнал и итоги по истории этого графика (без спреда).<br><br>
+    Настройки (шестерёнка у индикатора): стоп и тейк в пипсах, старший ТФ, фильтр DVWAP.<br><br>
+    Авто-анализ по правилам курса, не совет. Решение и риск — ваши. Сначала проверяйте на демо.
+  </div>
+  <p><a href="./#chart">← Назад в Monvy</a></p>
+</main>
+<script>
+(async () => {
+  const pre = document.getElementById('code'), msg = document.getElementById('msg');
+  let code = '';
+  try { code = await (await fetch('monvy.pine?v=1', { cache: 'no-store' })).text(); pre.textContent = code; }
+  catch (e) { pre.textContent = 'Не удалось загрузить код. Обновите страницу.'; }
+  document.getElementById('copy').addEventListener('click', async () => {
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); msg.textContent = 'Скопировано ✓ Теперь вставьте в Редактор Pine'; }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents(pre);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      msg.textContent = 'Код выделен — нажмите «Скопировать» в меню';
+    }
+  });
+})();
+</script>
+</body>
+</html>
