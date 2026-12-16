@@ -107,13 +107,13 @@ async function main() {
 
   const f = sig || out.frames[0];
   const last = {
-    at: out.at, symbol: out.symbol, settings: out.settings,
+    at: out.at, symbol: out.symbol, src: out.src, settings: out.settings,
     tf: f.tf, price: f.price, head: f.head, killzone: f.killzone, bias: f.bias, checks: f.checks,
     trade: sig ? sig.trade : null,
     action: { ...action, lot: cfg.lot, symbol: cfg.symbol, trading: cfg.trade },
   };
   writeJson(path.join(DATA, 'last.json'), last);
-  journal.events.push({ at: out.at, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } });
+  journal.events.push({ at: out.at, src: out.src, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } });
   journal.events = journal.events.slice(-200);
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
   try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }

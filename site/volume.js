@@ -414,7 +414,7 @@
       view.right = fly.i + (plotW() - view.bw / 2 - xTarget) / view.bw;
       if (k >= 1) fly = null; dirty = true;
     } else if (Math.abs(vel) > 0.02 && !g) {
-      view.right -= vel * dt / view.bw; vel *= Math.pow(0.88, dt / 16); clampView(); dirty = true;
+      view.right -= vel * (dt / 16) / view.bw; vel *= Math.pow(0.9, dt / 16); clampView(); dirty = true;   // vel — px за кадр 16 мс
     }
     if (bars.length) autoY(false);
     if (dirty) { dirty = false; draw(now); }
@@ -439,23 +439,13 @@
     vel = 0; fly = null;
   }
   function movePinch(p, q) {
-    const dx = Math.abs(p.x - q.x), dy = Math.abs(p.y - q.y), mid = (p.x + q.x) / 2, midY = (p.y + q.y) / 2;
-    // время: только если пальцы раздвинуты по горизонтали хотя бы на 40 px
-    if (g.dx0 > 40) {
-      const bw = Math.max(1.5, Math.min(220, g.bw * Math.max(dx, 10) / g.dx0));
-      const i = g.right - (plotW() - g.bw / 2 - g.mid) / g.bw;
-      view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;
-    } else {
-      view.right = g.right - (mid - g.mid) / view.bw;
-    }
-    // цена: если пальцы раздвинуты по вертикали хотя бы на 40 px — ручной масштаб цены
-    if (g.dy0 > 40) {
-      yAuto = false; showAuto();
-      const k = g.dy0 / Math.max(dy, 10), h = plotH() - 12;
-      const pAt = g.yMax - (g.midY - 6) / h * (g.yMax - g.yMin);       // цена под серединой пальцев в начале
-      const rng = Math.max(0.5, Math.min(2000, (g.yMax - g.yMin) * k));
-      yMax = pAt + (midY - 6) / h * rng; yMin = yMax - rng;
-    }
+    // Как на основном графике: два пальца меняют только масштаб времени (расстояние между пальцами по диагонали),
+    // цена подстраивается сама. Сжать/растянуть цену — тянуть шкалу цен справа.
+    const d0 = Math.max(30, Math.hypot(g.dx0, g.dy0)), d = Math.max(30, Math.hypot(p.x - q.x, p.y - q.y));
+    const mid = (p.x + q.x) / 2;
+    const bw = Math.max(1.5, Math.min(160, g.bw * d / d0));
+    const i = g.right - (plotW() - g.bw / 2 - g.mid) / g.bw;
+    view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;
     clampView(); req();
   }
   function startPan(p) { g = { mode: 'pan', x: p.x, y: p.y, moved: false, axis: p.x > W - L.axis }; vel = 0; fly = null; lastMove = { x: p.x, t: performance.now() }; }
@@ -471,11 +461,11 @@
     if (!yAuto) { const k = (yMax - yMin) / (plotH() - 12); yMin += dy * k; yMax += dy * k; }
     clampView(); req();
     const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16;
-    vel = Math.max(-20, Math.min(20, vel * 0.6 + 0.4 * v)); lastMove = { x: p.x, t: now };
+    vel = Math.max(-25, Math.min(25, vel * 0.5 + 0.5 * v)); lastMove = { x: p.x, t: now };
   }
   function endPan(p) {
     if (!g || g.mode !== 'pan') { g = null; return; }
-    if (performance.now() - lastMove.t > 80) vel = 0;
+    if (performance.now() - lastMove.t > 60 || Math.abs(vel) < 3) vel = 0;   // медленное движение — без инерции
     if (!g.moved) {
       const now = performance.now();
       if (now - lastTap < 320) { lastTap = 0; vel = 0; if (p.x > plotW()) resetY(); else zoomAt(p.x); } else lastTap = now;
