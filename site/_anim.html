@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monvy — анимации</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Две 3D-анимации без библиотек (обычный canvas): ?a=knot — узел из линий, ?a=sphere — сфера из точек.
+(() => {
+  const A = new URLSearchParams(location.search).get('a') || 'knot';
+  const cv = document.getElementById('c'), cx = cv.getContext('2d');
+  let W, H, D;
+  const size = () => { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0); };
+  size(); addEventListener('resize', size);
+
+  // поворот точки (x,y,z) вокруг осей Y и X, затем перспектива
+  const proj = (x, y, z, ay, ax, R) => {
+    let c = Math.cos(ay), s = Math.sin(ay); [x, z] = [x * c + z * s, -x * s + z * c];
+    c = Math.cos(ax); s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c];
+    const k = 3.2 / Math.max(.4, 3.2 + z);
+    return [W / 2 + x * R * k, H / 2 + y * R * k, z, k];
+  };
+
+  // ── Узел-трилистник: трубка из параллельных линий ──
+  const KN = (() => {
+    const n = 420, strands = 26, r = .2, C = [];
+    const P = t => [Math.sin(t) + 2 * Math.sin(2 * t), Math.cos(t) - 2 * Math.cos(2 * t), -Math.sin(3 * t)].map(v => v / 3);
+    for (let i = 0; i <= n; i++) C.push(P(i / n * Math.PI * 2));
+    const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+    // рамка вдоль кривой (переносом нормали — без перекручиваний)
+    let N = [0, 0, 1]; const F = [];
+    for (let i = 0; i <= n; i++) {
+      const T = norm(sub(C[(i + 1) % n], C[(i - 1 + n) % n]));
+      N = norm(sub(N, T.map(v => v * (N[0] * T[0] + N[1] * T[1] + N[2] * T[2]))));
+      F.push([T, N, cross(T, N)]);
+    }
+    const lines = [];
+    for (let s = 0; s < strands; s++) {
+      const a = s / strands * Math.PI * 2, pts = [];
+      for (let i = 0; i <= n; i++) { const [, Nn, B] = F[i], c = Math.cos(a) * r, si = Math.sin(a) * r; pts.push([0, 1, 2].map(j => C[i][j] + Nn[j] * c + B[j] * si)); }
+      lines.push(pts);
+    }
+    return lines;
+  })();
+  function knot(t) {
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+    const R = Math.min(W, H) * .4 * V.zoom, ay = V.ay, ax = V.ax;
+    cx.globalCompositeOperation = 'lighter'; cx.lineWidth = 1.3;
+    for (const pts of KN) {
+      cx.beginPath(); let zs = 0;
+      pts.forEach(([x, y, z], i) => { const [sx, sy, sz] = proj(x, y, z, ay, ax, R); zs += sz; i ? cx.lineTo(sx, sy) : cx.moveTo(sx, sy); });
+      cx.strokeStyle = 'rgba(255,140,90,.42)'; cx.stroke();
+    }
+    cx.globalCompositeOperation = 'source-over';
+  }
+
+  // ── Сфера из точек: вращается, «дышит», ближние точки крупнее и ярче ──
+  const SN = 700, SP = Array.from({ length: SN }, () => {                 // случайные точки на сфере, разного размера
+    const y = Math.random() * 2 - 1, r = Math.sqrt(1 - y * y), th = Math.random() * Math.PI * 2;
+    return { x: Math.cos(th) * r, y, z: Math.sin(th) * r, j: Math.random() * 6.3, s: .6 + Math.random() * 1.2 };
+  });
+  function sphere(t) {
+    cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
+    const R = Math.min(W, H) * .34 * V.zoom, ay = V.ay, ax = V.ax;
+    const pts = SP.map(p => { const b = 1 + .035 * Math.sin(t * 2.2 + p.j) + V.boom * (.25 + p.s * .45); return [...proj(p.x * b, p.y * b, p.z * b, ay, ax, R), p.s]; }).sort((a, b) => b[2] - a[2]);
+    for (const [x, y, z, k, ps] of pts) {
+      const f = (1 - z) / 2;                                    // 0 — сзади, 1 — спереди
+      cx.globalAlpha = .25 + .75 * f;
+      cx.fillStyle = f > .55 ? '#ffffff' : '#e9b8ff';
+      cx.shadowColor = '#d68cff'; cx.shadowBlur = 6 * f; cx.beginPath(); cx.arc(x, y, Math.max(.3, (.6 + 2.2 * f) * Math.min(k, 3) * ps), 0, 7); cx.fill(); cx.shadowBlur = 0;
+    }
+    cx.globalAlpha = 1;
+  }
+
+  // ── Управление пальцем/мышью: тянуть — крутить (с инерцией), щипок/колесо — масштаб, тап — взрыв сферы ──
+  const V = { ay: 0, ax: .45, vy: A === 'sphere' ? .5 : .35, vx: 0, zoom: 1, boom: 0, kick: 0 };
+  const AUTO = V.vy, ptrs = new Map(); let drag = null, pinch0 = 0, zoom0 = 1, moved = 0;
+  cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = 0; V.vy = V.vx = 0; cv.style.cursor = 'grabbing'; }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = V.zoom; drag = null; } });
+  cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; V.zoom = Math.max(.4, Math.min(3, zoom0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch0)); return; }
+    if (!drag) return; const now = performance.now(), dt = Math.max(1, now - drag.t) / 1000, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    moved += Math.abs(dx) + Math.abs(dy);
+    V.ay += dx * .01; V.ax = Math.max(-1.5, Math.min(1.5, V.ax + dy * .01)); V.vy = dx * .01 / dt; V.vx = dy * .01 / dt;
+    drag = { x: e.clientX, y: e.clientY, t: now }; });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size === 0) { if (drag && moved < 6) V.kick = 1; drag = null; cv.style.cursor = 'grab'; } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); V.zoom = Math.max(.4, Math.min(3, V.zoom * Math.exp(-e.deltaY * .001))); }, { passive: false });
+  cv.addEventListener('dblclick', () => { V.zoom = 1; });
+
+  const t0 = performance.now(); let last = t0;
+  (function frame(now) {
+    const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!drag && ptrs.size < 2) {                      // инерция, потом снова плавное автовращение
+      V.ay += V.vy * dt; V.ax = Math.max(-1.5, Math.min(1.5, V.ax + V.vx * dt));
+      V.vy += (AUTO - V.vy) * Math.min(1, dt * 1.2); V.vx *= Math.pow(.2, dt);
+    }
+    if (V.kick) { V.boom += (1.4 - V.boom) * Math.min(1, dt * 9); if (V.boom > 1.3) V.kick = 0; } else V.boom *= Math.pow(.08, dt);
+    A === 'sphere' ? sphere(t) : knot(t);
+    requestAnimationFrame(frame);
+  })(t0);
+})();
+</script>
+</body>
+</html>
