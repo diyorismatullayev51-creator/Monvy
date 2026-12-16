@@ -24,7 +24,7 @@
   const proj = (x, y, z, ay, ax, R) => {
     let c = Math.cos(ay), s = Math.sin(ay); [x, z] = [x * c + z * s, -x * s + z * c];
     c = Math.cos(ax); s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c];
-    const k = 3.2 / (3.2 + z);
+    const k = 3.2 / Math.max(.4, 3.2 + z);
     return [W / 2 + x * R * k, H / 2 + y * R * k, z, k];
   };
 
@@ -52,7 +52,7 @@
   })();
   function knot(t) {
     cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
-    const R = Math.min(W, H) * .4, ay = t * .35, ax = .5 + Math.sin(t * .4) * .25;
+    const R = Math.min(W, H) * .4 * V.zoom, ay = V.ay, ax = V.ax;
     cx.globalCompositeOperation = 'lighter'; cx.lineWidth = 1.3;
     for (const pts of KN) {
       cx.beginPath(); let zs = 0;
@@ -69,19 +69,46 @@
   });
   function sphere(t) {
     cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
-    const R = Math.min(W, H) * .34, ay = t * .5, ax = .35 + Math.sin(t * .3) * .2;
-    const pts = SP.map(p => { const b = 1 + .035 * Math.sin(t * 2.2 + p.j); return [...proj(p.x * b, p.y * b, p.z * b, ay, ax, R), p.s]; }).sort((a, b) => b[2] - a[2]);
+    const R = Math.min(W, H) * .34 * V.zoom, ay = V.ay, ax = V.ax;
+    const pts = SP.map(p => { const b = 1 + .035 * Math.sin(t * 2.2 + p.j) + V.boom * (.25 + p.s * .45); return [...proj(p.x * b, p.y * b, p.z * b, ay, ax, R), p.s]; }).sort((a, b) => b[2] - a[2]);
     for (const [x, y, z, k, ps] of pts) {
       const f = (1 - z) / 2;                                    // 0 — сзади, 1 — спереди
       cx.globalAlpha = .25 + .75 * f;
       cx.fillStyle = f > .55 ? '#ffffff' : '#e9b8ff';
-      cx.shadowColor = '#d68cff'; cx.shadowBlur = 6 * f; cx.beginPath(); cx.arc(x, y, (.6 + 2.2 * f) * k * ps, 0, 7); cx.fill(); cx.shadowBlur = 0;
+      cx.shadowColor = '#d68cff'; cx.shadowBlur = 6 * f; cx.beginPath(); cx.arc(x, y, Math.max(.3, (.6 + 2.2 * f) * Math.min(k, 3) * ps), 0, 7); cx.fill(); cx.shadowBlur = 0;
     }
     cx.globalAlpha = 1;
   }
 
-  const t0 = performance.now();
-  (function frame(now) { const t = (now - t0) / 1000; A === 'sphere' ? sphere(t) : knot(t); requestAnimationFrame(frame); })(t0);
+  // ── Управление пальцем/мышью: тянуть — крутить (с инерцией), щипок/колесо — масштаб, тап — взрыв сферы ──
+  const V = { ay: 0, ax: .45, vy: A === 'sphere' ? .5 : .35, vx: 0, zoom: 1, boom: 0, kick: 0 };
+  const AUTO = V.vy, ptrs = new Map(); let drag = null, pinch0 = 0, zoom0 = 1, moved = 0;
+  cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = 0; V.vy = V.vx = 0; cv.style.cursor = 'grabbing'; }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = V.zoom; drag = null; } });
+  cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; V.zoom = Math.max(.4, Math.min(3, zoom0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch0)); return; }
+    if (!drag) return; const now = performance.now(), dt = Math.max(1, now - drag.t) / 1000, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    moved += Math.abs(dx) + Math.abs(dy);
+    V.ay += dx * .01; V.ax = Math.max(-1.5, Math.min(1.5, V.ax + dy * .01)); V.vy = dx * .01 / dt; V.vx = dy * .01 / dt;
+    drag = { x: e.clientX, y: e.clientY, t: now }; });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size === 0) { if (drag && moved < 6) V.kick = 1; drag = null; cv.style.cursor = 'grab'; } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); V.zoom = Math.max(.4, Math.min(3, V.zoom * Math.exp(-e.deltaY * .001))); }, { passive: false });
+  cv.addEventListener('dblclick', () => { V.zoom = 1; });
+
+  const t0 = performance.now(); let last = t0;
+  (function frame(now) {
+    const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!drag && ptrs.size < 2) {                      // инерция, потом снова плавное автовращение
+      V.ay += V.vy * dt; V.ax = Math.max(-1.5, Math.min(1.5, V.ax + V.vx * dt));
+      V.vy += (AUTO - V.vy) * Math.min(1, dt * 1.2); V.vx *= Math.pow(.2, dt);
+    }
+    if (V.kick) { V.boom += (1.4 - V.boom) * Math.min(1, dt * 9); if (V.boom > 1.3) V.kick = 0; } else V.boom *= Math.pow(.08, dt);
+    A === 'sphere' ? sphere(t) : knot(t);
+    requestAnimationFrame(frame);
+  })(t0);
 })();
 </script>
 </body>
