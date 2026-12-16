@@ -1,0 +1,344 @@
+/* Monvy · языки интерфейса: русский (исходный), English, Türkçe.
+   Сайт написан на русском; этот файл переводит текст на странице на лету — и статичный, и тот,
+   что приходит от бота и графика (тексты в DOM, подсказки, надписи на canvas, alert/confirm).
+   Числа в строке не важны: «Тренд 4H: вниз…» и «Тренд 1H: вниз…» — одна запись (# вместо числа).
+   Язык хранится в localStorage (monvy-lang). */
+(function () {
+  const LANGS = ['ru', 'en', 'tr'];
+  let lang = 'ru';
+  try { lang = localStorage.getItem('monvy-lang') || 'ru'; } catch (e) { /* приватный режим */ }
+  if (!LANGS.includes(lang)) lang = 'ru';
+
+  // [русский, English, Türkçe]. # — любое число (порядок чисел сохраняется).
+  const D = [
+    // ── Навигация и общие ──
+    ['Главная', 'Home', 'Ana sayfa'], ['Обзор', 'Overview', 'Genel bakış'], ['График', 'Chart', 'Grafik'],
+    ['Бот', 'Bot', 'Bot'], ['AI Бот', 'AI Bot', 'AI Bot'], ['Сделки', 'Trades', 'İşlemler'], ['Статистика', 'Statistics', 'İstatistik'],
+    ['Сигналы', 'Signals', 'Sinyaller'], ['Стратегии', 'Strategies', 'Stratejiler'], ['Настройки', 'Settings', 'Ayarlar'],
+    ['Разделы', 'Sections', 'Bölümler'], ['Раздел', 'Section', 'Bölüm'], ['Назад', 'Back', 'Geri'], ['Закрыть', 'Close', 'Kapat'],
+    ['Отмена', 'Cancel', 'İptal'], ['Готово', 'Done', 'Tamam'], ['Сохранить', 'Save', 'Kaydet'], ['Подключить', 'Connect', 'Bağla'],
+    ['Нет', 'No', 'Yok'], ['Все', 'All', 'Tümü'], ['или', 'or', 'veya'], ['скоро', 'soon', 'yakında'], ['авто', 'auto', 'oto'], ['Авто', 'Auto', 'Oto'],
+    ['Свернуть', 'Collapse', 'Daralt'], ['Свернуть меню', 'Collapse menu', 'Menüyü daralt'], ['Развернуть меню', 'Expand menu', 'Menüyü genişlet'],
+    ['Открыть меню', 'Open menu', 'Menüyü aç'], ['● Онлайн', '● Online', '● Çevrimiçi'], ['Язык', 'Language', 'Dil'],
+    ['Загрузка…', 'Loading…', 'Yükleniyor…'], ['Загружаю…', 'Loading…', 'Yükleniyor…'], ['Загружаю график…', 'Loading chart…', 'Grafik yükleniyor…'],
+    ['Подключаюсь…', 'Connecting…', 'Bağlanıyor…'], ['Переподключаюсь…', 'Reconnecting…', 'Yeniden bağlanıyor…'],
+    ['Нет данных', 'No data', 'Veri yok'], ['Нет данных от Binance', 'No data from Binance', 'Binance’tan veri yok'],
+    ['Пусто', 'Empty', 'Boş'], ['только что', 'just now', 'az önce'], ['# мин назад', '# min ago', '# dk önce'], ['Сегодня, #:#', 'Today, #:#', 'Bugün, #:#'],
+    ['Вчера, #:#', 'Yesterday, #:#', 'Dün, #:#'], ['#/# · подробнее', '#/# · details', '#/# · ayrıntılar'], ['подробнее', 'details', 'ayrıntılar'],
+    ['Пауза', 'Pause', 'Duraklat'], ['Текст', 'Text', 'Metin'], ['Эмодзи', 'Emoji', 'Emoji'], ['Курсор', 'Cursor', 'İmleç'], ['Линейка', 'Ruler', 'Cetvel'],
+    ['Уровень', 'Level', 'Seviye'], ['Линия тренда', 'Trend line', 'Trend çizgisi'], ['Прямоугольник', 'Rectangle', 'Dikdörtgen'], ['Фибоначчи', 'Fibonacci', 'Fibonacci'],
+    ['Удалить рисунки', 'Delete drawings', 'Çizimleri sil'], ['Удалить все рисунки на этом графике?', 'Delete all drawings on this chart?', 'Bu grafikteki tüm çizimler silinsin mi?'],
+    ['Текст на графике', 'Text on chart', 'Grafikte metin'], ['Что показать', 'What to show', 'Ne gösterilsin'], ['Вид графика', 'Chart view', 'Grafik görünümü'],
+    ['Таймфрейм', 'Timeframe', 'Zaman dilimi'], ['Инструмент', 'Instrument', 'Enstrüman'], ['Индикаторы', 'Indicators', 'Göstergeler'], ['Приблизить', 'Zoom in', 'Yakınlaştır'],
+    ['На весь экран', 'Full screen', 'Tam ekran'], ['График на весь экран', 'Full-screen chart', 'Tam ekran grafik'], ['Выйти из полного экрана', 'Exit full screen', 'Tam ekrandan çık'],
+    ['Полный график', 'Full chart', 'Tam grafik'], ['Вернуть автомасштаб', 'Reset auto-scale', 'Otomatik ölçeğe dön'], ['Обновить анализ', 'Refresh analysis', 'Analizi yenile'],
+    ['Золото', 'Gold', 'Altın'], ['День', 'Day', 'Gün'], ['дневки', 'daily', 'günlük'], ['недели', 'weekly', 'haftalık'], ['1ч', '1h', '1s'], ['4ч', '4h', '4s'],
+    ['Токио', 'Tokyo', 'Tokyo'], ['Лондон', 'London', 'Londra'], ['Нью-Йорк PM', 'New York PM', 'New York PM'], ['Нью-Йорк', 'New York', 'New York'], ['Сидней', 'Sydney', 'Sidney'],
+    ['Ташкент', 'Tashkent', 'Taşkent'],
+
+    // ── Объём и Volume-страница ──
+    ['Объём', 'Volume', 'Hacim'], ['Объёмы', 'Volumes', 'Hacimler'], ['+ Объём', '+ Volume', '+ Hacim'], ['Объём + MA', 'Volume + MA', 'Hacim + MA'],
+    ['Дельта', 'Delta', 'Delta'], ['Дельта + CVD', 'Delta + CVD', 'Delta + CVD'], ['+ Дельта + CVD', '+ Delta + CVD', '+ Delta + CVD'],
+    ['Дельта дня +#', 'Day delta +#', 'Günlük delta +#'], ['Дельта дня −#', 'Day delta −#', 'Günlük delta −#'], ['Дельта дня', 'Day delta', 'Günlük delta'],
+    ['Закрыть панель объёма', 'Close volume panel', 'Hacim panelini kapat'], ['Закрыть панель дельты', 'Close delta panel', 'Delta panelini kapat'],
+    ['Купили / продали', 'Bought / sold', 'Alınan / satılan'], ['Покупка', 'Buy', 'Alış'], ['Продажа', 'Sell', 'Satış'], ['Пок #', 'Buy #', 'Alış #'], ['Прод #', 'Sell #', 'Satış #'],
+    ['Зона', 'Zone', 'Bölge'], ['Пузыри', 'Bubbles', 'Baloncuklar'], ['Поглощение', 'Absorption', 'Emilim'], ['Цифры', 'Numbers', 'Rakamlar'], ['Серая зона', 'Grey zone', 'Gri bölge'],
+    ['Профиль', 'Profile', 'Profil'], ['Профиль справа', 'Profile on the right', 'Sağdaki profil'], ['Профиль объёма (Volume Profile)', 'Volume Profile', 'Hacim profili (Volume Profile)'],
+    ['Дневной профиль и DVWAP', 'Daily profile and DVWAP', 'Günlük profil ve DVWAP'], ['Что на графике', 'What’s on the chart', 'Grafikte ne var'], ['Что на графике:', 'What’s on the chart:', 'Grafikte ne var:'],
+    ['AMT · поток ордеров', 'AMT · order flow', 'AMT · emir akışı'], ['Volume · AMT', 'Volume · AMT', 'Volume · AMT'],
+    ['Два пальца — зум · тянуть шкалу цен — сжать цену', 'Two fingers — zoom · drag the price scale — squeeze price', 'İki parmak — yakınlaştır · fiyat ölçeğini sürükle — fiyatı sıkıştır'],
+    ['— зона стоимости дня (#% объёма). Верх —', '— the day’s value area (#% of volume). Top —', '— günün değer alanı (hacmin %#’i). Üst —'],
+    [', низ —', ', bottom —', ', alt —'],
+    ['— цена, где прошло больше всего объёма за день.', '— the price with the most volume traded today.', '— gün içinde en çok hacmin işlendiği fiyat.'],
+    ['. Растёт ступеньками в течение дня. День начинается в #:# UTC (#:# Ташкент).', '. Moves in steps during the day. The day starts at #:# UTC (#:# Tashkent).', '. Gün boyunca basamak basamak değişir. Gün #:# UTC’de başlar (#:# Taşkent).'],
+    ['продажи по рынку слева,', 'market sells on the left,', 'piyasa satışları solda,'],
+    ['покупки справа. Яркие полоски — там, где одна сторона сильно перевешивает.', 'buys on the right. Bright bars — where one side clearly dominates.', 'alışlar sağda. Parlak çubuklar — bir tarafın belirgin üstün olduğu yerler.'],
+    ['— крупные рыночные сделки: голубые — покупки, розовые — продажи. Больше пузырь — крупнее сделка.', '— large market trades: blue — buys, pink — sells. Bigger bubble — bigger trade.', '— büyük piyasa işlemleri: mavi — alış, pembe — satış. Büyük baloncuk — büyük işlem.'],
+    ['— сильная агрессия в одну сторону, а свеча закрылась в другую: кто-то крупный встал лимитными заявками и всё «съел».', '— strong aggression one way, but the candle closed the other way: a big player absorbed it all with limit orders.', '— bir yönde güçlü agresyon, ama mum ters yönde kapandı: büyük bir oyuncu limit emirlerle hepsini “yuttu”.'],
+    ['— футпринт: приблизьте свечу (двойной тап или два пальца), и на каждой цене появятся объёмы продаж × покупок. Есть только за последние ~# часа и вживую.', '— footprint: zoom into a candle (double-tap or two fingers) to see sell × buy volume at each price. Available for the last ~# hours and live only.', '— footprint: mumu yakınlaştırın (çift dokunma veya iki parmak), her fiyatta satış × alış hacmi görünür. Yalnızca son ~# saat ve canlı.'],
+    ['Данные — токен PAXG на Binance (# PAXG = # унция золота). Цена почти как XAUUSD, а объёмы меньше, чем у настоящего золота. Это инструмент для анализа, не сигнал бота.', 'Data — PAXG token on Binance (# PAXG = # oz of gold). Price is close to XAUUSD, but volumes are smaller than real gold. This is an analysis tool, not a bot signal.', 'Veri — Binance’taki PAXG tokeni (# PAXG = # ons altın). Fiyat XAUUSD’ye çok yakın, hacimler gerçek altından düşük. Bu bir analiz aracıdır, bot sinyali değildir.'],
+    ['Чистый график объёма без ICT: зона стоимости дня (VAH/POC/VAL), профиль покупок и продаж, крупные сделки, поглощение и цифры футпринта при приближении. Для ручного анализа — сигналов бота по нему пока нет.', 'A clean volume chart without ICT: the day’s value area (VAH/POC/VAL), buy and sell profile, large trades, absorption and footprint numbers when zoomed in. For manual analysis — no bot signals from it yet.', 'ICT’siz sade hacim grafiği: günün değer alanı (VAH/POC/VAL), alış-satış profili, büyük işlemler, emilim ve yakınlaştırınca footprint rakamları. Manuel analiz için — henüz bot sinyali yok.'],
+
+    // ── Главная / обзор ──
+    ['Торговый терминал: живые графики XAU/USD, Nasdaq и DXY, торговые сессии, теханализ, календарь и новости.', 'Trading terminal: live XAU/USD, Nasdaq and DXY charts, trading sessions, technical analysis, calendar and news.', 'İşlem terminali: canlı XAU/USD, Nasdaq ve DXY grafikleri, işlem seansları, teknik analiz, takvim ve haberler.'],
+    ['⚡ Торговые сигналы', '⚡ Trading signals', '⚡ İşlem sinyalleri'], ['⚡ Торговый сигнал (AI)', '⚡ Trading signal (AI)', '⚡ İşlem sinyali (AI)'],
+    ['Анализ AI', 'AI analysis', 'AI analizi'], ['Сигналы стратегий', 'Strategy signals', 'Strateji sinyalleri'], ['Прошлый сигнал', 'Previous signal', 'Önceki sinyal'],
+    ['Последний сигнал: #, #:# · SELL', 'Last signal: #, #:# · SELL', 'Son sinyal: #, #:# · SELL'], ['Последний сигнал: #, #:# · BUY', 'Last signal: #, #:# · BUY', 'Son sinyal: #, #:# · BUY'],
+    ['Последний сигнал:', 'Last signal:', 'Son sinyal:'], ['Цены по PAXG. Для MT#: стоп #п, тейк #п от входа.', 'Prices from PAXG. For MT#: stop #p, take #p from entry.', 'Fiyatlar PAXG’den. MT# için: girişten stop #p, kâr al #p.'],
+    ['Агент ещё не присылал данных.', 'The agent hasn’t sent any data yet.', 'Ajan henüz veri göndermedi.'],
+    ['Не удалось получить цены Binance.', 'Couldn’t get Binance prices.', 'Binance fiyatları alınamadı.'],
+    ['Не удалось загрузить данные Binance. Проверьте интернет.', 'Couldn’t load Binance data. Check your internet.', 'Binance verileri yüklenemedi. İnternetinizi kontrol edin.'],
+    ['Не удалось получить данные Binance. Проверьте интернет и нажмите на пару ещё раз.', 'Couldn’t get Binance data. Check your internet and tap the pair again.', 'Binance verileri alınamadı. İnternetinizi kontrol edip pariteye tekrar dokunun.'],
+    ['PAXG · запасной', 'PAXG · backup', 'PAXG · yedek'],
+    ['Авто-анализ по правилам курса, не совет. Решение и риск — ваши. Сначала проверяйте на демо.', 'Automated analysis by the course rules, not advice. The decision and risk are yours. Test on demo first.', 'Kurs kurallarına göre otomatik analiz, tavsiye değildir. Karar ve risk sizindir. Önce demoda deneyin.'],
+    ['Авто-анализ по правилам курса, не совет. Решение и риск — ваши.', 'Automated analysis by the course rules, not advice. The decision and risk are yours.', 'Kurs kurallarına göre otomatik analiz, tavsiye değildir. Karar ve risk sizindir.'],
+
+    // ── Сделка на графике / настройки ──
+    ['Вход', 'Entry', 'Giriş'], ['Текущая', 'Current', 'Güncel'], ['Цена', 'Price', 'Fiyat'], ['Стоп', 'Stop', 'Stop'], ['Тейк', 'Take', 'Kâr al'], ['Лот', 'Lot', 'Lot'],
+    ['Цель', 'Target', 'Hedef'], ['Риск', 'Risk', 'Risk'], ['Баланс', 'Balance', 'Bakiye'], ['Баланс, $', 'Balance, $', 'Bakiye, $'], ['Риск, %', 'Risk, %', 'Risk, %'],
+    ['Лот (если всегда один)', 'Lot (if always the same)', 'Lot (hep aynıysa)'], ['Стоп, пипсов', 'Stop, pips', 'Stop, pip'], ['Тейк, пипсов (от–до)', 'Take, pips (from–to)', 'Kâr al, pip (min–maks)'],
+    ['Звук при новом сетапе', 'Sound on a new setup', 'Yeni kurulumda ses'], ['Цена в MT# сейчас', 'Current price in MT#', 'MT#’teki güncel fiyat'], ['для поправки', 'for adjustment', 'düzeltme için'],
+    ['Фиксированные стоп и тейк (золото, в пипсах). Выключено — стоп за экстремумом, не шире #п', 'Fixed stop and take (gold, in pips). Off — stop beyond the extreme, no wider than #p', 'Sabit stop ve kâr al (altın, pip). Kapalı — stop ekstremumun ötesinde, en fazla #p'],
+    ['Риск, лот, стоп и тейк для расчёта сделки на графике. Хранятся только в этом браузере.', 'Risk, lot, stop and take for sizing the trade on the chart. Stored only in this browser.', 'Grafikteki işlemi hesaplamak için risk, lot, stop ve kâr al. Yalnızca bu tarayıcıda saklanır.'],
+    ['Риск, лот, стоп и тейк — в Настройках →', 'Risk, lot, stop and take — in Settings →', 'Risk, lot, stop ve kâr al — Ayarlar’da →'],
+    ['Настройках', 'Settings', 'Ayarlar'], ['— посчитаю деньги.', '— I’ll calculate the money.', '— parayı hesaplarım.'],
+    ['Вход: по рынку', 'Entry: at market', 'Giriş: piyasadan'], ['Вход: лимит на #п ниже цены', 'Entry: limit #p below price', 'Giriş: fiyatın #p altında limit'], ['Вход: лимит на #п выше цены', 'Entry: limit #p above price', 'Giriş: fiyatın #p üstünde limit'],
+    ['Стоп # пипсов', 'Stop # pips', 'Stop # pip'], ['Цель # пипсов', 'Target # pips', 'Hedef # pip'], ['пипсов', 'pips', 'pip'], ['$ по цене', '$ in price', '$ fiyat'],
+    ['слишком мал для такого стопа: даже #.# лота риск', 'is too small for this stop: even #.# lot risks', 'bu stop için çok küçük: #.# lot bile riskli'],
+    ['Тейк на ликвидности', 'Take at liquidity', 'Hedef likidite'],
+
+    // ── Модель ICT: заголовки и проверки ──
+    ['Сетапа нет · ищем лонг', 'No setup · looking for a long', 'Kurulum yok · long aranıyor'], ['Сетапа нет · ищем шорт', 'No setup · looking for a short', 'Kurulum yok · short aranıyor'],
+    ['Сетапа нет · тренд неясен', 'No setup · trend unclear', 'Kurulum yok · trend belirsiz'],
+    ['LONG · R:R # · ждём отката в зону', 'LONG · R:R # · waiting for a pullback into the zone', 'LONG · R:R # · bölgeye geri çekilme bekleniyor'],
+    ['SHORT · R:R # · ждём отката в зону', 'SHORT · R:R # · waiting for a pullback into the zone', 'SHORT · R:R # · bölgeye geri çekilme bekleniyor'],
+    ['LONG · R:R # · цена в зоне входа', 'LONG · R:R # · price is in the entry zone', 'LONG · R:R # · fiyat giriş bölgesinde'],
+    ['SHORT · R:R # · цена в зоне входа', 'SHORT · R:R # · price is in the entry zone', 'SHORT · R:R # · fiyat giriş bölgesinde'],
+    ['Сетап лонга есть, но вход выше POC — ждём цену дешевле', 'Long setup found, but entry is above POC — waiting for a cheaper price', 'Long kurulumu var, ama giriş POC üstünde — daha ucuz fiyat bekleniyor'],
+    ['Сетап шорта есть, но вход ниже POC — ждём цену дороже', 'Short setup found, but entry is below POC — waiting for a higher price', 'Short kurulumu var, ama giriş POC altında — daha yüksek fiyat bekleniyor'],
+    ['Сетап лонга есть, но стоп за экстремумом слишком широкий — пропускаем', 'Long setup found, but the stop beyond the extreme is too wide — skipping', 'Long kurulumu var, ama ekstremum ötesi stop çok geniş — atlanıyor'],
+    ['Сетап шорта есть, но стоп за экстремумом слишком широкий — пропускаем', 'Short setup found, but the stop beyond the extreme is too wide — skipping', 'Short kurulumu var, ama ekstremum ötesi stop çok geniş — atlanıyor'],
+    ['Сетап лонга есть, но цена в начале дня — ждём', 'Long setup found, but it’s the start of the day — waiting', 'Long kurulumu var, ama gün yeni başladı — bekleniyor'],
+    ['Сетап шорта есть, но цена в начале дня — ждём', 'Short setup found, but it’s the start of the day — waiting', 'Short kurulumu var, ama gün yeni başladı — bekleniyor'],
+    ['Сетап лонга есть, но цена не с той стороны DVWAP — ждём', 'Long setup found, but price is on the wrong side of DVWAP — waiting', 'Long kurulumu var, ama fiyat DVWAP’ın yanlış tarafında — bekleniyor'],
+    ['Сетап шорта есть, но цена не с той стороны DVWAP — ждём', 'Short setup found, but price is on the wrong side of DVWAP — waiting', 'Short kurulumu var, ama fiyat DVWAP’ın yanlış tarafında — bekleniyor'],
+    ['Тренд #H: вверх — структура вверх, цена выше EMA #, EMA # выше #', 'Trend #H: up — structure up, price above EMA #, EMA # above #', 'Trend #H: yukarı — yapı yukarı, fiyat EMA # üstünde, EMA # > #'],
+    ['Тренд #H: вниз — структура вниз, цена ниже EMA #, EMA # ниже #', 'Trend #H: down — structure down, price below EMA #, EMA # below #', 'Trend #H: aşağı — yapı aşağı, fiyat EMA # altında, EMA # < #'],
+    ['Тренд #H: вверх — структура вверх, цена выше EMA #', 'Trend #H: up — structure up, price above EMA #', 'Trend #H: yukarı — yapı yukarı, fiyat EMA # üstünde'],
+    ['Тренд #H: вниз — структура вниз, цена ниже EMA #', 'Trend #H: down — structure down, price below EMA #', 'Trend #H: aşağı — yapı aşağı, fiyat EMA # altında'],
+    ['Тренд старшего ТФ неясен', 'Higher-TF trend unclear', 'Üst zaman dilimi trendi belirsiz'], ['мало данных старшего ТФ', 'not enough higher-TF data', 'üst zaman dilimi verisi yetersiz'],
+    ['Тренд старшего ТФ', 'Higher-TF trend', 'Üst ZD trendi'], ['старшего ТФ', 'higher TF', 'üst ZD'], ['Старший ТФ', 'Higher TF', 'Üst ZD'],
+    ['структура вверх', 'structure up', 'yapı yukarı'], ['структура вниз', 'structure down', 'yapı aşağı'], ['структуры нет', 'no structure', 'yapı yok'],
+    ['цена выше EMA #', 'price above EMA #', 'fiyat EMA # üstünde'], ['цена ниже EMA #', 'price below EMA #', 'fiyat EMA # altında'],
+    ['EMA # выше #', 'EMA # above #', 'EMA # > #'], ['EMA # ниже #', 'EMA # below #', 'EMA # < #'], ['Тренд #H:', 'Trend #H:', 'Trend #H:'], ['Тренд #ч:', 'Trend #h:', 'Trend #s:'],
+    ['Снята buy-side ликвидность #', 'Buy-side liquidity # swept', 'Buy-side likidite # alındı'], ['Снята sell-side ликвидность #', 'Sell-side liquidity # swept', 'Sell-side likidite # alındı'],
+    ['FVG для входа #–#', 'FVG for entry #–#', 'Giriş için FVG #–#'], ['IFVG для входа #–#', 'IFVG for entry #–#', 'Giriş için IFVG #–#'],
+    ['Тренд', 'Trend', 'Trend'], ['вверх', 'up', 'yukarı'], ['вниз', 'down', 'aşağı'], ['неясен', 'unclear', 'belirsiz'], ['выше', 'above', 'üstünde'], ['ниже', 'below', 'altında'],
+    ['Снята buy-side ликвидность', 'Buy-side liquidity swept', 'Buy-side likidite alındı'], ['Снята sell-side ликвидность', 'Sell-side liquidity swept', 'Sell-side likidite alındı'],
+    ['Ждём сбор buy-side ликвидности сверху', 'Waiting for a buy-side liquidity sweep above', 'Yukarıda buy-side likidite alımı bekleniyor'],
+    ['Ждём сбор sell-side ликвидности снизу', 'Waiting for a sell-side liquidity sweep below', 'Aşağıda sell-side likidite alımı bekleniyor'],
+    ['максимум прошлого дня', 'previous day high', 'önceki gün zirvesi'], ['минимум прошлого дня', 'previous day low', 'önceki gün dibi'],
+    ['максимум прошлой недели', 'previous week high', 'önceki hafta zirvesi'], ['минимум прошлой недели', 'previous week low', 'önceki hafta dibi'],
+    ['равные вершины', 'equal highs', 'eşit tepeler'], ['равные донья', 'equal lows', 'eşit dipler'],
+    ['MSS (смена структуры)', 'MSS (market structure shift)', 'MSS (yapı değişimi)'], ['с импульсом', 'with displacement', 'itkili'], [', импульс слабый', ', weak displacement', ', itki zayıf'],
+    ['Ждём слом структуры (MSS) с импульсом', 'Waiting for a structure break (MSS) with displacement', 'İtkili yapı kırılımı (MSS) bekleniyor'],
+    ['для входа', 'for entry', 'giriş için'], ['Ждём FVG/IFVG после слома', 'Waiting for FVG/IFVG after the break', 'Kırılım sonrası FVG/IFVG bekleniyor'],
+    ['Premium/discount: нет диапазона', 'Premium/discount: no range', 'Premium/discount: aralık yok'],
+    ['Зона в discount (дёшево)', 'Zone in discount (cheap)', 'Bölge discount’ta (ucuz)'], ['Зона в premium (дорого)', 'Zone in premium (expensive)', 'Bölge premium’da (pahalı)'],
+    ['Зона в premium — для лонга дорого', 'Zone in premium — expensive for a long', 'Bölge premium’da — long için pahalı'],
+    ['Зона в discount — для шорта дёшево', 'Zone in discount — cheap for a short', 'Bölge discount’ta — short için ucuz'],
+    ['DVWAP: день только начался — ждём # свечи', 'DVWAP: the day has just started — waiting for # candles', 'DVWAP: gün yeni başladı — # mum bekleniyor'],
+    ['Цена выше DVWAP # — для шорта против дня', 'Price above DVWAP # — against the day for a short', 'Fiyat DVWAP # üstünde — short için günün tersine'],
+    ['Цена ниже DVWAP # — для лонга против дня', 'Price below DVWAP # — against the day for a long', 'Fiyat DVWAP # altında — long için günün tersine'],
+    ['Цена выше DVWAP #', 'Price above DVWAP #', 'Fiyat DVWAP # üstünde'], ['Цена ниже DVWAP #', 'Price below DVWAP #', 'Fiyat DVWAP # altında'],
+    ['Вход ниже POC (дёшево)', 'Entry below POC (cheap)', 'Giriş POC altında (ucuz)'], ['Вход выше POC (дорого)', 'Entry above POC (expensive)', 'Giriş POC üstünde (pahalı)'],
+    ['Вход выше POC # — для лонга дорого', 'Entry above POC # — expensive for a long', 'Giriş POC # üstünde — long için pahalı'],
+    ['Вход ниже POC # — для шорта дёшево', 'Entry below POC # — cheap for a short', 'Giriş POC # altında — short için ucuz'],
+    ['Сейчас киллзона:', 'Kill zone now:', 'Şu an kill zone:'],
+    ['Сейчас не киллзона: лучше ждать Лондон или Нью-Йорк', 'Not a kill zone now: better wait for London or New York', 'Şu an kill zone değil: Londra veya New York’u beklemek daha iyi'],
+    ['вне killzone', 'outside kill zone', 'kill zone dışında'],
+    ['Последний сетап уже отработал: дошёл до цели', 'The last setup has already played out: hit the target', 'Son kurulum zaten sonuçlandı: hedefe ulaştı'],
+    ['Последний сетап уже отработал: выбит по стопу', 'The last setup has already played out: stopped out', 'Son kurulum zaten sonuçlandı: stop oldu'],
+    ['Ликвидность # ближе тейка — цена может развернуться там', 'Liquidity # is closer than the take — price may reverse there', 'Likidite # kâr al’dan yakın — fiyat orada dönebilir'],
+    ['Фиксированный стоп ближе экстремума sweep — его могут выбить', 'The fixed stop is closer than the sweep extreme — it may get hit', 'Sabit stop sweep ekstremumundan yakın — vurulabilir'],
+    ['Стоп за экстремумом в пределах лимита', 'Stop beyond the extreme is within the limit', 'Ekstremum ötesi stop limit içinde'],
+    ['Стоп за экстремумом слишком широкий — пропускаем сигнал', 'Stop beyond the extreme is too wide — skipping the signal', 'Ekstremum ötesi stop çok geniş — sinyal atlanıyor'],
+    ['ликвидность', 'liquidity', 'likidite'], ['Ликвидность', 'Liquidity', 'Likidite'], ['дёшево', 'cheap', 'ucuz'], ['дорого', 'expensive', 'pahalı'],
+    ['лонг', 'long', 'long'], ['шорт', 'short', 'short'], ['цена в зоне входа', 'price is in the entry zone', 'fiyat giriş bölgesinde'], ['ждём отката в зону', 'waiting for a pullback into the zone', 'bölgeye geri çekilme bekleniyor'],
+
+    // ── Бот / агент ──
+    ['Бот активен', 'Bot is active', 'Bot aktif'], ['Ищет сетап', 'Looking for a setup', 'Kurulum arıyor'], ['Журнал бота', 'Bot log', 'Bot günlüğü'],
+    ['Статистика агента', 'Agent statistics', 'Ajan istatistikleri'], ['Последняя проверка', 'Last check', 'Son kontrol'], ['Расписание', 'Schedule', 'Zamanlama'],
+    ['каждый час, пн–пт', 'every hour, Mon–Fri', 'her saat, Pzt–Cum'], ['каждые # минут, пн–пт', 'every # minutes, Mon–Fri', 'her # dakikada, Pzt–Cum'],
+    ['Стратегия', 'Strategy', 'Strateji'], ['Торговля в MT#', 'Trading in MT#', 'MT#’te işlem'], ['включена (демо)', 'on (demo)', 'açık (demo)'],
+    ['выключена — ждёт MetaApi', 'off — waiting for MetaApi', 'kapalı — MetaApi bekleniyor'], ['Стоп / тейк', 'Stop / take', 'Stop / kâr al'],
+    ['за экстремумом (до #п) / ликвидность ≥ #R', 'beyond the extreme (up to #p) / liquidity ≥ #R', 'ekstremum ötesi (en fazla #p) / likidite ≥ #R'],
+    ['Лимиты', 'Limits', 'Limitler'], ['# сделки в день · −#% стоп', '# trades a day · −#% stop', 'günde # işlem · −%# stop'],
+    ['Облачный агент торгует по своим настройкам: стоп за экстремумом (не шире #п), тейк — ближайшая ликвидность не меньше #R, только демо. Поменять их — напиши мне.', 'The cloud agent trades with its own settings: stop beyond the extreme (no wider than #p), take — the nearest liquidity of at least #R, demo only. To change them — message me.', 'Bulut ajanı kendi ayarlarıyla işlem yapar: stop ekstremumun ötesinde (en fazla #p), kâr al — en az #R olan en yakın likidite, yalnızca demo. Değiştirmek için bana yaz.'],
+    ['Анализирует золото каждый час (пн–пт) и ищет точки входа.', 'Analyses gold every hour (Mon–Fri) and looks for entry points.', 'Altını her saat analiz eder (Pzt–Cum) ve giriş noktaları arar.'],
+    ['Сделка: сигнала нет', 'Trade: no signal', 'İşlem: sinyal yok'], ['Сделка:', 'Trade:', 'İşlem:'], ['сигнала нет', 'no signal', 'sinyal yok'], ['Сигнала нет', 'No signal', 'Sinyal yok'], ['без сделки', 'no trade', 'işlem yok'],
+    ['только сигнал: торговля выключена', 'signal only: trading is off', 'yalnızca sinyal: işlem kapalı'], ['сделка открыта', 'trade opened', 'işlem açıldı'],
+    ['стоп #п · тейк #п · R:R # · только сигнал: торговля выключена', 'stop #p · take #p · R:R # · signal only: trading is off', 'stop #p · kâr al #p · R:R # · yalnızca sinyal: işlem kapalı'],
+    ['стоп #п · тейк #п · R:R #', 'stop #p · take #p · R:R #', 'stop #p · kâr al #p · R:R #'], ['· стоп #п · тейк #п · R:R #', '· stop #p · take #p · R:R #', '· stop #p · kâr al #p · R:R #'],
+    ['· стоп #п · тейк #п', '· stop #p · take #p', '· stop #p · kâr al #p'], ['Сигнал', 'Signal', 'Sinyal'], ['открыт', 'opened', 'açıldı'], ['Открыта сделка', 'Trade opened', 'İşlem açıldı'],
+    ['🤖 Агент', '🤖 Agent', '🤖 Ajan'], ['Агент', 'Agent', 'Ajan'], ['Ошибка агента:', 'Agent error:', 'Ajan hatası:'],
+    ['Итоги сигналов не обновлены:', 'Signal results not updated:', 'Sinyal sonuçları güncellenmedi:'],
+    ['счёт не демо', 'account is not demo', 'hesap demo değil'], ['тип неизвестен', 'type unknown', 'tür bilinmiyor'], ['— агент торгует только на демо', '— the agent trades on demo only', '— ajan yalnızca demoda işlem yapar'],
+    ['за день −#% или больше — до завтра без сделок', 'day loss −#% or more — no trades until tomorrow', 'günlük kayıp −%# veya fazla — yarına kadar işlem yok'],
+    ['уже # сделки за день — лимит', 'already # trades today — limit reached', 'bugün zaten # işlem — limit doldu'],
+    ['% или больше — до завтра без сделок', '% or more — no trades until tomorrow', '% veya fazla — yarına kadar işlem yok'], ['за день', 'for the day', 'gün içinde'],
+    ['сделки за день — лимит', 'trades today — limit', 'işlem bugün — limit'], ['уже', 'already', 'zaten'],
+    ['у агента уже есть открытая позиция или ордер', 'the agent already has an open position or order', 'ajanın zaten açık pozisyonu veya emri var'],
+    ['пробный режим (--dry): заявка не отправлена', 'dry-run (--dry): order not sent', 'deneme modu (--dry): emir gönderilmedi'],
+    ['заявка принята', 'order accepted', 'emir kabul edildi'], ['брокер отказал:', 'broker rejected:', 'aracı kurum reddetti:'], ['ошибка MetaApi:', 'MetaApi error:', 'MetaApi hatası:'],
+    ['торговля включена, но не заданы MONVY_ACCOUNT и MONVY_METAAPI_HOST', 'trading is on, but MONVY_ACCOUNT and MONVY_METAAPI_HOST are not set', 'işlem açık, ama MONVY_ACCOUNT ve MONVY_METAAPI_HOST ayarlı değil'],
+    ['в сделке — ждём SL или TP', 'in a trade — waiting for SL or TP', 'işlemde — SL veya TP bekleniyor'], ['ждём вход', 'waiting for entry', 'giriş bekleniyor'],
+    ['В сделке — ждём TP или SL', 'In a trade — waiting for TP or SL', 'İşlemde — TP veya SL bekleniyor'], ['Ждём вход (лимит)', 'Waiting for entry (limit)', 'Giriş bekleniyor (limit)'],
+    ['Отменён — цена не дошла до входа', 'Cancelled — price didn’t reach the entry', 'İptal — fiyat girişe ulaşmadı'], ['отменён', 'cancelled', 'iptal'],
+    ['Итог считается…', 'Calculating the result…', 'Sonuç hesaplanıyor…'],
+    ['Подключение', 'Connection', 'Bağlantı'], ['Подключить бота', 'Connect the bot', 'Botu bağla'], ['Адрес бота', 'Bot address', 'Bot adresi'], ['Ключ бота', 'Bot key', 'Bot anahtarı'],
+    ['# символа', '# characters', '# karakter'], ['Свой сервер (необязательно)', 'Own server (optional)', 'Kendi sunucun (isteğe bağlı)'],
+    ['Адрес и ключ показывает сервер в конце установки (команда', 'The server shows the address and key at the end of setup (command', 'Adres ve anahtarı sunucu kurulumun sonunda gösterir (komut'],
+    ['). Они хранятся только в этом браузере.', '). They are stored only in this browser.', '). Yalnızca bu tarayıcıda saklanır.'],
+    ['Открытые сделки', 'Open trades', 'Açık işlemler'], ['Открытых сделок нет', 'No open trades', 'Açık işlem yok'], ['История сделок', 'Trade history', 'İşlem geçmişi'],
+    ['Закрытых сделок пока нет', 'No closed trades yet', 'Henüz kapanmış işlem yok'], ['Закрыть все сделки', 'Close all trades', 'Tüm işlemleri kapat'],
+    ['Закрыть все открытые сделки бота по рынку?', 'Close all of the bot’s open trades at market?', 'Botun tüm açık işlemleri piyasadan kapatılsın mı?'], ['Да, закрыть', 'Yes, close', 'Evet, kapat'],
+    ['Рынок', 'Market', 'Piyasa'], ['Сторона', 'Side', 'Yön'], ['Выход', 'Exit', 'Çıkış'], ['Причина', 'Reason', 'Neden'], ['Прибыль', 'Profit', 'Kâr'], ['Время', 'Time', 'Zaman'],
+    ['Кто', 'Who', 'Kim'], ['Закрыта', 'Closed', 'Kapandı'], ['бот', 'bot', 'bot'], ['вы', 'you', 'siz'], ['открыт', 'open', 'açık'], ['ошибка', 'error', 'hata'],
+    ['Неверный ключ', 'Wrong key', 'Yanlış anahtar'], ['Сигналов пока не было.', 'No signals yet.', 'Henüz sinyal yok.'],
+    ['Сигналов пока не было. Они появятся, когда включим стратегии.', 'No signals yet. They’ll appear once strategies are enabled.', 'Henüz sinyal yok. Stratejiler açılınca görünecek.'],
+    ['Агент пока следит только за золотом (XAUUSD).', 'For now the agent only watches gold (XAUUSD).', 'Ajan şimdilik yalnızca altını (XAUUSD) izliyor.'],
+    ['Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.', 'No signals yet. The agent checks gold every hour on weekdays and will show BUY/SELL here as soon as it finds a setup.', 'Henüz sinyal yok. Ajan hafta içi her saat altını kontrol eder ve kurulum bulunca burada BUY/SELL gösterir.'],
+    ['Live · опрос', 'Live · polling', 'Canlı · sorgu'],
+
+    // ── Сигналы / статистика ──
+    ['Демо-счёт · # $ · с # декабря', 'Demo account · # $ · since December #', 'Demo hesap · # $ · # Aralık’tan beri'],
+    ['Сигналов: # · в сделке: # · ждут вход: # · отменено (вход не исполнился): #. Лот #: стоп за экстремумом, максимум #п = −# $.', 'Signals: # · in a trade: # · waiting for entry: # · cancelled (entry not filled): #. Lot #: stop beyond the extreme, max #p = −# $.', 'Sinyal: # · işlemde: # · giriş bekleyen: # · iptal (giriş gerçekleşmedi): #. Lot #: stop ekstremum ötesinde, maks #p = −# $.'],
+    ['Счёт слит', 'Account blown', 'Hesap sıfırlandı'], ['Сделок', 'Trades', 'İşlem'], ['Сигналов', 'Signals', 'Sinyal'], ['Винрейт', 'Win rate', 'Kazanma oranı'], ['История', 'History', 'Geçmiş'],
+    ['Доходность', 'Return', 'Getiri'], ['последние # дней', 'last # days', 'son # gün'], ['Проверок', 'Checks', 'Kontrol'], ['Покупок', 'Buys', 'Alış'], ['Продаж', 'Sells', 'Satış'],
+    ['Прибыль, убытки и Win Rate появятся, когда агент начнёт торговать в MT# через MetaApi: результат сделок сообщает брокер. Сейчас считаются проверки и сигналы.', 'Profit, losses and win rate will appear once the agent starts trading in MT# via MetaApi: the broker reports trade results. For now checks and signals are counted.', 'Kâr, zarar ve kazanma oranı ajan MetaApi üzerinden MT#’te işlem yapmaya başlayınca görünecek: sonuçları aracı kurum bildirir. Şimdilik kontroller ve sinyaller sayılıyor.'],
+    ['Загружаем сделки…', 'Loading trades…', 'İşlemler yükleniyor…'],
+
+    // ── Стратегии ──
+    ['Торговые стратегии', 'Trading strategies', 'İşlem stratejileri'], ['Готовые стратегии для разных рынков', 'Ready-made strategies for different markets', 'Farklı piyasalar için hazır stratejiler'],
+    ['Стратегия ICT', 'ICT strategy', 'ICT stratejisi'], ['Рекомендуется', 'Recommended', 'Önerilen'],
+    ['Трендовая стратегия по ICT: тренд #H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.', 'ICT trend strategy: #H trend, liquidity sweep, MSS and entry from FVG. Finds the direction and the entry point.', 'ICT trend stratejisi: #H trend, likidite alımı, MSS ve FVG’den giriş. Yönü ve giriş noktasını belirler.'],
+    ['Краткосрочная стратегия для быстрых сделок.', 'Short-term strategy for quick trades.', 'Hızlı işlemler için kısa vadeli strateji.'],
+    ['Торговля от уровней поддержки и сопротивления.', 'Trading from support and resistance levels.', 'Destek ve direnç seviyelerinden işlem.'],
+    ['Автоматические сделки в диапазоне, подходит для флэта.', 'Automated trades in a range, good for a flat market.', 'Aralıkta otomatik işlemler, yatay piyasa için uygun.'],
+    ['Этот раздел добавим на следующих шагах.', 'This section is coming in the next steps.', 'Bu bölüm sonraki adımlarda eklenecek.'],
+
+    // ── TradingView-страница ──
+    ['Monvy · индикатор для TradingView', 'Monvy · indicator for TradingView', 'Monvy · TradingView göstergesi'], ['Индикатор Monvy для TradingView', 'Monvy indicator for TradingView', 'TradingView için Monvy göstergesi'],
+    ['← Назад в Monvy', '← Back to Monvy', '← Monvy’ye dön'], ['Скопировать код', 'Copy code', 'Kodu kopyala'],
+    ['Та же стратегия, что на сайте: тренд #H → сбор ликвидности → слом структуры → FVG → вход, фильтр DVWAP. Работает на настоящих котировках XAUUSD в вашем TradingView. Пароль никому давать не нужно.', 'The same strategy as on the site: #H trend → liquidity sweep → structure break → FVG → entry, DVWAP filter. Works on real XAUUSD quotes in your TradingView. You don’t need to give anyone your password.', 'Sitedeki stratejinin aynısı: #H trend → likidite alımı → yapı kırılımı → FVG → giriş, DVWAP filtresi. TradingView’inizdeki gerçek XAUUSD fiyatlarında çalışır. Şifrenizi kimseye vermeniz gerekmez.'],
+    ['Шаг #. Один раз добавить индикатор', 'Step #. Add the indicator once', 'Adım #. Göstergeyi bir kez ekleyin'], ['Шаг #. Смотреть в приложении на iPhone', 'Step #. Watch it in the iPhone app', 'Adım #. iPhone uygulamasında izleyin'],
+    ['Шаг #. Уведомления на телефон', 'Step #. Notifications on your phone', 'Adım #. Telefona bildirimler'],
+    ['В приложении TradingView на iPhone нет редактора кода, поэтому один раз нужен сайт TradingView в полной версии (на компьютере или в Safari).', 'The TradingView iPhone app has no code editor, so you need the full TradingView website once (on a computer or in Safari).', 'iPhone’daki TradingView uygulamasında kod editörü yok, bu yüzden bir kez TradingView’in tam sürüm sitesi gerekir (bilgisayarda veya Safari’de).'],
+    ['На iPhone: нажмите', 'On iPhone: tap', 'iPhone’da: dokunun'], ['слева в адресной строке →', 'on the left of the address bar →', 'adres çubuğunun solunda →'],
+    ['Откройте в Safari', 'Open in Safari', 'Safari’de açın'], ['и войдите в свой аккаунт.', 'and sign in to your account.', 've hesabınıza giriş yapın.'],
+    ['Внизу графика откройте вкладку', 'At the bottom of the chart open the tab', 'Grafiğin altında sekmeyi açın'],
+    ['Выделите весь текст в редакторе и вставьте скопированный код вместо него.', 'Select all text in the editor and paste the copied code instead.', 'Editördeki tüm metni seçip yerine kopyalanan kodu yapıştırın.'],
+    ['Нажмите', 'Tap', 'Dokunun'], ['(назовите Monvy), затем', '(name it Monvy), then', '(adını Monvy koyun), sonra'], ['и сохраните.', 'and save.', 've kaydedin.'],
+    ['Откройте приложение TradingView, график', 'Open the TradingView app, chart', 'TradingView uygulamasını açın, grafik'],
+    ['(OANDA или ваш брокер, если есть).', '(OANDA or your broker, if available).', '(OANDA veya varsa aracı kurumunuz).'],
+    ['Настройки (шестерёнка у индикатора): стоп и тейк в пипсах, старший ТФ, фильтр DVWAP.', 'Settings (gear icon on the indicator): stop and take in pips, higher TF, DVWAP filter.', 'Ayarlar (göstergedeki dişli): pip cinsinden stop ve kâr al, üst ZD, DVWAP filtresi.'],
+    ['На графике с индикатором нажмите', 'On the chart with the indicator tap', 'Göstergeli grafikte dokunun'], ['(будильник) →', '(alarm clock) →', '(çalar saat) →'],
+    ['Условие:', 'Condition:', 'Koşul:'], ['Включите', 'Turn on', 'Açın'],
+    ['Придёт: новый сигнал (вход, SL, TP), закрытие по тейку или по стопу.', 'You’ll get: a new signal (entry, SL, TP), close by take or by stop.', 'Gelecek: yeni sinyal (giriş, SL, TP), kâr al veya stop ile kapanış.'],
+    ['зелёная/красная рамка — сделка (тейк/стоп), подпись с входом, SL и TP. Сигнал держится до SL или TP. Голубая линия — DVWAP. Таблица справа: тренд, текущий сигнал и итоги по истории этого графика (без спреда).', 'green/red box — the trade (take/stop), label with entry, SL and TP. The signal stays until SL or TP. Blue line — DVWAP. Table on the right: trend, current signal and results over this chart’s history (no spread).', 'yeşil/kırmızı kutu — işlem (kâr al/stop), giriş, SL ve TP etiketi. Sinyal SL veya TP’ye kadar kalır. Mavi çizgi — DVWAP. Sağdaki tablo: trend, güncel sinyal ve bu grafiğin geçmişindeki sonuçlar (spread hariç).'],
+    ['Код выделен — нажмите «Скопировать» в меню', 'Code selected — tap “Copy” in the menu', 'Kod seçildi — menüde “Kopyala”ya dokunun'],
+    ['Скопировано ✓ Теперь вставьте в Редактор Pine', 'Copied ✓ Now paste it into the Pine Editor', 'Kopyalandı ✓ Şimdi Pine Editörü’ne yapıştırın'],
+    ['Не удалось загрузить код. Обновите страницу.', 'Couldn’t load the code. Refresh the page.', 'Kod yüklenemedi. Sayfayı yenileyin.'],
+    ['Сохранить', 'Save', 'Kaydet'], ['Оповещения', 'Alerts', 'Alarmlar'], ['Мои скрипты', 'My scripts', 'Komut dosyalarım'], ['Редактор Pine', 'Pine Editor', 'Pine Editörü'],
+    ['Добавить на график', 'Add to chart', 'Grafiğe ekle'], ['Уведомление в приложении', 'Notify in app', 'Uygulama içi bildirim'],
+    ['Любой вызов функции alert()', 'Any alert() function call', 'Herhangi bir alert() fonksiyonu çağrısı'], ['Запросить настольный веб-сайт', 'Request Desktop Website', 'Masaüstü Web Sitesini İste'],
+    ['Скопировать', 'Copy', 'Kopyala'], ['«аА»', '“aA”', '“aA”'],
+  ];
+
+  const CY = /[А-Яа-яЁё]/;
+  const NUM = /\d+(?:[.,]\d+)?/g;
+  const L = LANGS.indexOf(lang);
+  const norm = k => k.replace(/\s+/g, ' ').trim();
+  const exact = new Map();
+  for (const row of D) { const k = norm(row[0]); if (!exact.has(k)) exact.set(k, row[L] || row[1]); }
+  // Кусочки: длинные первыми; # в ключе — любое число, переносится в перевод
+  const LET = 'А-Яа-яЁё';
+  let frags = null;
+  function fragList() {
+    if (frags) return frags;
+    frags = [...exact].sort((x, y) => y[0].length - x[0].length).map(([k, v]) => {
+      const body = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+').replace(/#/g, '(\\d+(?:[.,]\\d+)?)');
+      const re = new RegExp((CY.test(k[0]) ? `(?<![${LET}])` : '') + body + (CY.test(k[k.length - 1]) ? `(?![${LET}])` : ''), 'g');
+      return [re, v];
+    });
+    return frags;
+  }
+  const unit = lang === 'tr' ? { п: 'p', ч: 's', м: 'dk' } : { п: 'p', ч: 'h', м: 'm' };
+  const cache = new Map();
+
+  function trLine(line) {
+    const m = line.match(/^(\s*[✓✗•·⚡🤖●←→\-–—]*\s*)([\s\S]*?)(\s*[.:;,!?]?\s*)$/u);
+    const pre = m ? m[1] : '', core = m ? m[2] : line, post = m ? m[3] : '';
+    if (!CY.test(core)) return line;
+    const nums = core.match(NUM) || [];
+    const key = norm(core.replace(NUM, '#'));
+    const p0 = pre.trim(), q0 = post.trim();
+    for (const [k, a, b] of [[key, pre, post], [key + q0, pre, ''], [p0 + ' ' + key, '', post], [p0 + ' ' + key + q0, '', ''], [p0 + key, '', post]]) {
+      const hit = exact.get(norm(k));
+      if (hit !== undefined) return a + fill(hit, nums) + b;
+    }
+    let out = core;
+    for (const [re, v] of fragList()) {
+      if (!CY.test(out)) break;
+      re.lastIndex = 0;
+      out = out.replace(re, (...g) => { let i = 1; return v.replace(/#/g, () => (typeof g[i] === 'string' && /\d/.test(g[i]) ? g[i++] : '#')); });
+    }
+    out = out.replace(/(\d)\s?([пчм])(?![А-Яа-яЁё])/g, (s, d, u) => d + unit[u]);
+    return pre + out + post;
+  }
+  function fill(t, nums) { let i = 0; return t.replace(/#/g, () => (i < nums.length ? nums[i++] : '#')); }
+  function T(s) {
+    if (lang === 'ru' || s == null) return s;
+    s = String(s);
+    if (!CY.test(s)) return s;
+    if (cache.has(s)) return cache.get(s);
+    const r = s.split('\n').map(trLine).join('\n');
+    if (cache.size > 5000) cache.clear();
+    cache.set(s, r);
+    return r;
+  }
+
+  window.MonvyLang = {
+    lang, langs: LANGS, t: T,
+    set(l) { if (!LANGS.includes(l) || l === lang) return; try { localStorage.setItem('monvy-lang', l); } catch (e) { /* ignore */ } location.reload(); },
+  };
+  if (lang === 'ru') return;
+
+  document.documentElement.lang = lang;
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE', 'TEXTAREA']);
+  const ATTRS = ['title', 'placeholder', 'aria-label'];
+  function trText(n) {
+    const p = n.parentNode;
+    if (!p || SKIP.has(p.nodeName) || (p.closest && p.closest('[data-noi18n]'))) return;
+    const v = n.nodeValue;
+    if (!CY.test(v)) return;
+    const r = T(v);
+    if (r !== v) n.nodeValue = r;
+  }
+  function trEl(el) {
+    if (SKIP.has(el.nodeName)) return;
+    for (const a of ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v && CY.test(v)) { const r = T(v); if (r !== v) el.setAttribute(a, r); } }
+  }
+  function walk(root) {
+    if (root.nodeType === 3) return trText(root);
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    trEl(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: n => (n.nodeType === 1 && SKIP.has(n.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    let n; while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else trEl(n); }
+  }
+  const mo = new MutationObserver(list => {
+    for (const m of list) {
+      if (m.type === 'characterData') trText(m.target);
+      else if (m.type === 'attributes') trEl(m.target);
+      else m.addedNodes.forEach(walk);
+    }
+  });
+  // Следим с самого начала: страница переводится, пока браузер её читает, без мигания русского
+  mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  function start() { walk(document.documentElement); if (document.title && CY.test(document.title)) document.title = T(document.title); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  // Надписи на canvas (свой график, Volume, Lightweight Charts) и системные окна
+  const C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C) for (const f of ['fillText', 'strokeText', 'measureText']) {
+    const o = C[f];
+    C[f] = function (t, ...a) { return o.call(this, typeof t === 'string' && CY.test(t) ? T(t) : t, ...a); };
+  }
+  for (const f of ['alert', 'confirm', 'prompt']) {
+    const o = window[f];
+    if (o) window[f] = function (m, ...a) { return o.call(window, T(m), ...a); };
+  }
+})();
