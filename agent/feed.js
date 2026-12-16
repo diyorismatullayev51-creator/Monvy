@@ -28,11 +28,11 @@ async function getJSON(url, headers) {
 
 // ── Binance ──
 const kbar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
-async function binance(interval, { limit = 1000, from } = {}) {
-  if (from === undefined) return (await getJSON(`${BINANCE}/klines?symbol=${PAXG}&interval=${interval}&limit=${limit}`)).map(kbar);
+async function binance(interval, { limit = 1000, from } = {}, sym = PAXG) {
+  if (from === undefined) return (await getJSON(`${BINANCE}/klines?symbol=${sym}&interval=${interval}&limit=${limit}`)).map(kbar);
   const out = []; let start = from;
   for (;;) {
-    const j = await getJSON(`${BINANCE}/klines?symbol=${PAXG}&interval=${interval}&limit=1000&startTime=${start}`);
+    const j = await getJSON(`${BINANCE}/klines?symbol=${sym}&interval=${interval}&limit=1000&startTime=${start}`);
     if (!Array.isArray(j) || !j.length) break;
     j.forEach(k => out.push(kbar(k)));
     start = j[j.length - 1][0] + MS[interval];
@@ -69,6 +69,8 @@ async function oanda(interval, { limit = 1000, from } = {}) {
 // Свечи: OANDA, если включён, иначе/при ошибке — Binance PAXG. Возвращает { bars, src }.
 // Последняя свеча у обоих источников может быть ещё не закрыта.
 async function candles(interval, opts = {}, src) {
+  // 'binance:BTCUSDT' — другой инструмент Binance (для сделок, добавленных с графика сайта)
+  if (src && src.startsWith('binance:')) return { bars: await binance(interval, opts, src.slice(8)), src };
   const want = src || (wantOanda() ? 'oanda' : 'binance');
   if (want === 'oanda') {
     try { return { bars: await oanda(interval, opts), src: 'oanda' }; }

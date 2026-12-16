@@ -94,6 +94,11 @@ async function main() {
   const out = await scan();
   print(out);
   const journal = readJson(path.join(DATA, 'journal.json'), { days: {}, events: [] });
+  // Сделки, добавленные вручную с графика сайта (agent/manual.json): один раз попадают в журнал, итог считается как у бота
+  for (const m of readJson(path.join(__dirname, 'manual.json'), [])) {
+    if (m && m.id && m.trade && !journal.events.some(e => e.id === m.id)) journal.events.push({ ...m, action: { done: false, why: 'сделка с графика сайта' } });
+  }
+  journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const sig = out.signal;
   let action = { done: false, why: sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
 
@@ -117,7 +122,7 @@ async function main() {
   // новый сигнал (другая сторона или вход), смену статуса рынка или раз в час «пульс».
   const ev = { at: out.at, src: out.src, head: f.head, trade: last.trade, action: { done: action.done, why: action.why, order: action.order } };
   const prev = journal.events[journal.events.length - 1];
-  const lastSig = [...journal.events].reverse().find(e => e.trade);
+  const lastSig = [...journal.events].reverse().find(e => e.trade && !e.origin);
   const sameSig = ev.trade && lastSig && lastSig.trade.side === ev.trade.side && Math.abs(lastSig.trade.entry - ev.trade.entry) < 0.5 &&
     (!lastSig.result || !['tp', 'sl', 'cancel'].includes(lastSig.result.res));
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;

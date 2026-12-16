@@ -26,8 +26,9 @@ function judge(ev, bs, now) {
       if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'cancel', closedAt: x.t };
       if (d > 0 ? x.low <= t.entry : x.high >= t.entry) { filled = true; fillAt = x.t; } else continue;
     }
-    if (d > 0 ? x.low <= t.stop : x.high >= t.stop) return { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1 };
-    if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'tp', closedAt: x.t, fillAt, pips: t.targetPips, r: t.rr };
+    // move — путь цены в $ за единицу (для денег на любом инструменте: $ = move × контракт × лот)
+    if (d > 0 ? x.low <= t.stop : x.high >= t.stop) return { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1, move: -Math.abs(t.entry - t.stop) };
+    if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'tp', closedAt: x.t, fillAt, pips: t.targetPips, r: t.rr, move: Math.abs(t.target - t.entry) };
   }
   if (!filled && now - at > WAIT) return { res: 'cancel', closedAt: at + WAIT };
   return { res: filled ? 'open' : 'wait', fillAt };
@@ -43,12 +44,13 @@ async function settle(journal, now = Date.now()) {
     const from = Math.min(...todo.filter(e => (e.src || 'binance') === src).map(e => Date.parse(e.at))) - TF;
     cache[src] = await bars(from, now, src);
   }
-  let activeUntil = -Infinity;                     // до этого времени держится предыдущий сигнал
-  for (const e of ev) {
-    const at = Date.parse(e.at);
-    if (at < activeUntil) { e.result = { res: 'dup' }; continue; }
+  // Повторы считаем отдельно для бота и для сделок с графика, и по каждому инструменту
+  const activeUntil = {};                          // до этого времени держится предыдущий сигнал
+  for (const e of [...ev].sort((p, q) => Date.parse(p.at) - Date.parse(q.at))) {
+    const at = Date.parse(e.at), key = (e.sym || 'XAUUSD') + '|' + (e.origin || 'bot');
+    if (at < (activeUntil[key] ?? -Infinity)) { e.result = { res: 'dup' }; continue; }
     if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[e.src || 'binance']; if (!bs) continue; e.result = judge(e, bs, now); }
-    activeUntil = e.result.closedAt || Infinity;
+    activeUntil[key] = e.result.closedAt || Infinity;
   }
 }
 
