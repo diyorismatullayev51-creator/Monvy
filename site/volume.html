@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Monvy · Volume</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0c10;--panel:#14151b;--line:#23242c;--ink:#eceef2;--mute:#9a9ca6;--dim:#6b6d77;--buy:#4cc3e6;--sell:#ec4d82;--poc:#e8c547;--abs:#8b6cff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
+.back{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;text-decoration:none}
+.back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ttl{display:flex;flex-direction:column;line-height:1.15}
+.ttl b{font:600 16px "Inter Tight",sans-serif;letter-spacing:-.01em}
+.ttl small{color:var(--dim);font-size:11.5px}
+.px{margin-left:auto;text-align:right;line-height:1.15}
+.px b{display:block;font:600 17px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.px small{font-size:12px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.help{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mute);font:600 15px Inter,sans-serif}
+.bar{display:flex;align-items:center;gap:6px;padding:4px 12px 8px;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px;flex:none}
+.seg button,.tg{border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;padding:6px 10px;border-radius:8px}
+.seg button[aria-pressed=true]{background:#262833;color:var(--ink)}
+.tg{flex:none;border:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:6px}
+.tg i{width:8px;height:8px;border-radius:50%;background:var(--c);opacity:.35}
+.tg[aria-pressed=true]{color:var(--ink)}
+.tg[aria-pressed=true] i{opacity:1}
+.stage{position:relative;flex:1;min-height:0;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.legend{position:absolute;left:10px;top:6px;font-size:11.5px;color:var(--mute);pointer-events:none;font-variant-numeric:tabular-nums;line-height:1.5}
+.legend b{font-weight:500;color:var(--ink)}
+.legend .poc{color:var(--poc)}
+.status{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:var(--dim);font-size:13px;pointer-events:none;text-align:center}
+.hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(20,21,27,.92);border:1px solid var(--line);color:var(--mute);font-size:12px;padding:6px 12px;border-radius:20px;pointer-events:none;transition:opacity .5s;white-space:nowrap}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet.on{opacity:1;pointer-events:auto}
+.sheet .in{width:100%;max-height:82%;overflow:auto;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s}
+.sheet.on .in{transform:none}
+.sheet h3{margin:0 0 10px;font:600 17px "Inter Tight",sans-serif}
+.sheet p{margin:0 0 10px;color:var(--mute);font-size:13.5px}
+.sheet p b{color:var(--ink);font-weight:500}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sheet .x{float:right;border:0;background:none;color:var(--mute);font-size:22px;line-height:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="./#chart" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <div class="ttl"><b>XAUUSD · Volume</b><small>AMT · поток ордеров</small></div>
+    <div class="px"><b id="px">—</b><small id="dl">—</small></div>
+    <button class="help" id="help" aria-label="Что на графике">?</button>
+  </div>
+  <div class="bar">
+    <div class="seg" id="tfs"><button data-tf="1">1m</button><button data-tf="5" aria-pressed="true">5m</button><button data-tf="15">15m</button></div>
+    <button class="tg" data-k="va" aria-pressed="true" style="--c:#c9ccd3"><i></i>Зона</button>
+    <button class="tg" data-k="bub" aria-pressed="true" style="--c:var(--buy)"><i></i>Пузыри</button>
+    <button class="tg" data-k="abs" aria-pressed="true" style="--c:var(--abs)"><i></i>Поглощение</button>
+    <button class="tg" data-k="fp" aria-pressed="true" style="--c:var(--sell)"><i></i>Цифры</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="legend" id="lg"></div>
+    <div class="status" id="st">Загружаем сделки…</div>
+    <div class="hint" id="hint">Два пальца — зум · двойной тап — приблизить</div>
+  </div>
+</div>
+<div class="sheet" id="sheet"><div class="in">
+  <button class="x" id="sx" aria-label="Закрыть">×</button>
+  <h3>Что на графике</h3>
+  <p><b>Серая зона</b> — зона стоимости дня (70% объёма). Верх — <b>VAH</b>, низ — <b>VAL</b>. Растёт ступеньками в течение дня. День начинается в 00:00 UTC (05:00 Ташкент).</p>
+  <p><span class="sw" style="background:var(--poc)"></span><b>POC</b> — цена, где прошло больше всего объёма за день.</p>
+  <p><b>Профиль справа</b>: <span class="sw" style="background:var(--sell)"></span>продажи по рынку слева, <span class="sw" style="background:var(--buy)"></span>покупки справа. Яркие полоски — там, где одна сторона сильно перевешивает.</p>
+  <p><b>Пузыри</b> — крупные рыночные сделки: голубые — покупки, розовые — продажи. Больше пузырь — крупнее сделка.</p>
+  <p><span class="sw" style="background:var(--abs)"></span><b>Поглощение</b> — сильная агрессия в одну сторону, а свеча закрылась в другую: кто-то крупный встал лимитными заявками и всё «съел».</p>
+  <p><b>Цифры</b> — футпринт: приблизьте свечу (двойной тап или два пальца), и на каждой цене появятся объёмы продаж × покупок. Есть только за последние ~2 часа и вживую.</p>
+  <p>Данные — токен PAXG на Binance (1 PAXG = 1 унция золота). Цена почти как XAUUSD, а объёмы меньше, чем у настоящего золота. Это инструмент для анализа, не сигнал бота.</p>
+</div></div>
+<script src="volume.js?v=1"></script>
+</body>
+</html>
