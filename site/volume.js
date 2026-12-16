@@ -95,7 +95,10 @@
     const t = Math.floor(x.T / M1) * M1; let b = m1[m1.length - 1];
     if (!b || t > b.t) { b = { t, o: x.p, h: x.p, l: x.p, c: x.p, v: 0, b: 0 }; m1.push(b); }
     if (t === b.t) { b.h = Math.max(b.h, x.p); b.l = Math.min(b.l, x.p); b.c = x.p; b.v += x.q; if (x.buy) b.b += x.q; }
-    fpCache.delete(barIndexAt(x.T));
+    // последняя свеча ТФ обновляется сразу (для плавной анимации), полный пересчёт зоны — раз в 0.4 с
+    const tb = bars[bars.length - 1], ms = tf * M1;
+    if (tb && Math.floor(x.T / ms) * ms === tb.t) { tb.h = Math.max(tb.h, x.p); tb.l = Math.min(tb.l, x.p); tb.c = x.p; tb.v += x.q; if (x.buy) tb.b += x.q; }
+    for (const k of [...fpCache.keys()]) if (k.startsWith(barIndexAt(x.T) + '|')) fpCache.delete(k);
     setPx(x.p); scheduleRebuild();
   }
   function onKline(k) {
@@ -281,7 +284,9 @@
     const fpStep = fpStepNow();
     const fpOn = show.fp && fpStep > 0 && view.bw >= 64;
     for (let i = a; i <= z; i++) {
-      const b = bars[i], x = X(i), up = b.c >= b.o;
+      let b = bars[i];
+      if (i === bars.length - 1 && la && la.t === b.t) b = { ...b, c: la.c, h: Math.max(la.h, la.c, b.o), l: Math.min(la.l, la.c, b.o) };
+      const x = X(i), up = b.c >= b.o;
       const rows = fpOn ? footprint(i, fpStep) : null;
       if (rows && rows.size) { drawFP(x, b, rows, fpStep); continue; }
       const w = Math.max(1, Math.min(view.bw * 0.62, 26)), yo = Y(b.o), yc = Y(b.c);
@@ -315,10 +320,11 @@
 
     // последняя цена
     if (lastPx !== null) {
-      const y = Math.round(Y(lastPx)) + .5;
+      const lp = la && bars.length && la.t === bars[bars.length - 1].t ? la.c : lastPx;
+      const y = Math.round(Y(lp)) + .5;
       ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(236,238,242,.35)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - L.axis, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '600 11px Inter,system-ui,sans-serif'; const s = fmt(lastPx), tw = ctx.measureText(s).width + 10;
+      ctx.font = '600 11px Inter,system-ui,sans-serif'; const s = fmt(lp), tw = ctx.measureText(s).width + 10;
       ctx.fillStyle = '#eceef2'; ctx.fillRect(W - L.axis + 3, y - 9, tw, 18);
       ctx.fillStyle = '#0b0c10'; ctx.textAlign = 'left'; ctx.fillText(s, W - L.axis + 8, y + 0.5);
     }
@@ -403,7 +409,7 @@
   }
 
   // ---------- цикл ----------
-  let vel = 0, lastFrame = 0;
+  let vel = 0, lastFrame = 0, la = null;
   function frame(now) {
     const dt = Math.min(50, now - (lastFrame || now)); lastFrame = now;
     if (fly) {
@@ -415,6 +421,17 @@
       if (k >= 1) fly = null; dirty = true;
     } else if (Math.abs(vel) > 0.02 && !g) {
       view.right -= vel * (dt / 16) / view.bw; vel *= Math.pow(0.9, dt / 16); clampView(); dirty = true;   // vel — px за кадр 16 мс
+    }
+    // плавная живая свеча: последняя свеча доезжает до новой цены, а не прыгает
+    const lb = bars[bars.length - 1];
+    if (lb) {
+      if (!la || la.t !== lb.t) la = { t: lb.t, c: lb.c, h: lb.h, l: lb.l };
+      else {
+        const k = 1 - Math.pow(0.7, dt / 16), eps = Math.abs(lb.c) * 1e-6;
+        la.c += (lb.c - la.c) * k; la.h += (lb.h - la.h) * k; la.l += (lb.l - la.l) * k;
+        if (Math.abs(lb.c - la.c) + Math.abs(lb.h - la.h) + Math.abs(lb.l - la.l) > eps) dirty = true;
+        else { la.c = lb.c; la.h = lb.h; la.l = lb.l; }
+      }
     }
     if (bars.length) autoY(false);
     if (dirty) { dirty = false; draw(now); }

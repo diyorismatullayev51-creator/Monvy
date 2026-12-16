@@ -244,7 +244,7 @@ window.MyChart = (() => {
       data = kl.map(toBar);
       fp.clear(); fpLoaded.clear(); fpPending.clear();
       day24 = +day.openPrice || data[0].open;
-      candles.setData(data.map(candle));
+      smooth = null; if (smoothRaf) { cancelAnimationFrame(smoothRaf); smoothRaf = 0; } candles.setData(data.map(candle));
       setVolume(); setEma(); setVwap(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
       setTimeout(fitPanes, 0);
@@ -264,12 +264,13 @@ window.MyChart = (() => {
   // Новая или обновлённая свеча (из живого потока или из опроса). true — график изменился.
   function applyBar(b) {
     const last = data[data.length - 1];
-    if (last && b.time === last.time) data[data.length - 1] = b;
-    else if (!last || b.time > last.time) { data.push(b); if (show.ict) analyze(); }
+    const same = last && b.time === last.time;
+    if (same) data[data.length - 1] = b;
+    else if (!last || b.time > last.time) { smoothFlush(); data.push(b); if (show.ict) analyze(); }
     else return false;
     const i = data.length - 1;
     if (show.ict) lockTick(b.close);
-    candles.update(candle(b));
+    if (same) smoothTo(b); else { smooth = { t: b.t, c: b.close, h: b.high, l: b.low, b }; candles.update(candle(b)); }
     volume.update(volBar(i));
     volBuy.update(buyBar(i));
     updDelta(i);
@@ -301,6 +302,31 @@ window.MyChart = (() => {
     finally { polling = false; }
   }
 
+  // ── Плавная живая свеча: тело и тени последней свечи доезжают до новой цены за ~0.2 с, а не прыгают ──
+  let smooth = null, smoothRaf = 0;
+  function smoothTo(b) {
+    if (!smooth || smooth.t !== b.t) smooth = { t: b.t, c: b.close, h: b.high, l: b.low };
+    smooth.b = b;
+    if (!smoothRaf) smoothRaf = requestAnimationFrame(smoothStep);
+  }
+  function smoothStep() {
+    smoothRaf = 0;
+    const s = smooth, b = s && s.b;
+    if (!b || data[data.length - 1] !== b) return;
+    const k = 0.3, eps = Math.max(1e-9, Math.abs(b.close) * 1e-6);
+    s.c += (b.close - s.c) * k; s.h += (b.high - s.h) * k; s.l += (b.low - s.l) * k;
+    const done = Math.abs(b.close - s.c) < eps && Math.abs(b.high - s.h) < eps && Math.abs(b.low - s.l) < eps;
+    if (done) { s.c = b.close; s.h = b.high; s.l = b.low; }
+    candles.update({ ...candle(b), close: s.c, high: Math.max(s.h, s.c, b.open), low: Math.min(s.l, s.c, b.open) });
+    if (!done) smoothRaf = requestAnimationFrame(smoothStep);
+  }
+  // Перед новой свечой докручиваем прошлую до её настоящих значений (обновлять можно только последнюю свечу)
+  function smoothFlush() {
+    if (smoothRaf) { cancelAnimationFrame(smoothRaf); smoothRaf = 0; }
+    const b = data[data.length - 1];
+    if (smooth && smooth.b === b && b) candles.update(candle(b));
+  }
+
   // ── Живая цена по каждой сделке (как в TradingView) и таймер до закрытия свечи ──
   let tickRaf = 0;
   function tick(p, at) {
@@ -308,7 +334,7 @@ window.MyChart = (() => {
     if (!b || !(p > 0) || at < b.t || at >= b.t + TF_MS[tf]) return;   // новую свечу создаст поток свечей
     if (p === b.close) return;
     b.close = p; if (p > b.high) b.high = p; if (p < b.low) b.low = p;
-    candles.update(candle(b));
+    smoothTo(b);
     if (show.ict) lockTick(p);
     if (!tickRaf) tickRaf = requestAnimationFrame(() => { tickRaf = 0; emit(); redraw(); countdown(); });
   }
