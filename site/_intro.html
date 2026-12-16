@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monvy — заставка</title>
+<style>
+  html,body{margin:0;height:100%;background:#05050a;overflow:hidden;font-family:Inter,system-ui,-apple-system,sans-serif}
+  #site{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;transform:scale(1.04);transition:opacity 1s ease,transform 1.2s ease}
+  #site.on{opacity:1;transform:none}
+  #intro{position:fixed;inset:0;transition:opacity .9s ease}
+  #intro.off{opacity:0;pointer-events:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  #enter{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:14px 38px;border-radius:14px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.06);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font:700 16px/1 Inter,system-ui,sans-serif;letter-spacing:.32em;
+    cursor:pointer;transition:opacity .5s,transform .5s;animation:pulse 2.2s ease-in-out infinite}
+  #enter.gone{opacity:0;transform:translateX(-50%) scale(.9);pointer-events:none;animation:none}
+  @keyframes pulse{50%{box-shadow:0 0 28px rgba(167,139,250,.45);border-color:rgba(196,181,253,.7)}}
+  #hint{position:absolute;left:0;right:0;top:12%;text-align:center;color:rgba(255,255,255,.55);font:600 12px Inter,system-ui,sans-serif;letter-spacing:.4em;transition:opacity .5s}
+  #logo{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;opacity:0;filter:blur(18px);transition:opacity 1s ease,filter 1.2s ease,letter-spacing 1.6s ease;letter-spacing:.5em;pointer-events:none}
+  #logo.on{opacity:1;filter:blur(0);letter-spacing:.14em}
+  #logo b{display:block;font:800 54px/1 Inter,system-ui,sans-serif;background:linear-gradient(90deg,#c4b5fd,#fff 45%,#f5c542);-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(167,139,250,.35)}
+  #logo small{display:block;margin-top:14px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.38em;color:rgba(255,255,255,.7)}
+  #skip{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));color:rgba(255,255,255,.5);font:600 12px Inter,system-ui,sans-serif;background:none;border:0;cursor:pointer}
+</style>
+</head>
+<body>
+<iframe id="site" title="Monvy"></iframe>
+<div id="intro">
+  <canvas id="c"></canvas>
+  <div id="hint">MONVY · TRADING</div>
+  <div id="logo"><b>MONVY</b><small>ICT · ОБЪЁМ · БОТ</small></div>
+  <button id="enter">ВОЙТИ</button>
+  <button id="skip">Пропустить</button>
+</div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), V = +q.get('v') || 1;
+  const cv = document.getElementById('c'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W, H, DPR;
+  const size = () => { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); };
+  size(); addEventListener('resize', size);
+  const rnd = (a, b) => a + Math.random() * (b - a), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const UP = '#34d399', DN = '#fb7185', GOLD = '#f5c542', PUR = '#a78bfa';
+
+  let t0 = performance.now(), go = null;          // go — время нажатия «Войти»
+  const site = $('site'); site.src = 'index.html';         // сайт грузится сразу, пока идёт заставка
+  function enter() {
+    if (go) return; go = performance.now();
+    $('enter').classList.add('gone'); $('hint').style.opacity = 0;
+    site.src = site.src || 'index.html';
+  }
+  function finish() {
+    site.src = site.src || 'index.html';
+    site.classList.add('on'); $('intro').classList.add('off');
+    setTimeout(() => $('intro').remove(), 1000);
+  }
+  if (V === 2) { const b = $('logo').querySelector('b'); b.style.visibility = 'hidden'; b.style.fontSize = Math.min(96, W / 4.2) + 'px'; b.style.letterSpacing = '0'; }
+  $('enter').onclick = enter; $('skip').onclick = finish;
+  // Тайминг после нажатия: полёт/сборка → логотип → сайт
+  const T_LOGO = 1.7, T_SITE = 3.9;
+  let logoOn = false, done = false;
+  function timeline(s) {
+    if (!logoOn && s > T_LOGO) { logoOn = true; $('logo').classList.add('on'); }
+    if (!done && s > T_SITE) { done = true; finish(); }
+  }
+
+  // Пыль на фоне (как снег на видео, только золотая)
+  const dust = Array.from({ length: 160 }, () => ({ x: rnd(0, 1), y: rnd(0, 1), r: rnd(.4, 1.6), v: rnd(.01, .05), a: rnd(.2, .8) }));
+  function drawDust(dt, k = 1, speed = 1) {
+    for (const d of dust) {
+      d.y += d.v * dt * speed; d.x += Math.sin(d.y * 9 + d.r) * .0006 * speed;
+      if (d.y > 1) { d.y = 0; d.x = Math.random(); }
+      cx.globalAlpha = d.a * k; cx.fillStyle = GOLD;
+      cx.beginPath(); cx.arc(d.x * W, d.y * H, d.r, 0, 7); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
+
+  // ── Вариант 1: полёт сквозь 3D-свечи ──
+  const C1 = Array.from({ length: 240 }, () => mk1(rnd(1, 60)));
+  function mk1(z) {
+    const side = Math.random() < .5 ? -1 : 1, x = side * rnd(.7, 9), up = Math.random() < .55, b = rnd(.5, 3.6), lift = rnd(0, .8);
+    return { x, z, y: 2.2 - lift - b / 2, b, w: rnd(.22, .4), wk: b + rnd(.3, 1.2), up };
+  }
+  let camZ = 0;
+  function v1(dt, s) {
+    const speed = go ? 4 + 70 * ease(clamp(s / 1.6)) : 4;
+    camZ += speed * dt;
+    const f = Math.min(W, H) * .9, cxm = W / 2, cym = H * .52;
+    cx.fillStyle = '#05050a'; cx.fillRect(0, 0, W, H);
+    const g = cx.createRadialGradient(cxm, cym, 0, cxm, cym, H * .7); g.addColorStop(0, 'rgba(139,92,246,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // пол — сетка
+    cx.strokeStyle = 'rgba(167,139,250,.16)'; cx.lineWidth = 1;
+    for (let i = 0; i < 24; i++) {
+      const z = ((i * 2.5 - camZ % 2.5) + 2.5); const y = cym + 2.2 / z * f;
+      if (y > H) continue; cx.globalAlpha = clamp(1 - z / 60); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke();
+    }
+    cx.globalAlpha = .18;
+    for (let x = -12; x <= 12; x += 1.5) { cx.beginPath(); cx.moveTo(cxm + x / 60 * f, cym + 2.2 / 60 * f); cx.lineTo(cxm + x / .4 * f, cym + 2.2 / .4 * f); cx.stroke(); }
+    cx.globalAlpha = 1;
+    const list = C1.map(c => ({ c, z: c.z - camZ })).sort((a, b) => b.z - a.z);
+    for (const { c, z } of list) {
+      if (z < .3) { c.z = camZ + rnd(50, 62); continue; }
+      const k = f / z, sx = cxm + c.x * k, top = cym + (c.y - c.b / 2) * k, bot = cym + (c.y + c.b / 2) * k, w = c.w * k;
+      const fade = clamp((60 - z) / 15) * clamp(z / 1.2);
+      cx.globalAlpha = fade; const col = c.up ? UP : DN;
+      cx.strokeStyle = col; cx.lineWidth = Math.max(1, k * .02);
+      cx.beginPath(); cx.moveTo(sx, cym + (c.y - c.wk / 2) * k); cx.lineTo(sx, cym + (c.y + c.wk / 2) * k); cx.stroke();
+      cx.shadowColor = col; cx.shadowBlur = Math.min(24, k * .08);
+      cx.fillStyle = col; cx.fillRect(sx - w / 2, top, w, bot - top);
+      cx.shadowBlur = 0;
+    }
+    cx.globalAlpha = 1;
+    // при разгоне — затемнение и вспышка
+    if (go) { const a = clamp((s - 1.1) / .6); cx.fillStyle = `rgba(5,5,10,${a})`; cx.fillRect(0, 0, W, H); drawDust(dt, a, 1); }
+  }
+
+  // ── Вариант 2: золотая пыль собирается в логотип ──
+  let P2 = null;
+  function targets() {
+    const o = document.createElement('canvas'), ow = Math.round(W), oh = Math.round(H); o.width = ow; o.height = oh;
+    const c = o.getContext('2d'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `800 ${Math.min(96, W / 4.2)}px Inter, system-ui, sans-serif`; c.fillText('MONVY', ow / 2, oh / 2);
+    const d = c.getImageData(0, 0, ow, oh).data, pts = [];
+    for (let y = 0; y < oh; y += 3) for (let x = 0; x < ow; x += 3) if (d[(y * ow + x) * 4 + 3] > 128) pts.push([x, y]);
+    return pts;
+  }
+  function v2(dt, s) {
+    if (!P2) {
+      const T = targets();
+      P2 = T.map(([tx, ty]) => ({ x: rnd(0, W), y: rnd(0, H), tx, ty, r: rnd(.6, 1.8), ph: rnd(0, 6.3), sx: 0, sy: 0 }));
+    }
+    cx.fillStyle = 'rgba(5,5,10,.35)'; cx.fillRect(0, 0, W, H);
+    const now = performance.now() / 1000, k = go ? ease(clamp(s / 1.5)) : 0, out = go ? clamp((s - 3.2) / .8) : 0;
+    for (const p of P2) {
+      if (!go) { p.x += Math.sin(now * .7 + p.ph) * .35; p.y += .25 + Math.cos(now * .5 + p.ph) * .2; if (p.y > H) p.y = 0; p.sx = p.x; p.sy = p.y; }
+      let x = p.sx + (p.tx - p.sx) * k, y = p.sy + (p.ty - p.sy) * k;
+      if (out) { const a = Math.atan2(p.ty - H / 2, p.tx - W / 2) + p.ph * .1; x += Math.cos(a) * out * out * W; y += Math.sin(a) * out * out * W; }
+      const tw = .55 + .45 * Math.sin(now * 3 + p.ph);
+      cx.globalAlpha = (go ? .6 + .4 * k : tw) * (1 - out);
+      cx.fillStyle = k > .9 && Math.sin(p.ph * 7) > .6 ? PUR : GOLD;
+      cx.beginPath(); cx.arc(x, y, p.r * (1 + k * .3), 0, 7); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
+
+  // ── Вариант 3: рисуется график, камера влетает в последнюю свечу ──
+  const N3 = 70, S3 = []; { let p = 100; for (let i = 0; i < N3; i++) { const o = p; p += rnd(-1, 1.15) + Math.sin(i / 7) * .6; S3.push({ o, c: p, h: Math.max(o, p) + rnd(0, 1), l: Math.min(o, p) - rnd(0, 1) }); } }
+  function v3(dt, s, idle) {
+    cx.fillStyle = '#05050a'; cx.fillRect(0, 0, W, H);
+    const lo = Math.min(...S3.map(x => x.l)), hi = Math.max(...S3.map(x => x.h));
+    const draw = Math.min(N3, idle * 26), zoom = go ? Math.max(.001, 1 - ease(clamp(s / .9))) : 1;
+    const last = S3[N3 - 1], px = i => W * .06 + i / (N3 - 1) * W * .88, py = v => H * .72 - (v - lo) / (hi - lo) * H * .4;
+    const fx = px(N3 - 1), fy = py(last.c);
+    const m = go ? ease(clamp(s / .9)) : 0, gx = fx + (W / 2 - fx) * m, gy = fy + (H / 2 - fy) * m;   // график сжимается к центру экрана
+    cx.save(); cx.translate(gx, gy); cx.scale(zoom, zoom); cx.translate(-fx, -fy);
+    cx.strokeStyle = 'rgba(255,255,255,.05)'; cx.lineWidth = 1 / zoom;
+    for (let i = 0; i < 8; i++) { const y = H * .25 + i * H * .07; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+    const n = Math.floor(draw), w = W * .88 / N3 * .6;
+    for (let i = 0; i < n; i++) {
+      const c = S3[i], col = c.c >= c.o ? UP : DN; cx.strokeStyle = cx.fillStyle = col; cx.globalAlpha = .9;
+      cx.beginPath(); cx.moveTo(px(i), py(c.h)); cx.lineTo(px(i), py(c.l)); cx.stroke();
+      cx.fillRect(px(i) - w / 2, Math.min(py(c.o), py(c.c)), w, Math.max(1, Math.abs(py(c.o) - py(c.c))));
+    }
+    cx.globalAlpha = 1;
+    if (n > 1) {
+      const g = cx.createLinearGradient(0, H * .3, 0, H * .8); g.addColorStop(0, 'rgba(167,139,250,.28)'); g.addColorStop(1, 'rgba(167,139,250,0)');
+      cx.beginPath(); for (let i = 0; i < n; i++) cx[i ? 'lineTo' : 'moveTo'](px(i), py(S3[i].c));
+      cx.lineTo(px(n - 1), H); cx.lineTo(px(0), H); cx.fillStyle = g; cx.fill();
+      cx.beginPath(); for (let i = 0; i < n; i++) cx[i ? 'lineTo' : 'moveTo'](px(i), py(S3[i].c));
+      cx.strokeStyle = PUR; cx.lineWidth = 2.2 / zoom; cx.shadowColor = PUR; cx.shadowBlur = 14; cx.stroke(); cx.shadowBlur = 0;
+      const ex = px(n - 1), ey = py(S3[n - 1].c);
+      cx.fillStyle = GOLD; cx.shadowColor = GOLD; cx.shadowBlur = 20; cx.beginPath(); cx.arc(ex, ey, (3.5 + Math.sin(idle * 6)) / Math.sqrt(zoom), 0, 7); cx.fill(); cx.shadowBlur = 0;
+    }
+    cx.restore();
+    if (n >= N3 && !go) {
+      cx.fillStyle = 'rgba(245,197,66,.95)'; cx.font = '700 13px Inter, system-ui, sans-serif'; cx.textAlign = 'right';
+      cx.fillText('XAUUSD ' + (3600 + last.c).toFixed(2), W - 16, fy - 16);
+    }
+    if (go && s > .8) {                              // точка цены вспыхивает и расходится кольцом
+      const k = clamp((s - .8) / 1.1), r = ease(k) * Math.hypot(W, H) * .6;
+      cx.strokeStyle = GOLD; cx.globalAlpha = 1 - k; cx.lineWidth = 3 + 10 * (1 - k); cx.shadowColor = GOLD; cx.shadowBlur = 30;
+      cx.beginPath(); cx.arc(W / 2, H / 2, r, 0, 7); cx.stroke(); cx.shadowBlur = 0; cx.globalAlpha = 1;
+      drawDust(dt, clamp((s - 1) / .6), 1);
+    }
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+    const s = go ? (now - go) / 1000 : 0, idle = (now - t0) / 1000;
+    if (V === 2) v2(dt, s); else if (V === 3) v3(dt, s, idle); else v1(dt, s);
+    if (go) timeline(s);
+    if (!done || s < T_SITE + 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if (q.get('auto')) setTimeout(enter, +q.get('auto'));
+})();
+</script>
+</body>
+</html>
