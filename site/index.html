@@ -918,14 +918,14 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
             <label>Лот (если всегда один)<input id="set-lot" inputmode="decimal" placeholder="авто"></label>
             <label>Цена в MT5 сейчас<input id="set-mt5" inputmode="decimal" placeholder="для поправки"></label>
             <label class="chk"><input type="checkbox" id="set-fix"> Свои стоп и тейк (золото, в пипсах)</label>
-            <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="35"></label>
+            <label>Стоп, пипсов<input id="set-sl" inputmode="decimal" placeholder="40"></label>
             <label>Тейк, пипсов (от–до)<input id="set-tp" inputmode="text" placeholder="100-150"></label>
             <label class="chk"><input type="checkbox" id="set-sound"> Звук при новом сетапе</label>
             <button type="submit">Сохранить</button>
             <small id="set-note"></small>
           </form>
         </div>
-        <p class="hsub">Облачный агент торгует по своим настройкам: лот 0.01, стоп 35п, тейк 100–150п, только демо. Поменять их — напиши мне.</p>
+        <p class="hsub">Облачный агент торгует по своим настройкам: лот 0.01, стоп 40п, тейк 100–150п, только демо. Поменять их — напиши мне.</p>
       </div>
     </section>
 
@@ -1058,7 +1058,9 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   const sets = (() => { try { return JSON.parse(load('monvy-trade') || '{}'); } catch (e) { return {}; } })();
   sets.off = sets.off || {};
   let src = '';   // символ Binance, с которого сейчас идут цены
-  if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 35, tp1: 100, tp2: 150 });   // правила пользователя по золоту
+  if (sets.fix === undefined) Object.assign(sets, { fix: true, sl: 40, tp1: 100, tp2: 150 });
+  // Стоп по умолчанию теперь 40п (просьба пользователя): старое значение 35 по умолчанию меняем один раз
+  if (load('monvy-sl40') !== '1') { if (+sets.sl === 35) sets.sl = 40; save('monvy-sl40', '1'); save('monvy-trade', JSON.stringify(sets)); }   // правила пользователя по золоту
   const saveSets = () => save('monvy-trade', JSON.stringify(sets));
   let lastIdea = null, lastKey = {}, audio = null;
   const num = v => { const x = parseFloat(String(v).replace(',', '.').replace(/\s/g, '')); return isFinite(x) ? x : null; };
@@ -1478,7 +1480,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
       ['Стратегия', 'Smart Trend (ICT)'],
       ['Торговля в MT5', a.trading ? 'включена (демо)' : 'выключена — ждёт MetaApi'],
       ['Лот', a.lot ? String(+a.lot) : '0.01'],
-      ['Стоп / тейк', '35п / 100–150п'],
+      ['Стоп / тейк', '40п / 100–150п'],
       ['Лимиты', '2 сделки в день · −3% стоп'],
     ].map(([k, v]) => `<div><span>${k}</span><b>${escH(v)}</b></div>`).join('');
   }
