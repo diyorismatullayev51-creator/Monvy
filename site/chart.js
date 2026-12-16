@@ -21,7 +21,7 @@ window.MyChart = (() => {
   const TZ = -new Date().getTimezoneOffset() * 60;   // время в часовом поясе зрителя
   const C = {
     // Цвета как в TradingView (тёмная тема)
-    bg: '#131722', grid: '#1e222d', text: '#b2b5be', border: '#2a2e39',
+    bg: '#000000', grid: '#141417', text: '#b2b5be', border: '#2a2e39',
     up: '#089981', down: '#f23645', ma: '#ffb300',
     buy: [8, 153, 129], sell: [242, 54, 69], vol: [245, 158, 11],
   };
