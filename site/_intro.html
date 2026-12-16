@@ -19,6 +19,13 @@
   #hint{position:absolute;left:0;right:0;top:12%;text-align:center;color:rgba(255,255,255,.55);font:600 12px Inter,system-ui,sans-serif;letter-spacing:.4em;transition:opacity .5s}
   #logo{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;opacity:0;filter:blur(18px);transition:opacity 1s ease,filter 1.2s ease,letter-spacing 1.6s ease;letter-spacing:.5em;pointer-events:none}
   #logo.on{opacity:1;filter:blur(0);letter-spacing:.14em}
+  #logo.slam{transition:none;animation:slam .55s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes slam{0%{opacity:0;transform:translateY(-50%) scale(3.2);filter:blur(10px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translateY(-50%) scale(1);filter:blur(0)}}
+  #intro.shake{animation:shake .45s linear}
+  @keyframes shake{20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-5px)}60%{transform:translate(-4px,-3px)}80%{transform:translate(3px,4px)}}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  #flash.on{animation:flash .7s ease-out}
+  @keyframes flash{0%{opacity:.95}100%{opacity:0}}
   #logo b{display:block;font:800 54px/1 Inter,system-ui,sans-serif;background:linear-gradient(90deg,#c4b5fd,#fff 45%,#f5c542);-webkit-background-clip:text;background-clip:text;color:transparent;
     text-shadow:0 0 30px rgba(167,139,250,.35)}
   #logo small{display:block;margin-top:14px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.38em;color:rgba(255,255,255,.7)}
@@ -32,6 +39,7 @@
   <div id="hint">MONVY · TRADING</div>
   <div id="logo"><b>MONVY</b><small>ICT · ОБЪЁМ · БОТ</small></div>
   <button id="enter">ВОЙТИ</button>
+  <div id="flash"></div>
   <button id="skip">Пропустить</button>
 </div>
 <script>
@@ -60,10 +68,17 @@
   if (V === 2) { const b = $('logo').querySelector('b'); b.style.visibility = 'hidden'; b.style.fontSize = Math.min(96, W / 4.2) + 'px'; b.style.letterSpacing = '0'; }
   $('enter').onclick = enter; $('skip').onclick = finish;
   // Тайминг после нажатия: полёт/сборка → логотип → сайт
-  const T_LOGO = 1.7, T_SITE = 3.9;
+  const T_LOGO = V >= 4 ? 1.6 : 1.7, T_SITE = V >= 4 ? 4.2 : 3.9;
   let logoOn = false, done = false;
   function timeline(s) {
-    if (!logoOn && s > T_LOGO) { logoOn = true; $('logo').classList.add('on'); }
+    if (!logoOn && s > T_LOGO) {
+      logoOn = true;
+      if (V >= 4) {                                  // «удар»: вспышка, тряска, логотип влетает
+        $('logo').classList.add('on', 'slam'); $('flash').classList.add('on'); $('intro').classList.add('shake');
+        if (navigator.vibrate) navigator.vibrate(60);
+        burst();
+      } else $('logo').classList.add('on');
+    }
     if (!done && s > T_SITE) { done = true; finish(); }
   }
 
@@ -189,11 +204,109 @@
     }
   }
 
+  // ── Общие эффекты для «скорость · деньги · успех» ──
+  const fmtUsd = v => '$' + Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  let sparks = [];
+  function burst() {                               // золотые монеты и искры из центра
+    for (let i = 0; i < 160; i++) { const a = rnd(0, 6.3), v = rnd(4, 16);
+      sparks.push({ x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: rnd(2, 6), rot: rnd(0, 6), vr: rnd(-.3, .3), coin: Math.random() < .55, life: 1 }); }
+  }
+  function drawSparks(dt) {
+    for (const p of sparks) {
+      p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += .35 * dt * 60; p.vx *= .985; p.rot += p.vr; p.life -= dt * .45;
+      if (p.life <= 0) continue; cx.globalAlpha = clamp(p.life);
+      if (p.coin) {                                  // монета крутится — эллипс меняет ширину
+        const w = Math.abs(Math.cos(p.rot)) * p.r * 1.6 + .5;
+        cx.fillStyle = Math.cos(p.rot) > 0 ? GOLD : '#c99a1e'; cx.beginPath(); cx.ellipse(p.x, p.y, w, p.r * 1.6, 0, 0, 7); cx.fill();
+      } else { cx.strokeStyle = '#fff3c4'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx * 1.5, p.y - p.vy * 1.5); cx.stroke(); }
+    }
+    cx.globalAlpha = 1; sparks = sparks.filter(p => p.life > 0);
+  }
+
+  // ── Вариант 4: гиперскорость — полёт сквозь деньги ──
+  const G4 = ['$', '$', '+$', '₿', 'Au', '↑', '%', 'TP', '$'];
+  const S4 = Array.from({ length: 420 }, () => mk4(rnd(.05, 1)));
+  function mk4(z) { const a = rnd(0, 6.3), r = rnd(.02, 1); return { x: Math.cos(a) * r, y: Math.sin(a) * r, z, pz: z, g: Math.random() < .12 ? G4[Math.floor(rnd(0, G4.length))] : null, c: Math.random() < .6 ? GOLD : Math.random() < .6 ? UP : '#fff' }; }
+  let spd4 = .15, mult = 1;
+  function v4(dt, s, idle) {
+    const target = go ? (s < 1.6 ? .15 + 3.2 * ease(clamp(s / 1.6)) : .5) : .22 + .06 * Math.sin(idle * 2);
+    spd4 += (target - spd4) * Math.min(1, dt * 4);
+    cx.fillStyle = `rgba(5,5,10,${go && s < 1.6 ? .25 : .45})`; cx.fillRect(0, 0, W, H);
+    const f = Math.max(W, H) * .5, cxm = W / 2, cym = H / 2;
+    cx.lineCap = 'round';
+    for (const p of S4) {
+      p.pz = p.z; p.z -= spd4 * dt;
+      if (p.z <= .01) { Object.assign(p, mk4(1)); continue; }
+      const sx = cxm + p.x / p.z * f, sy = cym + p.y / p.z * f, px = cxm + p.x / p.pz * f, py = cym + p.y / p.pz * f;
+      if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) { Object.assign(p, mk4(1)); continue; }
+      const a = clamp((1 - p.z) * 1.4);
+      cx.globalAlpha = a;
+      if (p.g) { cx.fillStyle = p.c; cx.font = `800 ${Math.min(90, 10 / p.z)}px Inter, system-ui, sans-serif`; cx.textAlign = 'center'; cx.fillText(p.g, sx, sy); }
+      else { cx.strokeStyle = p.c; cx.lineWidth = Math.min(4, 1.2 / p.z * .3 + .6); cx.beginPath(); cx.moveTo(px, py); cx.lineTo(sx, sy); cx.stroke(); }
+    }
+    cx.globalAlpha = 1;
+    // спидометр прибыли
+    if (!logoOn) {
+      mult = go ? Math.max(mult, Math.pow(10, 1 + 4 * ease(clamp(s / 1.6)))) : 1 + idle * .4;
+      cx.textAlign = 'center'; cx.fillStyle = 'rgba(255,255,255,.55)'; cx.font = '700 11px Inter, system-ui, sans-serif'; cx.fillText('СКОРОСТЬ  ×' + Math.round(mult), cxm, H * .2);
+    }
+    drawSparks(dt);
+  }
+
+  // ── Вариант 5: счётчик баланса $100 → $1 000 000, график-ракета ──
+  let bal5 = 100;
+  function v5(dt, s, idle) {
+    cx.fillStyle = '#05050a'; cx.fillRect(0, 0, W, H);
+    const k = go ? ease(clamp(s / 1.6)) : 0;
+    const g = cx.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, H * (.4 + k * .5)); g.addColorStop(0, `rgba(52,211,153,${.08 + k * .25})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // график-ракета: сначала спокойный, после «Войти» — вертикально вверх
+    const pts = 80; cx.beginPath();
+    for (let i = 0; i <= pts; i++) {
+      const u = i / pts, base = Math.sin(u * 9 + idle * 2) * 8 + u * 40, rocket = Math.pow(u, 6) * H * .9 * k;
+      const x = W * .04 + u * W * .92, y = H * .82 - base - rocket; cx[i ? 'lineTo' : 'moveTo'](x, y);
+    }
+    cx.strokeStyle = UP; cx.lineWidth = 3; cx.shadowColor = UP; cx.shadowBlur = 18; cx.stroke(); cx.shadowBlur = 0;
+    // бегущие цифры (как в слот-машине)
+    if (!logoOn) {
+      bal5 = go ? 100 * Math.pow(1e4, ease(clamp(s / 1.6))) : 100 + (idle * 37 % 1) * 2;
+      const txt = fmtUsd(bal5), fs = Math.min(64, W / (txt.length * .62));
+      cx.font = `800 ${fs}px Inter, system-ui, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      const blur = go ? Math.min(14, 1 + s * 9) : 0;
+      for (let j = 3; j >= 0; j--) { cx.globalAlpha = j ? .12 : 1; cx.fillStyle = j ? UP : '#fff'; cx.fillText(txt, W / 2, H * .45 - j * blur); }
+      cx.globalAlpha = 1; cx.font = '700 11px Inter, system-ui, sans-serif'; cx.fillStyle = 'rgba(255,255,255,.55)'; cx.fillText('БАЛАНС', W / 2, H * .45 - fs * .9);
+      cx.fillStyle = UP; cx.fillText('+' + ((bal5 / 100 - 1) * 100).toFixed(0) + '%', W / 2, H * .45 + fs * .85); cx.textBaseline = 'alphabetic';
+    }
+    drawSparks(dt);
+  }
+
+  // ── Вариант 6: золотой вихрь — монеты закручиваются в воронку ──
+  const C6 = Array.from({ length: 220 }, () => ({ a: rnd(0, 6.3), r: rnd(.15, 1.2), y: rnd(-.2, 1.2), v: rnd(.08, .25), rot: rnd(0, 6), sz: rnd(5, 12) }));
+  function v6(dt, s, idle) {
+    cx.fillStyle = 'rgba(5,5,10,.4)'; cx.fillRect(0, 0, W, H);
+    const k = go ? ease(clamp(s / 1.6)) : 0, spin = .4 + k * 9;
+    const g = cx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * (.3 + k)); g.addColorStop(0, `rgba(245,197,66,${.06 + k * .3})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    const list = C6.map(c => {
+      c.a += spin * dt * (1.4 - c.r * .6); c.rot += dt * (3 + k * 10);
+      if (!go) { c.y += c.v * dt; if (c.y > 1.2) c.y = -.2; }
+      const r = c.r * (1 - k * .97) * W * .55, yy = go ? c.y + (.5 - c.y) * k : c.y;
+      return { c, x: W / 2 + Math.cos(c.a) * r, y: yy * H + Math.sin(c.a) * r * .25, d: Math.sin(c.a) };
+    }).sort((p, q) => p.d - q.d);
+    for (const { c, x, y, d } of list) {
+      const w = Math.abs(Math.cos(c.rot)) * c.sz + .6, sc = .7 + .3 * (d + 1) / 2;
+      cx.globalAlpha = .55 + .45 * (d + 1) / 2; cx.fillStyle = Math.cos(c.rot) > 0 ? GOLD : '#b8860b';
+      cx.beginPath(); cx.ellipse(x, y, w * sc, c.sz * sc, 0, 0, 7); cx.fill();
+      if (Math.cos(c.rot) > .3) { cx.fillStyle = '#7a5a0a'; cx.font = `800 ${c.sz * sc * 1.1}px Inter, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('$', x, y + .5); cx.textBaseline = 'alphabetic'; }
+    }
+    cx.globalAlpha = 1; drawSparks(dt);
+  }
+
   let prev = performance.now();
   function frame(now) {
     const dt = Math.min(.05, (now - prev) / 1000); prev = now;
     const s = go ? (now - go) / 1000 : 0, idle = (now - t0) / 1000;
-    if (V === 2) v2(dt, s); else if (V === 3) v3(dt, s, idle); else v1(dt, s);
+    if (V === 2) v2(dt, s); else if (V === 3) v3(dt, s, idle); else if (V === 4) v4(dt, s, idle); else if (V === 5) v5(dt, s, idle); else if (V === 6) v6(dt, s, idle); else v1(dt, s);
     if (go) timeline(s);
     if (!done || s < T_SITE + 1) requestAnimationFrame(frame);
   }
