@@ -900,6 +900,33 @@
         "why": "сделка с графика сайта"
       },
       "result": {
+        "res": "open",
+        "fillAt": 1797452280000
+      }
+    },
+    {
+      "id": "chart-eth-1m-1797452400000",
+      "at": "2026-12-16T20:20:00.000Z",
+      "sym": "ETHUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance:ETHUSDT",
+      "head": "SHORT · R:R 1.22 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 1353.45,
+        "stop": 1357.09,
+        "target": 1349,
+        "rr": 1.22,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
         "res": "wait"
       }
     }
