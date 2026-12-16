@@ -421,6 +421,33 @@
         "r": -1,
         "move": -200.75
       }
+    },
+    {
+      "id": "chart-eth-1m-1797443460000",
+      "at": "2026-12-16T17:51:00.000Z",
+      "sym": "ETHUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance:ETHUSDT",
+      "head": "SHORT · R:R 1.49 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 1320.68,
+        "stop": 1325.65,
+        "target": 1313.26,
+        "rr": 1.49,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "wait",
+        "fillAt": null
+      }
     }
   ]
 }
