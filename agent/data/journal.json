@@ -20,6 +20,33 @@
       }
     },
     {
+      "id": "chart-btc-5m-1797383400000",
+      "at": "2026-12-16T01:10:00.000Z",
+      "sym": "BTCUSD",
+      "origin": "chart",
+      "tf": "5m",
+      "src": "binance:BTCUSDT",
+      "head": "SHORT · R:R 2.00 · сделка с графика (5m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 44432.41,
+        "stop": 45404.37,
+        "target": 42488.48,
+        "rr": 2,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797383400000
+      }
+    },
+    {
       "at": "2026-12-16T07:57:25.362Z",
       "head": "Сетапа нет · тренд неясен",
       "trade": null,
@@ -155,6 +182,33 @@
       "action": {
         "done": false,
         "why": "сигнала нет"
+      }
+    },
+    {
+      "id": "chart-btc-15m-1797428700000",
+      "at": "2026-12-16T13:45:00.000Z",
+      "sym": "BTCUSD",
+      "origin": "chart",
+      "tf": "15m",
+      "src": "binance:BTCUSDT",
+      "head": "SHORT · R:R 2.00 · сделка с графика (15m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 43985.66,
+        "stop": 45265.8,
+        "target": 41425.39,
+        "rr": 2,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "wait",
+        "fillAt": null
       }
     },
     {
