@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -321,6 +321,7 @@ body.home .sessions,body.home .clock{display:none}
 .mcard{flex:0 0 31.5%;min-width:116px;background:linear-gradient(180deg,rgba(34,211,238,.07),rgba(14,18,23,.6))}
 .mcard .pr{font:600 15px/1.3 "Inter Tight",sans-serif}
 .sgstat{padding:12px 6px 6px}
+.ctag{padding:2px 7px;border-radius:6px;background:rgba(139,92,246,.18);color:#c4b5fd;font-size:11px;font-weight:600;white-space:nowrap}
 .sgact{border-top:1px solid var(--line);margin:4px 8px 0;padding:10px 0 2px}
 .sgact h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink)}
 .sgact .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--panel2);margin-bottom:6px;font-size:13px}
@@ -890,7 +891,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
         <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">● Онлайн</span></div>
-        <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
+        <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="eth">ETHUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <div class="card sgstat"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><div class="sgact" id="sg-active"></div><p class="btnote" id="sg-note"></p></div>
       </div>
@@ -1484,10 +1485,13 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   $('page-home').querySelectorAll('.ovhead a[href="#chart"]').forEach(a => a.addEventListener('click', ovGo));
   setInterval(() => { if (!document.hidden) ovLoad(false); }, 5000);
   // Текущая цена золота (PAXG) для плавающего P&L активных сделок на странице сигналов
-  let sgPx = 0;
+  let sgPx = {};
   async function sgPrice() {
     if (document.hidden || $('page-signals').hidden) return;
-    try { const j = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT').then(r => r.json()); if (+j.price) { sgPx = +j.price; renderSignals(); } } catch (e) { /* нет сети */ }
+    try {
+      const j = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols=' + encodeURIComponent('["PAXGUSDT","BTCUSDT","ETHUSDT"]')).then(r => r.json());
+      if (Array.isArray(j)) { j.forEach(x => { if (+x.price) sgPx[x.symbol] = +x.price; }); renderSignals(); }
+    } catch (e) { /* нет сети */ }
   }
   setInterval(sgPrice, 15000);
   window.addEventListener('hashchange', () => setTimeout(sgPrice, 300));
@@ -1505,38 +1509,46 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   const tz = at => new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const safeTrade = t => t && { side: t.side === 'BUY' ? 'BUY' : 'SELL', entry: +t.entry, stop: +t.stop, target: +t.target, stopPips: +t.stopPips, targetPips: +t.targetPips, rr: +t.rr };
   const etl = t => `<div class="etl"><div><small>Вход</small><b>${fmt(t.entry)}</b></div><div><small>TP</small><b>${fmt(t.target)}</b></div><div><small>SL</small><b>${fmt(t.stop)}</b></div></div>`;
-  const COIN = { xau: ['Au', '#f5c542'], btc: ['₿', '#f7931a'], nas: ['N', '#4f8cff'] };
+  const COIN = { xau: ['Au', '#f5c542'], btc: ['₿', '#f7931a'], eth: ['Ξ', '#627eea'], nas: ['N', '#4f8cff'] };
+  // Инструменты в журнале: бот — золото; сделки с графика сайта могут быть и BTC/ETH. c — размер контракта (Exness): $ = путь цены × c × лот
+  const SYMS = { XAUUSD: { id: 'xau', c: 100, bn: 'PAXGUSDT' }, BTCUSD: { id: 'btc', c: 1, bn: 'BTCUSDT' }, ETHUSD: { id: 'eth', c: 1, bn: 'ETHUSDT' } };
+  const symOf = e => (e && SYMS[e.sym] ? e.sym : 'XAUUSD');
+  const chartTag = e => e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' : '';
   const when = at => { const d = new Date(at), t = d.toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
     const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
     return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };
   const trend = up => `<svg class="spk" viewBox="0 0 48 22" aria-hidden="true"><polyline points="${up ? '1,19 8,15 13,17 20,10 26,12 33,6 39,8 47,2' : '1,4 8,9 13,7 20,13 26,11 33,16 39,14 47,20'}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   function sigCard2(ev) {
-    const t = safeTrade(ev.trade), [ic, bg] = COIN.xau;
-    return `<a class="scard" href="#chart" data-go="xau"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
-      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result)}${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
+    const t = safeTrade(ev.trade), sy = symOf(ev), id = SYMS[sy].id, [ic, bg] = COIN[id];
+    return `<a class="scard" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${sy}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${fmt(t.target)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result, ev)}${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>`;
   }
   // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
   // Виртуальный лот для подсчёта денег: из Настроек, иначе 0.04. Золото: 1 лот = 100 унций → 1 пипс (0.1 $) = 10 $ × лот.
   const vLot = () => num(sets.lot) || 0.04;
-  const usd = p => { const v = p * 10 * vLot(); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' $'; };
-  function resLine(r) {
+  const usdS = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' $';
+  const usd = p => usdS(p * 10 * vLot());
+  // Деньги по закрытой сделке: путь цены × контракт × лот (старые итоги без move — по пипсам золота)
+  const money = e => { const r = e.result || {}; return r.move !== undefined ? +r.move * SYMS[symOf(e)].c * vLot() : (+r.pips || 0) * 10 * vLot(); };
+  function resLine(r, e) {
     if (!r) return '<p class="sres">Итог считается…</p>';
-    const m = { tp: ['tp', `TP ✓ +${+r.pips}п · ${usd(+r.pips)} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${Math.abs(+r.pips)}п · ${usd(+r.pips)} · −1R`], open: ['', 'В сделке — ждём TP или SL'],
+    const gold = symOf(e) === 'XAUUSD', v = (r.res === 'tp' || r.res === 'sl') ? usdS(money(e)) : '';
+    const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], open: ['', 'В сделке — ждём TP или SL'],
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
     return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
   }
   // Статистика по закрытым сигналам (TP/SL). Ничего не выдумываем: нет закрытых — «—».
   function outcomeStats(ev) {
     const c = ev.filter(e => e.result && (e.result.res === 'tp' || e.result.res === 'sl')), w = c.filter(e => e.result.res === 'tp').length;
-    const pips = c.reduce((a, e) => a + (+e.result.pips || 0), 0), r = c.reduce((a, e) => a + (+e.result.r || 0), 0);
+    const pips = c.reduce((a, e) => a + (+e.result.pips || 0), 0), r = c.reduce((a, e) => a + (+e.result.r || 0), 0), dol = c.reduce((a, e) => a + money(e), 0);
     const sg = x => (x > 0 ? '+' : '') + x;
-    return { n: c.length, win: c.length ? Math.round(100 * w / c.length) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—', usd: c.length ? usd(pips) : '—' };
+    return { n: c.length, win: c.length ? Math.round(100 * w / c.length) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—', usd: c.length ? usdS(dol) : '—', dol };
   }
   function sigCard(ev) {
     const t = safeTrade(ev.trade), a = ev.action || {};
     if (!t) return `<div class="scard"><div class="top"><b>XAUUSD</b><small>${escH(tz(ev.at))}</small></div><p>${escH(ev.head || 'Сигнала нет')}</p></div>`;
-    return `<div class="scard"><div class="top"><b>XAUUSD</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><small>${escH(tz(ev.at))}</small></div>` +
-      (t.entry ? etl(t) : '') + `<p>стоп ${t.stopPips}п · тейк ${t.targetPips}п · R:R ${t.rr} · ${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}</p></div>`;
+    return `<div class="scard"><div class="top"><b>${symOf(ev)}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}<small>${escH(tz(ev.at))}</small></div>` +
+      (t.entry ? etl(t) : '') + `<p>${t.stopPips ? `стоп ${t.stopPips}п · тейк ${t.targetPips}п · ` : ''}R:R ${t.rr} · ${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}</p></div>`;
   }
   function counts(ev) {
     const sig = ev.filter(e => e.trade), done = ev.filter(e => e.action && e.action.done);
@@ -1560,33 +1572,33 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
   function renderSignals() {
     const ev = (journal && journal.events || []).slice().reverse();
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
-    const list = sigFilter === 'all' || sigFilter === 'xau' ? ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup')) : [];
+    const list = ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup') && (sigFilter === 'all' || SYMS[symOf(e)].id === sigFilter));
     const os = outcomeStats(week), oa = os;
     $('sig-list').innerHTML = list.slice(0, 50).map(sigCard2).join('') ||
-      `<p class="sig-empty">${sigFilter === 'btc' || sigFilter === 'nas' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
+      `<p class="sig-empty">${sigFilter !== 'all' && sigFilter !== 'xau' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
     { // Виртуальный демо-счёт: 100 $ + итог закрытых сделок (TP/SL) с 16.12 при лоте из Настроек (по умолчанию 0.04).
       const sig = week.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup'));
       const k = r => sig.filter(e => e.result && e.result.res === r).length;
-      const pnl = sig.reduce((a, e) => a + (e.result && (e.result.res === 'tp' || e.result.res === 'sl') ? (+e.result.pips || 0) * 10 * vLot() : 0), 0);
+      const pnl = sig.reduce((a, e) => a + (e.result && (e.result.res === 'tp' || e.result.res === 'sl') ? money(e) : 0), 0);
       const bal = DEMO_START + pnl;
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
       // Активные сделки бота: ждут вход по лимиту или уже в сделке (плавающий P&L по цене PAXG)
       const act = sig.filter(e => !e.result || e.result.res === 'open' || e.result.res === 'wait');
       $('sg-active').innerHTML = '<h4>Активные сделки бота</h4>' + (act.length ? act.map(e => {
-        const t = safeTrade(e.trade), d = t.side === 'BUY' ? 1 : -1, open = e.result && e.result.res === 'open';
+        const t = safeTrade(e.trade), d = t.side === 'BUY' ? 1 : -1, open = e.result && e.result.res === 'open', sy = symOf(e), px = sgPx[SYMS[sy].bn];
         let pl = '';
-        if (open && sgPx) { const pips = (sgPx - t.entry) * d / 0.1, v = pips * 10 * vLot(); pl = `<span class="pl ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)} $</span>`; }
-        return `<div class="row"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b>XAUUSD</b><small>${escH(tz(e.at))}</small>` +
+        if (open && px) { const v = (px - t.entry) * d * SYMS[sy].c * vLot(); pl = `<span class="pl ${v >= 0 ? 'up' : 'down'}">${usdS(v)}</span>`; }
+        return `<div class="row"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b>${sy}</b>${chartTag(e)}<small>${escH(tz(e.at))}</small>` +
           `<span class="st">${open ? 'В сделке' : 'Ждёт вход (лимит)'}</span>${pl}` +
-          `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${fmt(t.target)}${sgPx ? ' · сейчас ' + fmt(sgPx) : ''}</span></div>`;
+          `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${fmt(t.target)}${px ? ' · сейчас ' + fmt(px) : ''}</span></div>`;
       }).join('') : '<p>Сейчас открытых сделок нет — бот ищет сетап.</p>');
       $('sg-note').textContent = `Сигналов: ${sig.length} · в сделке: ${k('open')} · ждут вход: ${k('wait')} · отменено (вход не исполнился): ${k('cancel')}. Лот ${vLot()}: стоп за экстремумом, максимум 150п = −${(150 * 10 * vLot()).toFixed(0)} $.` + (bal <= 0 ? ' Счёт слит — депозит закончился.' : '');
     }
-    $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.pips], ['Сигналов', all.sig]]);
+    $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.usd], ['Сигналов', all.sig]]);
     { const kb = $('st-kpi').querySelectorAll('b'); kb[0].textContent = oa.win; kb[1].textContent = oa.n; kb[2].textContent = oa.usd; }
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
-    const last = ev[0], lastSig = ev.find(e => e.trade);
+    const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
     $('ov-when').textContent = lastSig && last === lastSig ? 'R:R ' + safeTrade(lastSig.trade).rr : (last ? tz(last.at) : '—');
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);

@@ -211,6 +211,8 @@
     ['Активные сделки бота', 'Bot’s active trades', 'Botun aktif işlemleri'], ['В сделке', 'In a trade', 'İşlemde'], ['Ждёт вход (лимит)', 'Waiting for entry (limit)', 'Giriş bekliyor (limit)'],
     ['Сейчас открытых сделок нет — бот ищет сетап.', 'No open trades right now — the bot is looking for a setup.', 'Şu an açık işlem yok — bot kurulum arıyor.'],
     ['Вход # · SL # · TP # · сейчас #', 'Entry # · SL # · TP # · now #', 'Giriş # · SL # · TP # · şimdi #'], ['Вход # · SL # · TP #', 'Entry # · SL # · TP #', 'Giriş # · SL # · TP #'], ['сейчас', 'now', 'şimdi'],
+    ['с графика', 'from chart', 'grafikten'], ['сделка с графика сайта', 'trade from the site chart', 'site grafiğinden işlem'],
+    ['SHORT · R:R # · сделка с графика (#m)', 'SHORT · R:R # · trade from the chart (#m)', 'SHORT · R:R # · grafikten işlem (#m)'], ['LONG · R:R # · сделка с графика (#m)', 'LONG · R:R # · trade from the chart (#m)', 'LONG · R:R # · grafikten işlem (#m)'],
     // ── Настройки: «Как работает бот» ──
     ["Как работает бот", "How the bot works", "Bot nasıl çalışır"],
     ["Что бот знает и по каким правилам решает. Всё ниже — ровно то, что записано в его коде.", "What the bot knows and the rules it decides by. Everything below is exactly what is written in its code.", "Botun ne bildiği ve hangi kurallarla karar verdiği. Aşağıdaki her şey tam olarak kodunda yazanlardır."],
