@@ -302,8 +302,8 @@
         "why": "сделка с графика сайта"
       },
       "result": {
-        "res": "wait",
-        "fillAt": null
+        "res": "open",
+        "fillAt": 1797441000000
       }
     }
   ]
