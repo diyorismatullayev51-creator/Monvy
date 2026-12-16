@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=5"></script>
+<script src="i18n.js?v=6"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -347,6 +347,12 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .sbadge.buy{background:#15803d!important;color:#fff!important}
 .sbadge.sell{background:#b91c1c!important;color:#fff!important}
 .scard .spk{width:36px;height:22px;margin-left:auto}
+.scard .top{flex-wrap:wrap;row-gap:6px}
+.scard .top>*{flex-shrink:0}
+.sggrp{display:flex;align-items:center;gap:8px;margin:14px 2px 2px;font-size:15px;font-weight:700;color:var(--text,#f4f4f5)}
+.sggrp:first-child{margin-top:0}
+.sggrp span{padding:1px 8px;border-radius:8px;background:rgba(255,255,255,.08);color:var(--mute);font-size:12px;font-weight:600}
+.sggrp.g-open{color:#a78bfa}.sggrp.g-tp{color:var(--up)}.sggrp.g-sl{color:var(--down)}.sggrp.g-cancel{color:var(--mute)}
 .chev{position:absolute;right:10px;top:50%;width:20px;height:20px;margin-top:-10px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
 .irow{display:flex;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}
 .irow span{flex:1;white-space:nowrap}
@@ -1537,6 +1543,8 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     const gold = symOf(e) === 'XAUUSD', v = (r.res === 'tp' || r.res === 'sl') ? usdS(money(e)) : '';
     const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], open: ['', 'В сделке — ждём TP или SL'],
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
+    if (r.res === 'open') { const t = safeTrade(e.trade), sy = symOf(e), px = sgPx[SYMS[sy].bn];
+      if (t && px) { const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * vLot(); return `<p class="sres ${v >= 0 ? 'tp' : 'sl'}">В сделке · сейчас ${usdS(v)}</p>`; } }
     return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
   }
   // Статистика по закрытым сигналам (TP/SL). Ничего не выдумываем: нет закрытых — «—».
@@ -1576,7 +1584,13 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const list = ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup') && (sigFilter === 'all' || SYMS[symOf(e)].id === sigFilter));
     const os = outcomeStats(week), oa = os;
-    $('sig-list').innerHTML = list.slice(0, 50).map(sigCard2).join('') ||
+    // Сигналы по частям: активные (в сделке), ожидание входа, TP, SL, отменённые
+    const rs = e => (e.result && e.result.res) || 'wait';
+    const GROUPS = [['open', 'Активные'], ['wait', 'Ожидание'], ['tp', 'TP'], ['sl', 'SL'], ['cancel', 'Отменённые']];
+    $('sig-list').innerHTML = GROUPS.map(([k, name]) => {
+      const g = list.filter(e => rs(e) === k);
+      return g.length ? `<h4 class="sggrp g-${k}">${name}<span>${g.length}</span></h4>` + g.slice(0, 30).map(sigCard2).join('') : '';
+    }).join('') ||
       `<p class="sig-empty">${sigFilter !== 'all' && sigFilter !== 'xau' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждый час по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
     { // Виртуальный демо-счёт: 100 $ + итог закрытых сделок (TP/SL) с 16.12 при лоте из Настроек (по умолчанию 0.04).
       const sig = week.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup'));
