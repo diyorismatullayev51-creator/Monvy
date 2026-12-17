@@ -202,6 +202,7 @@ method arm(Setup s) =>
         s.armBar := bar_index
         s.filled := inZone
         s.st := 3
+    s.st == 3
 
 method draw(Setup s) =>
     d = s.d
