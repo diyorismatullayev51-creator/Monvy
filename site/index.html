@@ -875,6 +875,7 @@ body,body::before{background:#000}
               <button class="chip" data-ind="vol" style="--c:#8b5cf6" aria-pressed="true"><i></i>Объёмы</button>
               <button class="chip xtra" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
               <button class="chip xtra" data-ind="delta" style="--c:#f59e0b" aria-pressed="true"><i></i>Дельта</button>
+              <button class="vpb" id="fpb" aria-pressed="false" title="Футпринт: объёмы покупок и продаж по ценам внутри каждой свечи, дисбалансы, крупные объёмы">FP</button>
               <button class="vpb" id="dayb" aria-pressed="true" title="Дневной профиль и DVWAP">День</button>
               <button class="vpb" id="vpb" aria-pressed="true" title="Профиль объёма (Volume Profile)">VP</button>
               <button class="fs" id="fs" aria-label="График на весь экран" title="На весь экран">
@@ -1135,7 +1136,7 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=7"></script>
-<script src="chart.js?v=33"></script>
+<script src="chart.js?v=34"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1385,6 +1386,7 @@ body,body::before{background:#000}
       onStatus: setStatus,
       onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
       onIdea: renderIdea,
+      onFootprint: on => { const b = $('fpb'); if (b) b.setAttribute('aria-pressed', String(on)); },
       onScale: auto => { $('auto').hidden = auto; },
       name: () => QN[current.id][0],
       onTool: t => document.querySelectorAll('#dtools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t)),
@@ -1473,6 +1475,11 @@ body,body::before{background:#000}
     });
   });
 
+  $('fpb').addEventListener('click', () => {
+    if (!lwReady) return;
+    const r = MyChart.footprint(), b = $('fpb');
+    if (r === 'no') { b.textContent = 'нет на 1m'; setTimeout(() => { b.textContent = 'FP'; }, 2500); }
+  });
   // Вид для Золота/BTC/ETH: свой график с анализом или TradingView с инструментами рисования (настоящий XAUUSD).
   // ICT — свой график (библиотека TradingView) со стратегией на нём; TradingView — настоящий форекс-график без стратегии
   let view = load('monvy-view') === 'tv' ? 'tv' : 'own';

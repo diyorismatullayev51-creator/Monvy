@@ -446,6 +446,7 @@ window.MyChart = (() => {
   function setFpMode(on) {
     if (on === fpMode) return;
     fpMode = on;
+    if (opt && opt.onFootprint) opt.onFootprint(on);
     const clear = 'rgba(0,0,0,0)';
     candles.applyOptions(on
       ? { upColor: clear, downColor: clear, wickUpColor: 'rgba(79,209,165,.6)', wickDownColor: 'rgba(255,107,127,.6)' }
@@ -486,23 +487,51 @@ window.MyChart = (() => {
           rows.set(k, r);
         }
       });
-      let max = 0, poc = null;
-      rows.forEach((r, k) => { if (r.b + r.s > max) { max = r.b + r.s; poc = k; } });
-      rows.forEach((r, k) => {
+      let max = 0, poc = null, sum = 0;
+      rows.forEach((r, k) => { const t = r.b + r.s; sum += t; if (t > max) { max = t; poc = k; } });
+      const avg = rows.size ? sum / rows.size : 0;
+      // Дисбаланс по диагонали, как в футпринте ATAS/Sierra: покупки на цене ≥ 3× продаж ступенью ниже, продажи ≥ 3× покупок ступенью выше
+      const IMB = 3, half = cw / 2, ks = [...rows.keys()].sort((m, n) => m - n), imb = new Map();
+      ks.forEach(k => {
+        const r = rows.get(k), lo = rows.get(k - 1), up = rows.get(k + 1), mn = avg * 0.5;
+        imb.set(k, { buy: !!lo && r.b >= mn && r.b >= IMB * Math.max(lo.s, 1e-9), sell: !!up && r.s >= mn && r.s >= IMB * Math.max(up.b, 1e-9) });
+      });
+      ks.forEach(k => {
+        const r = rows.get(k), im = imb.get(k);
         const yTop = y((k + 1) * step), yBot = y(k * step);
         if (yTop === null || yBot === null) return;
-        const hh = yBot - yTop;
-        const tot = r.b + r.s, a = 0.12 + 0.55 * (max ? tot / max : 0);
-        ctx.fillStyle = `rgba(${r.b >= r.s ? C.buy : C.sell},${a})`;
-        ctx.fillRect(x0, yTop + 0.5, cw, hh - 1);
-        if (k === poc) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, yTop + 1, cw - 1, hh - 2); }
+        const hh = yBot - yTop, tot = r.b + r.s, w = max ? tot / max : 0;
+        ctx.fillStyle = `rgba(${C.sell},${im.sell ? 0.8 : 0.07 + 0.2 * w})`; ctx.fillRect(x0, yTop + 0.5, half, hh - 1);
+        ctx.fillStyle = `rgba(${im.buy ? '34,184,230' : C.buy},${im.buy ? 0.8 : 0.07 + 0.2 * w})`; ctx.fillRect(x0 + half, yTop + 0.5, half, hh - 1);
+        // кольцо на крупном объёме (≥ 3.5× среднего по строкам свечи)
+        [[r.s, x0 + half / 2, C.sell], [r.b, x0 + half * 1.5, '34,184,230']].forEach(([v, cx, col]) => {
+          if (avg && v >= avg * 3.5 && hh >= 8) {
+            const rad = Math.min(half * 0.9, hh * (0.6 + Math.min(1, v / (avg * 12))));
+            ctx.fillStyle = `rgba(${col},.22)`; ctx.beginPath(); ctx.arc(cx, yTop + hh / 2, rad, 0, 6.2832); ctx.fill();
+            ctx.strokeStyle = `rgba(${col},.9)`; ctx.lineWidth = 1; ctx.stroke();
+          }
+        });
         const ts_ = short(r.s), tb_ = short(r.b);
-        if (hh >= 10 && ctx.measureText(ts_).width + ctx.measureText(tb_).width + 6 <= cw) {   // цифры — только если помещаются
-          ctx.fillStyle = '#ffc2cc'; ctx.textAlign = 'left';
-          ctx.fillText(ts_, x0 + 2, yTop + hh / 2);       // продавцы — слева
-          ctx.fillStyle = '#b6f5df'; ctx.textAlign = 'right';
-          ctx.fillText(tb_, x0 + cw - 2, yTop + hh / 2);  // покупатели — справа
+        if (hh >= 10 && ctx.measureText(ts_).width < half - 4 && ctx.measureText(tb_).width < half - 4) {   // цифры — только если помещаются
+          ctx.fillStyle = im.sell ? '#fff' : '#ffc2cc'; ctx.textAlign = 'right';
+          ctx.fillText(ts_, x0 + half - 3, yTop + hh / 2);       // продавцы — слева
+          ctx.fillStyle = im.buy ? '#fff' : '#b6f5df'; ctx.textAlign = 'left';
+          ctx.fillText(tb_, x0 + half + 3, yTop + hh / 2);       // покупатели — справа
         }
+        if (k === poc) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, yTop + 0.5, cw - 1, Math.max(2, hh - 1)); }
+      });
+      // рамки на стеках: ≥ 3 дисбаланса одной стороны подряд
+      [['sell', 0], ['buy', half]].forEach(([side, dx]) => {
+        let run = [];
+        const flush = () => {
+          if (run.length >= 3) {
+            const yt = y((run[run.length - 1] + 1) * step), yb = y(run[0] * step);
+            if (yt !== null && yb !== null) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.strokeRect(x0 + dx + 0.5, yt, half - 1, yb - yt); }
+          }
+          run = [];
+        };
+        ks.forEach(k => { if (imb.get(k)[side] && (!run.length || run[run.length - 1] === k - 1)) run.push(k); else { flush(); if (imb.get(k)[side]) run.push(k); } });
+        flush();
       });
       // контур тела свечи (открытие → закрытие)
       const yo = y(bar.open), yc = y(bar.close);
@@ -1393,5 +1422,17 @@ window.MyChart = (() => {
   function setPosition(p) { pos = p; syncPos(); }
   setInterval(() => { if (pos) syncPos(); }, 15000);
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition };
+  // Кнопка «Футпринт»: приблизить график так, чтобы цифры по ценам стали видны; повторное нажатие — вернуть обзор.
+  let fpPrev = 0;
+  function footprint() {
+    if (!chart || !data.length) return 'none';
+    if (!subOf()) return 'no';                        // на этом ТФ мелких свечей для футпринта нет
+    const ts = chart.timeScale();
+    if (fpMode) { ts.applyOptions({ barSpacing: fpPrev && fpPrev < FP_SPACING ? fpPrev : 8 }); ts.scrollToRealTime(); }
+    else { fpPrev = ts.options().barSpacing; ts.applyOptions({ barSpacing: Math.max(FP_SPACING + 24, Math.min(90, (host.clientWidth - 80) / 4)) }); ts.scrollToRealTime(); }
+    redraw();
+    return fpMode ? 'off' : 'on';
+  }
+
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, footprint };
 })();
