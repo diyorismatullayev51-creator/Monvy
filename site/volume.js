@@ -44,7 +44,9 @@
   async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ''); return r.json(); }
 
   // ---------- данные ----------
-  const kbar = k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], b: +k[9] });
+  // Сдвиг цены под котировки брокера (TradingView / FOREX.com): цена Binance + сдвиг, $. Хранится на телефоне.
+  const OFF = parseFloat(localStorage.getItem('monvy-vol-off')) || 0;
+  const kbar = k => ({ t: +k[0], o: +k[1] + OFF, h: +k[2] + OFF, l: +k[3] + OFF, c: +k[4] + OFF, v: +k[5], b: +k[9] });
   async function loadM1() {
     const end = Date.now(), a = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000&endTime=${end - 1000 * M1}`);
     const b = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000`);
@@ -64,7 +66,7 @@
   async function loadTrades() {
     const from = Date.now() - 2 * 36e5;
     const map = new Map();
-    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p, q: +x.q, buy: !x.m, a: x.a }));
+    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p + OFF, q: +x.q, buy: !x.m, a: x.a }));
     const latest = await getJSON(`${REST}/aggTrades?symbol=${SYM}&limit=1000`);
     if (!latest.length) return;
     add(latest);
@@ -610,6 +612,13 @@
     req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
+  $('shift').textContent = OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
+  $('shift').onclick = () => {
+    const v = prompt('Сдвиг цены в $ (например -18), чтобы цены совпали с TradingView. 0 — выключить.', OFF);
+    if (v === null) return;
+    const n = parseFloat(String(v).replace(',', '.'));
+    localStorage.setItem('monvy-vol-off', isFinite(n) ? n : 0); location.reload();
+  };
   $('sx').onclick = () => $('sheet').classList.remove('on');
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
 
@@ -619,7 +628,7 @@
     try { ws = new WebSocket(`${WS}${SYM.toLowerCase()}@aggTrade/${SYM.toLowerCase()}@kline_1m`); } catch (e) { return; }
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data).data || {};
-      if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p, q: +m.q, buy: !m.m, a: m.a });
+      if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p + OFF, q: +m.q, buy: !m.m, a: m.a });
       else if (m.e === 'kline') onKline(m.k);
     };
     ws.onopen = () => { wsBack = 1000; };
