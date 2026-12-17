@@ -767,6 +767,7 @@ window.MyChart = (() => {
   function setVolume() {
     if (!data.length) return;
     setDelta();
+    if (pos) syncPos();
     volume.setData(data.map((_, i) => volBar(i)));
     volBuy.setData(data.map((_, i) => buyBar(i)));
     volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
@@ -1358,7 +1359,7 @@ window.MyChart = (() => {
   function pause() { ++token; stop(); clearAll(); }
   // Убираем всё от прошлой пары/таймфрейма, чтобы старые свечи и старая сделка не висели под новым именем.
   function clearAll() {
-    data = []; ict = null; hover = -1; vpSrc = null; daySrc = null; dayTry = 0; tradeLines();
+    data = []; ict = null; hover = -1; vpSrc = null; daySrc = null; dayTry = 0; tradeLines(); drawPos();
     vwap = [];
     [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
     if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
@@ -1372,5 +1373,25 @@ window.MyChart = (() => {
     if (data.length) chart.timeScale().scrollToRealTime();
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes };
+  // ── Открытая позиция бота: вход / стоп / тейк линиями на графике ──
+  // Бот считает по PAXG; если график идёт по фьючерсу (≈ на 20 $ выше), уровни сдвигаются на текущую разницу цен.
+  let pos = null, posLines = [], posOff = 0;
+  const isGold = () => /^(XAU|PAXG)/.test(sym || '');
+  function drawPos() {
+    posLines.forEach(l => { try { candles.removePriceLine(l); } catch (e) {} }); posLines = [];
+    if (!pos || !candles || !data.length || !isGold()) return;
+    const tag = `Бот ${pos.side}${pos.wait ? ' · ждёт' : ''}`, sh = Math.abs(posOff) >= 1 ? ` ${posOff > 0 ? '+' : '−'}${Math.abs(posOff).toFixed(0)}$` : '';
+    [[pos.entry, '#60a5fa', `${tag} вход${sh}`], [pos.stop, '#ef4444', `${tag} SL`], [pos.target, '#22c55e', `${tag} TP`]].forEach(([v, color, title]) =>
+      posLines.push(candles.createPriceLine({ price: v + posOff, color, lineWidth: 2, lineStyle: 2, lineVisible: true, axisLabelVisible: true, title })));
+  }
+  async function syncPos() {
+    if (!pos || !candles || !data.length || !isGold()) { posOff = 0; return drawPos(); }
+    if (sym === 'PAXGUSDT') posOff = 0;
+    else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; } catch (e) { /* оставляем прошлый сдвиг */ }
+    drawPos();
+  }
+  function setPosition(p) { pos = p; syncPos(); }
+  setInterval(() => { if (pos) syncPos(); }, 15000);
+
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition };
 })();
