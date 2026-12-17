@@ -139,7 +139,9 @@ async function main() {
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
   if (!sameSig && !quiet) journal.events.push(ev);
   // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
-  if (!dayDone) try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
+  // Сканер сетапов с графика (золото 1m, BTC, ETH) выключен 17.12: на истории за 6 месяцев он не дал стабильного плюса.
+  // Бот торгует только золото 15m и 5m (signal.js). Чтобы включить сканер снова — MONVY_CHART=1.
+  if (!dayDone && process.env.MONVY_CHART === '1') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   journal.events = journal.events.slice(-500);
