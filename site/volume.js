@@ -19,7 +19,7 @@
   let bubbles = [];       // крупные рыночные заявки {T,p,q,buy,born}
   let bubThr = Infinity;
   let tf = 5, bars = [], dev = [];    // свечи выбранного ТФ и развитие зоны стоимости по ним
-  const show = { va: true, bub: true, abs: true, fp: true, imb: false };
+  const show = { va: true, bub: true, abs: true, fp: false, imb: false };
   let W = 0, H = 0, dpr = 1;
   const L = { axis: 58, prof: 0, time: 20 };       // ширины колонок (пересчёт в resize)
   const view = { right: 0, bw: 8 };                // правый край (индекс свечи, дробный) и ширина свечи в px
@@ -51,16 +51,11 @@
     const map = new Map(); [...a, ...b].forEach(k => map.set(+k[0], kbar(k)));
     m1 = [...map.values()].sort((x, y) => x.t - y.t);
   }
-  // «Дисбаланс»: приблизить к последним свечам (если ещё не приближено) и подсказать, чего не хватает
-  function zoomImb() {
-    if (!bars.length || view.bw >= 64) return;
-    view.bw = Math.min(110, Math.max(80, plotW() / 3.5)); view.right = bars.length - 1 + 0.9; yInit = false; resetY();
-  }
   const noteFp = () => { if (show.imb || show.fp) imbNote(); };
   function imbNote() {
     if (!show.imb && !show.fp) return;
     const h = $('hint'); clearTimeout(hintT); h.style.opacity = 1;
-    h.textContent = !tradesReady ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? (show.imb ? 'Дисбаланс включён: цифры по ценам внутри свечей' : 'Цифры включены: объёмы по ценам внутри свечей') : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
+    h.textContent = !tradesReady ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? (show.imb ? 'Дисбаланс' : 'Цифры') + ' · за последние 2 часа · приблизьте, чтобы увидеть числа' : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
     hintT = setTimeout(hideHint, 6000);
   }
   // История сделок за 2 часа. Идём от последней сделки назад пачками по 1000, по 6 запросов одновременно:
@@ -302,7 +297,7 @@
 
     // свечи или футпринт
     const fpStep = fpStepNow();
-    const fpOn = show.fp && fpStep > 0 && view.bw >= 64;
+    const fpOn = show.fp && fpStep > 0 && view.bw >= 4;   // ячейки видны на любом масштабе, числа — когда хватает места
     for (let i = a; i <= z; i++) {
       let b = bars[i];
       if (i === bars.length - 1 && la && la.t === b.t) b = { ...b, c: la.c, h: Math.max(la.h, la.c, b.o), l: Math.min(la.l, la.c, b.o) };
@@ -379,7 +374,11 @@
       const pTop = (r + 1) * step, y = Y(pTop), yc = y + rh / 2;
       if (yc < -rh || yc > plotH() + rh) return;
       const half = w / 2 - 2, im = imb.get(r), imbB = im.b, imbS = im.s;
-      if (OF) {
+      if (w < 56) {                                   // узкая свеча: числа не влезают — строка целиком цветом сильной стороны, насыщенность = объём
+        const a = 0.25 + 0.65 * Math.min(1, (o.b + o.s) / mx / 1.6), buyWins = o.b >= o.s;
+        ctx.fillStyle = (OF && (buyWins ? imbB : imbS)) ? (buyWins ? 'rgba(76,195,230,1)' : 'rgba(236,77,130,1)') : `rgba(${buyWins ? '76,195,230' : '236,77,130'},${a})`;
+        ctx.fillRect(x0, y + 0.5, w, Math.max(1, rh - 1));
+      } else if (OF) {
         ctx.fillStyle = imbS ? 'rgba(236,77,130,.85)' : 'rgba(236,77,130,.12)'; ctx.fillRect(x - 1 - half, y + 1, half, rh - 2);
         ctx.fillStyle = imbB ? 'rgba(76,195,230,.85)' : 'rgba(76,195,230,.12)'; ctx.fillRect(x + 1, y + 1, half, rh - 2);
         [[o.s, x - 1 - half / 2, '236,77,130'], [o.b, x + 1 + half / 2, '76,195,230']].forEach(([v, cx, col]) => {
@@ -394,7 +393,7 @@
         ctx.fillStyle = imbB ? 'rgba(76,195,230,.55)' : 'rgba(76,195,230,.16)'; ctx.fillRect(x + 1, y + 1, half * (o.b / mx), rh - 2);
       }
       if (r === pocR) { ctx.strokeStyle = OF ? '#facc15' : C.poc; ctx.lineWidth = OF ? 1.6 : 1; ctx.strokeRect(Math.round(x0) + 1.5, Math.round(y) + 1.5, Math.round(w) - 3, Math.max(1, Math.round(rh) - 3)); }
-      if (rh >= 11) {
+      if (rh >= 11 && w >= 56) {
         ctx.fillStyle = imbS ? (OF ? '#fff' : '#ffd2e0') : '#b9bcc6'; ctx.textAlign = 'right'; ctx.fillText(fmtQ(o.s), x - 4, yc);
         ctx.fillStyle = imbB ? (OF ? '#fff' : '#d3f3ff') : '#b9bcc6'; ctx.textAlign = 'left'; ctx.fillText(fmtQ(o.b), x + 4, yc);
       }
@@ -599,13 +598,10 @@
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k;
     // «Цифры» уже включены, но на мелком масштабе их не видно: нажатие тогда приближает и показывает цифры, а не выключает
-    if (k === 'fp' && show.fp && view.bw < 64) { zoomImb(); noteFp(); req(); return; }
     show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]);
     if (k === 'imb' && show.imb) {                    // «Дисбаланс» нужны цифры по ценам: включаем их и приближаем к последним свечам
       show.fp = true; document.querySelector('.tg[data-k=fp]').setAttribute('aria-pressed', 'true');
-      zoomImb();
     }
-    if (k === 'fp' && show.fp) zoomImb();             // «Цифры» видны только вблизи — приближаем сами
     if (k === 'imb' || k === 'fp') noteFp();
     req();
   }));
@@ -632,7 +628,6 @@
     try {
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
-      if (show.imb) zoomImb();
       req();
     } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
   }
