@@ -1,5 +1,5 @@
 // Сетапы с графика сайта → журнал демо-счёта.
-// Тот же анализ, что рисует график сайта (site/ict.js, те же старшие ТФ и настройки), по золоту (PAXG), BTC и ETH.
+// Тот же анализ, что рисует график сайта (site/ict.js, те же старшие ТФ и настройки), по золоту (PAXG) и ETH (BTC отключён).
 // Каждый новый сетап записывается в журнал как сделка «с графика»; итог (TP / SL / отменён) считает outcome.js,
 // и он идёт в баланс демо-счёта на сайте: стоп — минус, тейк — плюс.
 // ТФ 1h/4h не берём: стоп там бывает шире всего депозита 100 $ при лоте 0.04.
@@ -8,6 +8,7 @@
 const path = require('path');
 const ICT = require(path.join(__dirname, '..', 'site', 'ict.js'));
 const { candles } = require('./feed.js');
+const { lotFor } = require('./outcome.js');
 
 const HTF = { '1m': '1h', '5m': '4h', '15m': '4h', '1h': '1d', '4h': '1d' };          // как на графике сайта (chart.js)
 const HTF_NAME = { '1h': '1ч', '4h': '4ч', '1d': 'дневки' };
@@ -16,7 +17,7 @@ const MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5 };
 const BACK = { '1m': 6, '5m': 2, '15m': 1, '1h': 1, '4h': 1 };
 const STREAMS = [
   { sym: 'XAUUSD', src: 'binance', gold: true, tfs: ['1m'] },
-  { sym: 'BTCUSD', src: 'binance:BTCUSDT', tfs: ['1m', '5m', '15m'] },
+  // BTC отключён по просьбе (17.12): новых сделок по биткоину нет, открытые досчитываются до TP/SL
   { sym: 'ETHUSD', src: 'binance:ETHUSDT', tfs: ['1m', '5m', '15m'] },
 ];
 const PIP = 0.1, FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
@@ -51,7 +52,7 @@ async function chartScan(journal) {
             id: `chart-${s.sym.slice(0, 3).toLowerCase()}-${tf}-${at}`, at: new Date(at).toISOString(),
             sym: s.sym, origin: 'chart', tf, src: s.src,
             head: `${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · сделка с графика (${tf})`,
-            trade: { side, entry: rd(t.entry), stop: rd(t.stop), target: rd(t.target), rr: +t.rr.toFixed(2), inZone: !!t.inZone,
+            trade: { side, entry: rd(t.entry), stop: rd(t.stop), target: rd(t.target), rr: +t.rr.toFixed(2), inZone: !!t.inZone, lot: lotFor(s.sym, t.entry, t.stop),
               stopPips: s.gold ? Math.round(Math.abs(t.stop - t.entry) / PIP) : 0, targetPips: s.gold ? Math.round(Math.abs(t.target - t.entry) / PIP) : 0 },
             action: { done: false, why: 'сделка с графика сайта' },
           });

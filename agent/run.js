@@ -20,7 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { scan, print } = require('./signal.js');
-const { settle, dayPnl, closeDay, DAY_TARGET } = require('./outcome.js');
+const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
@@ -32,7 +32,7 @@ const cfg = {
   account: env.MONVY_ACCOUNT || '',
   host: env.MONVY_METAAPI_HOST || '',
   symbol: env.MONVY_SYMBOL || 'XAUUSD',          // на счетах Exness Standard бывает XAUUSDm
-  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.04),
+  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.02),
   dry: process.argv.includes('--dry'),            // всё посчитать, но заявку не отправлять
 };
 
@@ -110,6 +110,7 @@ async function main() {
   const STOP_WHY = `цель дня +${DAY_TARGET} $ взята (сегодня ${dayP >= 0 ? '+' : '−'}${Math.abs(dayP).toFixed(2)} $) — до завтра без новых сделок`;
   if (dayDone) console.log(STOP_WHY);
   const sig = dayDone ? null : out.signal;
+  if (sig && sig.trade && !sig.trade.lot) sig.trade.lot = lotFor('XAUUSD', +sig.trade.entry, +sig.trade.stop);   // лот демо-счёта: 0.02 или 0.01
   let action = { done: false, why: dayDone ? STOP_WHY : sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
 
   if (sig && cfg.trade) {
@@ -138,7 +139,9 @@ async function main() {
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
   if (!sameSig && !quiet) journal.events.push(ev);
   // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
-  if (!dayDone) try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
+  // Сканер сетапов с графика (золото 1m, BTC, ETH) выключен 17.12: на истории за 6 месяцев он не дал стабильного плюса.
+  // Бот торгует только золото 15m и 5m (signal.js). Чтобы включить сканер снова — MONVY_CHART=1.
+  if (!dayDone && process.env.MONVY_CHART === '1') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   journal.events = journal.events.slice(-500);
