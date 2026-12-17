@@ -1172,6 +1172,17 @@ window.MyChart = (() => {
     if (ict && ict.trade && ict.trade.locked && ict.trade.filled !== L.filled) { ict.trade.filled = L.filled; analyze(); }
   }
 
+  // CVD к ICT-идее: куда шла дельта последних закрытых свечей — в сторону сделки или против. Только подсказка, на сигнал бота не влияет.
+  function addCvdCheck(r) {
+    const dir = r && (r.trade ? r.trade.dir : (r.bias && r.bias.dir));
+    if (!r || !dir || !cvd.length || data.length < 12) return r;
+    const N = tf === '1m' ? 5 : tf === '5m' ? 3 : 2, i = data.length - 2;     // data[n−1] ещё не закрыта
+    if (i < N || cvd[i] === undefined || cvd[i - N] === undefined) return r;
+    const d = cvd[i] - cvd[i - N], agree = Math.sign(d) === (dir > 0 ? 1 : -1);
+    r.checks = [...r.checks, { ok: agree, text: `CVD за ${N} св.: ${agree ? 'в сторону сделки' : 'против сделки'} (только подсказка)` }];
+    return r;
+  }
+
   async function analyze() {
     if (!window.ICT) return;
     if (ictBusy) { ictAgain = true; return; }
@@ -1180,7 +1191,7 @@ window.MyChart = (() => {
     try {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
-      ict = lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) }));
+      ict = addCvdCheck(lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) })));
       tradeLines();
       onIdea(ict);
       redraw();
