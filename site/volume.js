@@ -355,7 +355,7 @@
     const w = view.bw * 0.86, x0 = x - w / 2, rh = (plotH() - 12) / (yMax - yMin) * step;
     let mx = 0, pocR = null, pv = -1;
     rows.forEach((o, r) => { mx = Math.max(mx, o.b, o.s); if (o.b + o.s > pv) { pv = o.b + o.s; pocR = r; } });
-    ctx.font = `500 ${Math.min(11, Math.max(8.5, rh * 0.68))}px Inter,system-ui,sans-serif`; ctx.textBaseline = 'middle';
+    ctx.font = `600 ${Math.min(11, Math.max(8, rh * 0.62))}px Inter,system-ui,sans-serif`; ctx.textBaseline = 'middle';
     // рамка свечи
     ctx.strokeStyle = b.c >= b.o ? 'rgba(201,204,211,.5)' : 'rgba(109,113,124,.7)'; ctx.lineWidth = 1;
     const yt = Y(Math.max(b.o, b.c)), yb = Y(Math.min(b.o, b.c));
@@ -378,6 +378,10 @@
         const a = 0.25 + 0.65 * Math.min(1, (o.b + o.s) / mx / 1.6), buyWins = o.b >= o.s;
         ctx.fillStyle = (OF && (buyWins ? imbB : imbS)) ? (buyWins ? 'rgba(76,195,230,1)' : 'rgba(236,77,130,1)') : `rgba(${buyWins ? '76,195,230' : '236,77,130'},${a})`;
         ctx.fillRect(x0, y + 0.5, w, Math.max(1, rh - 1));
+        if (rh >= 9 && w >= 20) {                     // одно число — сильная сторона строки (розовая — продажи, голубая — покупки)
+          const t = fmtQ(buyWins ? o.b : o.s);
+          if (ctx.measureText(t).width <= w - 2) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(t, x, yc); }
+        }
       } else if (OF) {
         ctx.fillStyle = imbS ? 'rgba(236,77,130,.85)' : 'rgba(236,77,130,.12)'; ctx.fillRect(x - 1 - half, y + 1, half, rh - 2);
         ctx.fillStyle = imbB ? 'rgba(76,195,230,.85)' : 'rgba(76,195,230,.12)'; ctx.fillRect(x + 1, y + 1, half, rh - 2);
