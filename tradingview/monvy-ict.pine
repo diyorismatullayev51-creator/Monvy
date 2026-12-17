@@ -12,7 +12,8 @@ mssWithin = input.int(30, "Max bars from sweep to structure break", minval = 3)
 fvgMin    = input.float(0.05, "Min FVG size (ATR)", step = 0.01)
 stopPad   = input.float(0.1, "Stop padding beyond extreme (ATR)", step = 0.05)
 minRR     = input.float(1.0, "Min R:R for liquidity target", step = 0.1)
-maxRisk   = input.float(0.0, "Max stop in price (0 = no limit)", step = 0.5)
+maxRisk   = input.float(15.0, "Max stop in price (0 = no limit; bot uses 15 for gold)", step = 0.5)
+onlyKz    = input.bool(false, "Show setups only inside killzones")
 useVW     = input.bool(true, "DVWAP filter (long above, short below), TF up to 1h")
 showKz    = input.bool(true, "Highlight killzones (New York time)")
 showTbl   = input.bool(true, "Status table")
@@ -255,7 +256,8 @@ method run(Setup s, bool sweepEv, float sweepExt, bool brk, bool fvgNew, float f
             float risk = math.abs(s.entry - s.stop)
             bool vwOk = not useVW or not fastTf or na(vw) or (dayBars >= 4 and (close - vw) * d > 0)
             bool rOk = maxRisk <= 0 or risk <= maxRisk
-            if bias == d and vwOk and rOk
+            bool kzOk = not onlyKz or inKz
+            if bias == d and vwOk and rOk and kzOk
                 s.draw()
                 shownNow := true
                 if s.filled
