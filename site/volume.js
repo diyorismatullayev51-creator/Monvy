@@ -45,7 +45,7 @@
 
   // ---------- данные ----------
   // Сдвиг цены под котировки брокера (TradingView / FOREX.com): цена Binance + сдвиг, $. Хранится на телефоне.
-  const OFF = parseFloat(localStorage.getItem('monvy-vol-off')) || 0;
+  let OFF = parseFloat(localStorage.getItem('monvy-vol-off')) || 0, AUTO = false;
   const kbar = k => ({ t: +k[0], o: +k[1] + OFF, h: +k[2] + OFF, l: +k[3] + OFF, c: +k[4] + OFF, v: +k[5], b: +k[9] });
   async function loadM1() {
     const end = Date.now(), a = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000&endTime=${end - 1000 * M1}`);
@@ -637,8 +637,18 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && m1.length && Date.now() - m1[m1.length - 1].t > 3 * M1) init(true);
   });
+  // Авто-сдвиг: агент пишет цену Exness рядом с ценой Binance PAXG (last.json, свежее 30 минут)
+  async function autoOff() {
+    if (parseFloat(localStorage.getItem('monvy-vol-off'))) return;      // ручной сдвиг важнее
+    try {
+      const j = await getJSON('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json?t=' + Date.now());
+      if (j.fx && Date.now() - j.fx.at < 30 * 60 * 1000 && Math.abs(j.fx.offset) < 100) { OFF = j.fx.offset; AUTO = true; }
+    } catch (e) {}
+    $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
+  }
   async function init(again) {
     try {
+      if (!again) await autoOff();
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
