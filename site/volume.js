@@ -56,10 +56,11 @@
     if (!bars.length || view.bw >= 64) return;
     view.bw = Math.min(110, Math.max(80, plotW() / 3.5)); view.right = bars.length - 1 + 0.9; yInit = false; resetY();
   }
+  const noteFp = () => { if (show.imb || show.fp) imbNote(); };
   function imbNote() {
-    if (!show.imb) return;
+    if (!show.imb && !show.fp) return;
     const h = $('hint'); clearTimeout(hintT); h.style.opacity = 1;
-    h.textContent = !trades.length ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? 'Дисбаланс включён: цифры по ценам внутри свечей' : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
+    h.textContent = !trades.length ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? (show.imb ? 'Дисбаланс включён: цифры по ценам внутри свечей' : 'Цифры включены: объёмы по ценам внутри свечей') : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
     hintT = setTimeout(hideHint, 6000);
   }
   async function loadTrades() {
@@ -593,7 +594,9 @@
       show.fp = true; document.querySelector('.tg[data-k=fp]').setAttribute('aria-pressed', 'true');
       zoomImb();
     }
-    imbNote(); req();
+    if (k === 'fp' && show.fp) zoomImb();             // «Цифры» видны только вблизи — приближаем сами
+    if (k === 'imb' || k === 'fp') noteFp();
+    req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
   $('sx').onclick = () => $('sheet').classList.remove('on');
