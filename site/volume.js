@@ -19,7 +19,7 @@
   let bubbles = [];       // крупные рыночные заявки {T,p,q,buy,born}
   let bubThr = Infinity;
   let tf = 5, bars = [], dev = [];    // свечи выбранного ТФ и развитие зоны стоимости по ним
-  const show = { va: true, bub: true, abs: true, fp: true };
+  const show = { va: true, bub: true, abs: true, fp: true, imb: false };
   let W = 0, H = 0, dpr = 1;
   const L = { axis: 58, prof: 0, time: 20 };       // ширины колонок (пересчёт в resize)
   const view = { right: 0, bw: 8 };                // правый край (индекс свечи, дробный) и ширина свечи в px
@@ -345,19 +345,53 @@
     ctx.strokeStyle = b.c >= b.o ? 'rgba(201,204,211,.5)' : 'rgba(109,113,124,.7)'; ctx.lineWidth = 1;
     const yt = Y(Math.max(b.o, b.c)), yb = Y(Math.min(b.o, b.c));
     ctx.strokeRect(Math.round(x0) + .5, Math.round(yt) + .5, Math.round(w) - 1, Math.max(1, Math.round(yb - yt)));
+    // Режим «Дисбаланс» (как в футпринте ATAS/Sierra): диагональный дисбаланс 3:1, сплошные ячейки, стеки, кольца на крупных объёмах
+    const OF = show.imb, IMB = OF ? 3 : 2.5;
+    let sum = 0; rows.forEach(o => { sum += o.b + o.s; }); const avg = rows.size ? sum / rows.size : 0;
+    const imb = new Map();
+    rows.forEach((o, r) => {
+      const lo = rows.get(r - 1), up = rows.get(r + 1);
+      imb.set(r, OF
+        ? { b: !!lo && o.b >= avg * 0.5 && o.b >= IMB * Math.max(lo.s, 1e-9), s: !!up && o.s >= avg * 0.5 && o.s >= IMB * Math.max(up.b, 1e-9) }
+        : { b: o.b >= IMB * Math.max(o.s, 1e-9) && o.b > mx * 0.15, s: o.s >= IMB * Math.max(o.b, 1e-9) && o.s > mx * 0.15 });
+    });
     rows.forEach((o, r) => {
       const pTop = (r + 1) * step, y = Y(pTop), yc = y + rh / 2;
       if (yc < -rh || yc > plotH() + rh) return;
-      const half = w / 2 - 2;
-      const imbB = o.b >= 2.5 * Math.max(o.s, 1e-9) && o.b > mx * 0.15, imbS = o.s >= 2.5 * Math.max(o.b, 1e-9) && o.s > mx * 0.15;
-      ctx.fillStyle = imbS ? 'rgba(236,77,130,.55)' : 'rgba(236,77,130,.16)'; ctx.fillRect(x - 1 - half * (o.s / mx), y + 1, half * (o.s / mx), rh - 2);
-      ctx.fillStyle = imbB ? 'rgba(76,195,230,.55)' : 'rgba(76,195,230,.16)'; ctx.fillRect(x + 1, y + 1, half * (o.b / mx), rh - 2);
-      if (r === pocR) { ctx.strokeStyle = C.poc; ctx.lineWidth = 1; ctx.strokeRect(Math.round(x0) + 1.5, Math.round(y) + 1.5, Math.round(w) - 3, Math.max(1, Math.round(rh) - 3)); }
+      const half = w / 2 - 2, im = imb.get(r), imbB = im.b, imbS = im.s;
+      if (OF) {
+        ctx.fillStyle = imbS ? 'rgba(236,77,130,.85)' : 'rgba(236,77,130,.12)'; ctx.fillRect(x - 1 - half, y + 1, half, rh - 2);
+        ctx.fillStyle = imbB ? 'rgba(76,195,230,.85)' : 'rgba(76,195,230,.12)'; ctx.fillRect(x + 1, y + 1, half, rh - 2);
+        [[o.s, x - 1 - half / 2, '236,77,130'], [o.b, x + 1 + half / 2, '76,195,230']].forEach(([v, cx, col]) => {
+          if (avg && v >= avg * 3.5 && rh >= 8) {
+            const rad = Math.min(half * 0.9, rh * (0.6 + Math.min(1, v / (avg * 12))));
+            ctx.fillStyle = `rgba(${col},.25)`; ctx.beginPath(); ctx.arc(cx, y + rh / 2, rad, 0, 7); ctx.fill();
+            ctx.strokeStyle = `rgba(${col},.95)`; ctx.lineWidth = 1; ctx.stroke();
+          }
+        });
+      } else {
+        ctx.fillStyle = imbS ? 'rgba(236,77,130,.55)' : 'rgba(236,77,130,.16)'; ctx.fillRect(x - 1 - half * (o.s / mx), y + 1, half * (o.s / mx), rh - 2);
+        ctx.fillStyle = imbB ? 'rgba(76,195,230,.55)' : 'rgba(76,195,230,.16)'; ctx.fillRect(x + 1, y + 1, half * (o.b / mx), rh - 2);
+      }
+      if (r === pocR) { ctx.strokeStyle = OF ? '#facc15' : C.poc; ctx.lineWidth = OF ? 1.6 : 1; ctx.strokeRect(Math.round(x0) + 1.5, Math.round(y) + 1.5, Math.round(w) - 3, Math.max(1, Math.round(rh) - 3)); }
       if (rh >= 11) {
-        ctx.fillStyle = imbS ? '#ffd2e0' : '#b9bcc6'; ctx.textAlign = 'right'; ctx.fillText(fmtQ(o.s), x - 4, yc);
-        ctx.fillStyle = imbB ? '#d3f3ff' : '#b9bcc6'; ctx.textAlign = 'left'; ctx.fillText(fmtQ(o.b), x + 4, yc);
+        ctx.fillStyle = imbS ? (OF ? '#fff' : '#ffd2e0') : '#b9bcc6'; ctx.textAlign = 'right'; ctx.fillText(fmtQ(o.s), x - 4, yc);
+        ctx.fillStyle = imbB ? (OF ? '#fff' : '#d3f3ff') : '#b9bcc6'; ctx.textAlign = 'left'; ctx.fillText(fmtQ(o.b), x + 4, yc);
       }
     });
+    // Рамки на стеках: 3 и больше дисбаланса одной стороны подряд
+    if (OF) {
+      const ks = [...rows.keys()].sort((m, n) => m - n), half = w / 2 - 2;
+      [['s', x - 1 - half], ['b', x + 1]].forEach(([side, sx]) => {
+        let run = [];
+        const flush = () => {
+          if (run.length >= 3) { const yt = Y((run[run.length - 1] + 1) * step), yb = Y(run[0] * step); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.3; ctx.strokeRect(Math.round(sx) + .5, Math.round(yt) + .5, Math.round(half) - 1, Math.round(yb - yt) - 1); }
+          run = [];
+        };
+        ks.forEach(k => { const hit = imb.get(k)[side]; if (hit && (!run.length || run[run.length - 1] === k - 1)) run.push(k); else { flush(); if (hit) run.push(k); } });
+        flush();
+      });
+    }
   }
 
   function drawProfile(now) {
@@ -543,7 +577,12 @@
     rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.k; show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]); req();
+    const k = b.dataset.k; show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]);
+    if (k === 'imb' && show.imb) {                    // «Дисбаланс» нужны цифры по ценам: включаем их и приближаем к последним свечам
+      show.fp = true; document.querySelector('.tg[data-k=fp]').setAttribute('aria-pressed', 'true');
+      if (view.bw < 64) { view.bw = Math.min(110, Math.max(80, plotW() / 3.5)); view.right = bars.length - 1 + 0.9; yInit = false; resetY(); }
+    }
+    req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
   $('sx').onclick = () => $('sheet').classList.remove('on');
