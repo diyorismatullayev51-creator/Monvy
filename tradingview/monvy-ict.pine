@@ -165,9 +165,15 @@ method wipe(Setup s) =>
     s.shown := false
     s.filled := false
 
+// точка на графике: вход — зелёная, выход красная только по стопу (тейк — зелёная)
+method dot(Setup s, float price, color c, string txt) =>
+    label.new(bar_index, price, txt, style = label.style_label_center, color = c, textcolor = color.white, size = size.tiny)
+
 method finish(Setup s, string res) =>
     if s.shown and not na(s.lb)
         label.set_text(s.lb, label.get_text(s.lb) + "\n" + res)
+    if s.shown and s.filled and (res == "SL" or res == "TP")
+        s.dot(res == "SL" ? s.stop : s.target, res == "SL" ? color.red : color.green, res)
     s.wipe()
 
 method arm(Setup s) =>
@@ -237,6 +243,8 @@ method run(Setup s, bool sweepEv, float sweepExt, bool brk, bool fvgNew, float f
         if s.armBar < bar_index
             if not s.filled
                 s.filled := d > 0 ? low <= s.entry : high >= s.entry
+                if s.filled and s.shown
+                    s.dot(s.entry, color.green, "Вход")
             hitSl = d > 0 ? low <= s.stop : high >= s.stop
             hitTp = d > 0 ? high >= s.target : low <= s.target
             if hitSl or hitTp
@@ -248,6 +256,8 @@ method run(Setup s, bool sweepEv, float sweepExt, bool brk, bool fvgNew, float f
             if bias == d and vwOk and rOk
                 s.draw()
                 shownNow := true
+                if s.filled
+                    s.dot(s.entry, color.green, "Вход")
         if s.st == 3 and s.shown
             box.set_right(s.bx, bar_index)
             line.set_x2(s.lnE, bar_index)
