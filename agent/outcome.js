@@ -13,9 +13,13 @@ const FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
 // Правила демо-счёта (лот 0.04, как на сайте по умолчанию):
 //   • прибыль в сделке больше BE_USD → стоп переносится в безубыток (на вход): в минус сделка уже не уйдёт, итог «Б/У» 0 $;
 //   • за день (по Ташкенту) закрыто в плюс DAY_TARGET $ и больше → до завтра новые сделки не открываются.
-const LOT = 0.04, BE_USD = 5, DAY_TARGET = 40;
+const LOT = 0.04, BE_USD = 5, DAY_TARGET = 40;                     // LOT — лот старых сделок (до 17.12), у новых лот записан в trade.lot
 const CONTRACT = { XAUUSD: 100, BTCUSD: 1, ETHUSD: 1 };             // $ = путь цены × контракт × лот (Exness)
-const usdOf = (e, move) => move * (CONTRACT[e.sym] || 100) * LOT;
+const lotOf = e => (e.trade && +e.trade.lot) || LOT;
+const usdOf = (e, move) => move * (CONTRACT[e.sym] || 100) * lotOf(e);
+// Лот новой сделки: 0.02; если стоп широкий и при 0.02 убыток был бы больше 5 $ — 0.01
+const LOT_MAX = 0.02, LOT_MIN = 0.01, LOT_RISK = 5;
+const lotFor = (sym, entry, stop) => Math.abs(entry - stop) * (CONTRACT[sym] || 100) * LOT_MAX > LOT_RISK ? LOT_MIN : LOT_MAX;
 const dayKey = t => new Date(t + 5 * 36e5).toISOString().slice(0, 10);   // день по Ташкенту (UTC+5)
 
 // Свечи 5m того же источника, по которому дан сигнал (старые сигналы без src — Binance PAXG)
@@ -27,7 +31,7 @@ async function bars(from, to, src, tf = '5m') {
 function judge(ev, bs, now) {
   const t = ev.trade, d = t.side === 'BUY' ? 1 : -1, at = Date.parse(ev.at);
   let filled = !!t.inZone, fillAt = filled ? at : null, be = false;
-  const beMove = BE_USD / ((CONTRACT[ev.sym] || 100) * LOT);       // сколько цене пройти в плюс, чтобы прибыль была больше 5 $
+  const beMove = BE_USD / ((CONTRACT[ev.sym] || 100) * lotOf(ev));       // сколько цене пройти в плюс, чтобы прибыль была больше 5 $
   for (const x of bs) {
     if (x.t < at) continue;
     if (!filled) {
@@ -88,4 +92,4 @@ function closeDay(journal, now = Date.now()) {
   return { done: true, pnl };
 }
 
-module.exports = { settle, judge, dayPnl, closeDay, DAY_TARGET, BE_USD, LOT };
+module.exports = { settle, judge, dayPnl, closeDay, lotFor, DAY_TARGET, BE_USD, LOT };

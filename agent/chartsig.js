@@ -8,6 +8,7 @@
 const path = require('path');
 const ICT = require(path.join(__dirname, '..', 'site', 'ict.js'));
 const { candles } = require('./feed.js');
+const { lotFor } = require('./outcome.js');
 
 const HTF = { '1m': '1h', '5m': '4h', '15m': '4h', '1h': '1d', '4h': '1d' };          // как на графике сайта (chart.js)
 const HTF_NAME = { '1h': '1ч', '4h': '4ч', '1d': 'дневки' };
@@ -51,7 +52,7 @@ async function chartScan(journal) {
             id: `chart-${s.sym.slice(0, 3).toLowerCase()}-${tf}-${at}`, at: new Date(at).toISOString(),
             sym: s.sym, origin: 'chart', tf, src: s.src,
             head: `${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · сделка с графика (${tf})`,
-            trade: { side, entry: rd(t.entry), stop: rd(t.stop), target: rd(t.target), rr: +t.rr.toFixed(2), inZone: !!t.inZone,
+            trade: { side, entry: rd(t.entry), stop: rd(t.stop), target: rd(t.target), rr: +t.rr.toFixed(2), inZone: !!t.inZone, lot: lotFor(s.sym, t.entry, t.stop),
               stopPips: s.gold ? Math.round(Math.abs(t.stop - t.entry) / PIP) : 0, targetPips: s.gold ? Math.round(Math.abs(t.target - t.entry) / PIP) : 0 },
             action: { done: false, why: 'сделка с графика сайта' },
           });

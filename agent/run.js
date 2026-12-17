@@ -20,7 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { scan, print } = require('./signal.js');
-const { settle, dayPnl, closeDay, DAY_TARGET } = require('./outcome.js');
+const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
@@ -32,7 +32,7 @@ const cfg = {
   account: env.MONVY_ACCOUNT || '',
   host: env.MONVY_METAAPI_HOST || '',
   symbol: env.MONVY_SYMBOL || 'XAUUSD',          // на счетах Exness Standard бывает XAUUSDm
-  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.04),
+  lot: Math.min(MAX_LOT, +env.MONVY_LOT || 0.02),
   dry: process.argv.includes('--dry'),            // всё посчитать, но заявку не отправлять
 };
 
@@ -110,6 +110,7 @@ async function main() {
   const STOP_WHY = `цель дня +${DAY_TARGET} $ взята (сегодня ${dayP >= 0 ? '+' : '−'}${Math.abs(dayP).toFixed(2)} $) — до завтра без новых сделок`;
   if (dayDone) console.log(STOP_WHY);
   const sig = dayDone ? null : out.signal;
+  if (sig && sig.trade && !sig.trade.lot) sig.trade.lot = lotFor('XAUUSD', +sig.trade.entry, +sig.trade.stop);   // лот демо-счёта: 0.02 или 0.01
   let action = { done: false, why: dayDone ? STOP_WHY : sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
 
   if (sig && cfg.trade) {

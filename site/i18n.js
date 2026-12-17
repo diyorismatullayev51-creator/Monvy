@@ -221,6 +221,7 @@
     ['Закрыть позицию', 'Close position', 'Pozisyonu kapat'], ['Отменить ордер', 'Cancel order', 'Emri iptal et'], ['Ордер отменён вручную', 'Order cancelled manually', 'Emir elle iptal edildi'],
     ['Закрыто вручную по # · +# $', 'Closed manually at # · +# $', 'Elle kapatıldı: # · +# $'], ['Закрыто вручную по # · −# $', 'Closed manually at # · −# $', 'Elle kapatıldı: # · −# $'], ['Закрыто вручную по # · # $', 'Closed manually at # · # $', 'Elle kapatıldı: # · # $'],
     ['Нет текущей цены — подожди пару секунд и нажми ещё раз.', 'No current price — wait a couple of seconds and tap again.', 'Güncel fiyat yok — birkaç saniye bekleyip tekrar dokun.'],
+    ['лот #', 'lot #', 'lot #'],
     ['Б/У', 'BE', 'BE'], ['Б/У: пока нет сделок.', 'BE: no trades yet.', 'BE: henüz işlem yok.'], ['Б/У — стоп был на входе · # $', 'BE — stop was at entry · # $', 'BE — stop girişteydi · # $'],
     ['Цель дня взята · до завтра без сделок', 'Daily goal reached · no trades until tomorrow', 'Günlük hedef tamam · yarına kadar işlem yok'],
     ['Цель дня +# $ — потом до завтра без новых сделок · прибыль больше # $ → стоп в Б/У. Сегодня: +# $', 'Daily goal +# $ — then no new trades until tomorrow · profit over # $ → stop to breakeven. Today: +# $', 'Günlük hedef +# $ — sonra yarına kadar yeni işlem yok · kâr # $ üstünde → stop başabaşa. Bugün: +# $'],
