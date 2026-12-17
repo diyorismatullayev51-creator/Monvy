@@ -1593,6 +1593,34 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "cvd-xau-1h-1797508800000",
+      "at": "2026-12-17T12:00:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "cvd",
+      "tf": "1h",
+      "src": "binance",
+      "head": "LONG · R:R 2.00 · CVD-дивергенция (1h)",
+      "trade": {
+        "side": "BUY",
+        "entry": 3662.34,
+        "stop": 3654.26,
+        "target": 3678.5,
+        "rr": 2,
+        "inZone": true,
+        "lot": 0.01,
+        "stopPips": 81,
+        "targetPips": 162
+      },
+      "action": {
+        "done": false,
+        "why": "CVD-дивергенция, демо"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797508800000
+      }
     }
   ]
 }
