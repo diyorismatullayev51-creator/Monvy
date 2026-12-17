@@ -807,8 +807,22 @@ window.MyChart = (() => {
   function markDiv() {
     markLen = data.length;
     if (!candles || !candles.setMarkers) return;
-    candles.setMarkers(divMarks(data, cvd).slice(-80));
+    const snap = ms => {            // ближайшая свеча не позже момента сделки
+      const t = ms / 1000; let lo = 0, hi = data.length - 1, r = -1;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (data[m].time <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+      return r < 0 || t - data[r].time > 86400 ? null : data[r].time;
+    };
+    const tm = [];
+    trMarks.forEach(x => {
+      const a = x.fill && snap(x.fill), z = x.closed && snap(x.closed);
+      if (a) tm.push({ time: a, position: 'inBar', shape: 'circle', color: '#22c55e', text: 'Вход', size: 2 });
+      // выход: красный только при стопе; тейк и «50/50» (безубыток) — зелёные
+      if (z) tm.push({ time: z, position: 'inBar', shape: 'circle', color: x.res === 'sl' ? '#ef4444' : '#22c55e', text: x.res === 'sl' ? 'SL' : x.res === 'tp' ? 'TP' : 'BE', size: 2 });
+    });
+    candles.setMarkers(divMarks(data, cvd).slice(-80).concat(tm).sort((p, q) => p.time - q.time));
   }
+  let trMarks = [];
+  function setTrades(l) { trMarks = l || []; markDiv(); }
   function updDelta(i) {
     if (!dHist) return;
     cvd[i] = (i ? cvd[i - 1] : 0) + 2 * data[i].buy - data[i].vol;
@@ -1467,5 +1481,5 @@ window.MyChart = (() => {
     return fpMode ? 'off' : 'on';
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, footprint, divMarks };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks };
 })();

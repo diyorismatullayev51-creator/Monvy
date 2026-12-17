@@ -1136,7 +1136,7 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=7"></script>
-<script src="chart.js?v=36"></script>
+<script src="chart.js?v=37"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1404,7 +1404,7 @@ body,body::before{background:#000}
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
     });
-    lwReady = true; if (chartPos && MyChart.setPosition) MyChart.setPosition(chartPos);
+    lwReady = true; if (chartPos && MyChart.setPosition) MyChart.setPosition(chartPos); if (MyChart.setTrades) MyChart.setTrades(chartTr);
     return true;
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
@@ -1770,7 +1770,12 @@ body,body::before{background:#000}
     const e = ev.find(x => x.trade && +x.trade.entry && symOf(x) === 'XAUUSD' && ['open', 'wait'].includes((x.result && x.result.res) || 'wait'));
     chartPos = e ? { side: e.trade.side, entry: +e.trade.entry, stop: +e.trade.stop, target: +e.trade.target, wait: !(e.result && e.result.res === 'open') } : null;
     if (window.MyChart && MyChart.setPosition) MyChart.setPosition(chartPos);
+    // Точки входа и выхода бота: вход зелёный, выход красный только по стопу (тейк и безубыток — зелёные)
+    chartTr = ev.filter(x => x.trade && symOf(x) === 'XAUUSD' && x.origin !== 'chart' && x.result && x.result.fillAt)
+      .map(x => ({ fill: x.result.fillAt, closed: ['tp', 'sl', 'be'].includes(x.result.res) ? x.result.closedAt : 0, res: x.result.res }));
+    if (window.MyChart && MyChart.setTrades) MyChart.setTrades(chartTr);
   }
+  let chartTr = [];
   function renderSignals() {
     const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
     syncChartPos(ev);
