@@ -1,0 +1,281 @@
+//@version=6
+// Monvy · ICT — порт модели с сайта: sweep ликвидности → слом структуры → FVG → вход.
+// Тренд старшего ТФ (структура + EMA 50/200), стоп за экстремумом sweep, тейк на ближайшей ликвидности (≥ minRR), иначе 2R.
+// Фильтры как на сайте: DVWAP дня (только ТФ ≤ 1ч), лимит стопа. Это ИНДИКАТОР — сделок сам не открывает.
+indicator("Monvy · ICT (sweep → MSS → FVG)", shorttitle = "Monvy ICT", overlay = true,
+     max_lines_count = 300, max_boxes_count = 150, max_labels_count = 300)
+
+// ───────── настройки ─────────
+htf       = input.timeframe("240", "Старший ТФ (тренд)")
+swL       = input.int(2, "Swing ликвидности (свечей с каждой стороны)", minval = 1, maxval = 5)
+mssWithin = input.int(30, "Слом структуры не позже, свечей после sweep", minval = 3)
+fvgMin    = input.float(0.05, "Мин. размер FVG (в ATR)", step = 0.01)
+stopPad   = input.float(0.1, "Отступ стопа за экстремум (в ATR)", step = 0.05)
+minRR     = input.float(1.0, "Мин. R:R для тейка на ликвидности", step = 0.1)
+maxRisk   = input.float(0.0, "Макс. стоп в цене (0 = без лимита)", step = 0.5)
+useVW     = input.bool(true, "Фильтр DVWAP (лонг выше, шорт ниже) — только ТФ ≤ 1ч")
+showKz    = input.bool(true, "Подсвечивать киллзоны (время Нью-Йорка)")
+showTbl   = input.bool(true, "Таблица состояния")
+
+// ───────── тренд старшего ТФ ─────────
+f_bias() =>
+    ph = high[1] > high[2] and high[1] >= high ? high[1] : na
+    pl = low[1] < low[2] and low[1] <= low ? low[1] : na
+    var float sh = na
+    var float sl = na
+    var int tr = 0
+    if not na(ph)
+        sh := ph
+    if not na(pl)
+        sl := pl
+    if not na(sh) and close > sh
+        tr := 1
+        sh := na
+    else if not na(sl) and close < sl
+        tr := -1
+        sl := na
+    e50 = ta.ema(close, 50)
+    e200 = ta.ema(close, 200)
+    score = tr + math.sign(close - e50) + (bar_index >= 200 ? math.sign(e50 - e200) : 0.0)
+    math.abs(score) >= 2 ? int(math.sign(score)) : 0
+
+int bias = request.security(syminfo.tickerid, htf, f_bias(), lookahead = barmerge.lookahead_off)
+
+// ───────── данные текущего ТФ ─────────
+atr = ta.atr(14)
+
+// структура: закрытие за последним swing (3 свечи)
+phx = high[1] > high[2] and high[1] >= high
+plx = low[1] < low[2] and low[1] <= low
+var float sh = na
+var float sl = na
+if phx
+    sh := high[1]
+if plx
+    sl := low[1]
+bool bullBrk = false
+bool bearBrk = false
+if not na(sh) and close > sh
+    bullBrk := true
+    sh := na
+if not na(sl) and close < sl
+    bearBrk := true
+    sl := na
+
+// FVG
+bool bullFvg = low > high[2] and low - high[2] >= fvgMin * atr
+bool bearFvg = high < low[2] and low[2] - high >= fvgMin * atr
+
+// ликвидность: swing high/low + вчерашние High/Low
+var array<float> hiP = array.new<float>()
+var array<float> loP = array.new<float>()
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+var bool pdhDone = false
+var bool pdlDone = false
+if pdh != pdh[1]
+    pdhDone := false
+if pdl != pdl[1]
+    pdlDone := false
+
+// sweep = тень за уровень, закрытие обратно
+bool sweepShort = false
+bool sweepLong = false
+float extShort = na
+float extLong = na
+if array.size(hiP) > 0
+    for k = array.size(hiP) - 1 to 0
+        p = array.get(hiP, k)
+        if high > p
+            if close < p
+                sweepShort := true
+                extShort := high
+            array.remove(hiP, k)
+if array.size(loP) > 0
+    for k = array.size(loP) - 1 to 0
+        p = array.get(loP, k)
+        if low < p
+            if close > p
+                sweepLong := true
+                extLong := low
+            array.remove(loP, k)
+if not pdhDone and not na(pdh) and high > pdh
+    pdhDone := true
+    if close < pdh
+        sweepShort := true
+        extShort := high
+if not pdlDone and not na(pdl) and low < pdl
+    pdlDone := true
+    if close > pdl
+        sweepLong := true
+        extLong := low
+
+newHi = ta.pivothigh(high, swL, swL)
+newLo = ta.pivotlow(low, swL, swL)
+if not na(newHi)
+    array.push(hiP, newHi)
+    if array.size(hiP) > 30
+        array.shift(hiP)
+if not na(newLo)
+    array.push(loP, newLo)
+    if array.size(loP) > 30
+        array.shift(loP)
+
+// DVWAP / киллзона
+bool fastTf = timeframe.in_seconds() <= 3600
+dayBars = nz(ta.barssince(ta.change(time("D")) != 0), 0)
+vw = ta.vwap(hlc3)
+bool kzLon = not na(time(timeframe.period, "0200-0500", "America/New_York"))
+bool kzNy1 = not na(time(timeframe.period, "0700-1000", "America/New_York"))
+bool kzNy2 = not na(time(timeframe.period, "1330-1600", "America/New_York"))
+bool inKz = kzLon or kzNy1 or kzNy2
+bgcolor(showKz and inKz ? color.new(color.gray, 94) : na)
+
+// ───────── сетап ─────────
+type Setup
+    int d
+    int st = 0              // 0 нет · 1 sweep · 2 слом · 3 FVG + вход рассчитан
+    int sweepBar = na
+    float ext = na
+    float zlo = na
+    float zhi = na
+    float entry = na
+    float stop = na
+    float target = na
+    float rr = na
+    int armBar = na
+    bool shown = false
+    bool filled = false
+    line lnE
+    line lnS
+    line lnT
+    box bx
+    label lb
+
+method wipe(Setup s) =>
+    s.st := 0
+    s.sweepBar := na
+    s.ext := na
+    s.zlo := na
+    s.zhi := na
+    s.entry := na
+    s.stop := na
+    s.target := na
+    s.rr := na
+    s.armBar := na
+    s.shown := false
+    s.filled := false
+
+method finish(Setup s, string res) =>
+    if s.shown and not na(s.lb)
+        label.set_text(s.lb, label.get_text(s.lb) + "\n" + res)
+    s.wipe()
+
+method arm(Setup s) =>
+    d = s.d
+    px = close
+    bool inZone = px <= s.zhi and px >= s.zlo
+    s.entry := inZone ? px : (d > 0 ? s.zhi : s.zlo)
+    s.stop := s.ext - d * stopPad * atr
+    risk = (s.entry - s.stop) * d
+    if risk <= 0
+        s.wipe()
+    else
+        float tgt = na
+        arr = d > 0 ? hiP : loP
+        if array.size(arr) > 0
+            for k = 0 to array.size(arr) - 1
+                p = array.get(arr, k)
+                if (p - s.entry) * d >= minRR * risk and (na(tgt) or (p - tgt) * d < 0)
+                    tgt := p
+        pv = d > 0 ? pdh : pdl
+        pDone = d > 0 ? pdhDone : pdlDone
+        if not pDone and not na(pv) and (pv - s.entry) * d >= minRR * risk and (na(tgt) or (pv - tgt) * d < 0)
+            tgt := pv
+        s.target := na(tgt) ? s.entry + d * 2 * risk : tgt
+        s.rr := math.abs(s.target - s.entry) / risk
+        s.armBar := bar_index
+        s.filled := inZone
+        s.st := 3
+
+method draw(Setup s) =>
+    d = s.d
+    col = d > 0 ? color.new(color.green, 80) : color.new(color.red, 80)
+    s.bx := box.new(bar_index - 1, s.zhi, bar_index, s.zlo, border_color = na, bgcolor = col)
+    s.lnE := line.new(bar_index, s.entry, bar_index, s.entry, color = color.new(color.blue, 0), style = line.style_dashed)
+    s.lnS := line.new(bar_index, s.stop, bar_index, s.stop, color = color.new(color.red, 0), style = line.style_dashed)
+    s.lnT := line.new(bar_index, s.target, bar_index, s.target, color = color.new(color.green, 0), style = line.style_dashed)
+    txt = (d > 0 ? "ICT LONG" : "ICT SHORT") + " · R:R " + str.tostring(s.rr, "#.##") + "\nвход " + str.tostring(s.entry, format.mintick) + " · SL " + str.tostring(s.stop, format.mintick) + " · TP " + str.tostring(s.target, format.mintick)
+    s.lb := label.new(bar_index, s.entry, txt, style = d > 0 ? label.style_label_up : label.style_label_down, color = d > 0 ? color.green : color.red, textcolor = color.white, size = size.small)
+    s.shown := true
+
+method run(Setup s, bool sweepEv, float sweepExt, bool brk, bool fvgNew, float flo, float fhi) =>
+    d = s.d
+    bool shownNow = false
+    if sweepEv
+        s.finish("новый sweep")
+        s.st := 1
+        s.sweepBar := bar_index
+        s.ext := sweepExt
+    if s.st >= 1 and s.st < 3
+        s.ext := d > 0 ? math.min(s.ext, low) : math.max(s.ext, high)
+        if s.st == 1
+            if brk
+                s.st := 2
+            else if bar_index - s.sweepBar > mssWithin
+                s.wipe()
+    // кандидат FVG (после sweep), слабую (закрытие за серединой) выкидываем
+    if s.st >= 1 and s.st < 3
+        if not na(s.zlo) and (d > 0 ? close < (s.zlo + s.zhi) / 2 : close > (s.zlo + s.zhi) / 2)
+            s.zlo := na
+            s.zhi := na
+        if fvgNew
+            s.zlo := flo
+            s.zhi := fhi
+        if s.st == 2 and not na(s.zlo)
+            s.arm()
+    if s.st == 3
+        if s.armBar < bar_index
+            if not s.filled
+                s.filled := d > 0 ? low <= s.entry : high >= s.entry
+            hitSl = d > 0 ? low <= s.stop : high >= s.stop
+            hitTp = d > 0 ? high >= s.target : low <= s.target
+            if hitSl or hitTp
+                s.finish(not s.filled ? "ушло без входа" : hitSl ? "SL" : "TP")
+        if s.st == 3 and not s.shown
+            float risk = math.abs(s.entry - s.stop)
+            bool vwOk = not useVW or not fastTf or na(vw) or (dayBars >= 4 and (close - vw) * d > 0)
+            bool rOk = maxRisk <= 0 or risk <= maxRisk
+            if bias == d and vwOk and rOk
+                s.draw()
+                shownNow := true
+        if s.st == 3 and s.shown
+            box.set_right(s.bx, bar_index)
+            line.set_x2(s.lnE, bar_index)
+            line.set_x2(s.lnS, bar_index)
+            line.set_x2(s.lnT, bar_index)
+    shownNow
+
+var Setup sL = Setup.new(1)
+var Setup sS = Setup.new(-1)
+
+bool newL = sL.run(sweepLong, extLong, bullBrk, bullFvg, high[2], low)
+bool newS = sS.run(sweepShort, extShort, bearBrk, bearFvg, high, low[2])
+
+alertcondition(newL, "Monvy ICT: LONG", "Monvy ICT: сетап LONG {{ticker}} {{interval}}")
+alertcondition(newS, "Monvy ICT: SHORT", "Monvy ICT: сетап SHORT {{ticker}} {{interval}}")
+
+// ───────── таблица ─────────
+var table tb = table.new(position.top_right, 2, 5, bgcolor = color.new(color.black, 30), border_width = 1)
+stTxt(int st) =>
+    st == 0 ? "ждём sweep" : st == 1 ? "sweep есть" : st == 2 ? "слом есть, ждём FVG" : "FVG, вход рассчитан"
+if showTbl and barstate.islast
+    table.cell(tb, 0, 0, "Тренд " + htf, text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 0, bias > 0 ? "вверх" : bias < 0 ? "вниз" : "неясен", text_color = bias > 0 ? color.lime : bias < 0 ? color.red : color.gray, text_size = size.small)
+    table.cell(tb, 0, 1, "Лонг", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 1, stTxt(sL.st), text_color = color.lime, text_size = size.small)
+    table.cell(tb, 0, 2, "Шорт", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 2, stTxt(sS.st), text_color = color.red, text_size = size.small)
+    table.cell(tb, 0, 3, "Киллзона", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 3, inKz ? "да" : "нет", text_color = inKz ? color.lime : color.gray, text_size = size.small)
+    table.cell(tb, 0, 4, "DVWAP", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 4, not fastTf or na(vw) ? "—" : close > vw ? "цена выше" : "цена ниже", text_color = color.white, text_size = size.small)
