@@ -731,11 +731,38 @@ window.MyChart = (() => {
     data.forEach((b, i) => { c += 2 * b.buy - b.vol; cvd[i] = c; });
     dHist.setData(data.map((_, i) => dBar(i)));
     cvdLine.setData(data.map((b, i) => ({ time: b.time, value: cvd[i] })));
+    markDiv();
+  }
+  // Дивергенции CVD: подтверждённый свинг (фрактал 3 свечи), прошлый свинг не дальше 60 свечей.
+  // «Поглощение» — CVD новый экстремум, цена нет (по нему торгует бот на 1h); «истощение» — цена новый экстремум, CVD нет.
+  let markLen = 0;
+  function markDiv() {
+    markLen = data.length;
+    if (!candles || !candles.setMarkers) return;
+    const F = 3, out = []; let lastH = null, lastL = null;
+    for (let p = F; p < data.length - F; p++) {
+      for (const up of [true, false]) {
+        const k = up ? 'high' : 'low', v = data[p][k];
+        let ok = true;
+        for (let j = 1; j <= F && ok; j++) if (up ? (data[p - j].high >= v || data[p + j].high >= v) : (data[p - j].low <= v || data[p + j].low <= v)) ok = false;
+        if (!ok) continue;
+        const cur = { p, v, c: cvd[p] }, prev = up ? lastH : lastL;
+        if (up) lastH = cur; else lastL = cur;
+        if (!prev || p - prev.p > 60) continue;
+        const abs = up ? (cur.c > prev.c && cur.v < prev.v) : (cur.c < prev.c && cur.v > prev.v);
+        const exh = up ? (cur.v > prev.v && cur.c < prev.c) : (cur.v < prev.v && cur.c > prev.c);
+        if (!abs && !exh) continue;
+        out.push({ time: data[p].time, position: up ? 'aboveBar' : 'belowBar', shape: up ? 'arrowDown' : 'arrowUp',
+          color: abs ? (up ? '#ef4444' : '#22c55e') : '#f59e0b', text: abs ? 'CVD погл.' : 'CVD истощ.' });
+      }
+    }
+    candles.setMarkers(out.slice(-80));
   }
   function updDelta(i) {
     if (!dHist) return;
     cvd[i] = (i ? cvd[i - 1] : 0) + 2 * data[i].buy - data[i].vol;
     dHist.update(dBar(i)); cvdLine.update({ time: data[i].time, value: cvd[i] });
+    if (markLen !== data.length) markDiv();
   }
   function setVolume() {
     if (!data.length) return;

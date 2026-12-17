@@ -22,6 +22,7 @@ const path = require('path');
 const { scan, print } = require('./signal.js');
 const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
+const { cvdScan } = require('./cvdsig.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
 const PIP = 0.1;
@@ -143,6 +144,9 @@ async function main() {
   // Бот торгует только золото 15m и 5m (signal.js). Чтобы включить сканер снова — MONVY_CHART=1.
   if (!dayDone && process.env.MONVY_CHART === '1') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
+  // CVD-дивергенция по золоту 1h (экспериментальная, демо). Выключить на сервере: MONVY_CVD=0
+  if (!dayDone && process.env.MONVY_CVD !== '0') try { const cv = await cvdScan(journal); cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
+  catch (e) { console.log('CVD-дивергенция не проверена:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   journal.events = journal.events.slice(-500);
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте

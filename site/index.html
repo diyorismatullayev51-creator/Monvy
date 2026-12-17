@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=13"></script>
+<script src="i18n.js?v=14"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -1004,6 +1004,12 @@ body,body::before{background:#000}
           <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
           <div class="kpis2" id="st-kpi"><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
         </div>
+        <div class="card strat on" id="cvd-card">
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><b>CVD-дивергенция (1h)</b><span class="tag2 dim">эксперимент</span><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
+          <p class="btnote" id="cvd-state"></p>
+          <p>Золото 1h: CVD делает новый экстремум, а цена нет («поглощение») — вход против движения, стоп за свингом (до 18 $), тейк 2R, лот 0.01. Только демо-счёт.</p>
+          <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
+        </div>
         <a class="card strat vstrat" href="volume.html">
           <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-8M19 20V7"/></svg><b>Volume · AMT</b><span class="tag2">График</span></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
           <p>Чистый график объёма без ICT: зона стоимости дня (VAH/POC/VAL), профиль покупок и продаж, крупные сделки, поглощение и цифры футпринта при приближении. Для ручного анализа — сигналов бота по нему пока нет.</p>
@@ -1129,7 +1135,7 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=7"></script>
-<script src="chart.js?v=31"></script>
+<script src="chart.js?v=32"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1615,7 +1621,7 @@ body,body::before{background:#000}
   // Инструменты в журнале: бот — золото; сделки с графика сайта могут быть и BTC/ETH. c — размер контракта (Exness): $ = путь цены × c × лот
   const SYMS = { XAUUSD: { id: 'xau', c: 100, bn: 'PAXGUSDT' }, BTCUSD: { id: 'btc', c: 1, bn: 'BTCUSDT' }, ETHUSD: { id: 'eth', c: 1, bn: 'ETHUSDT' } };
   const symOf = e => (e && SYMS[e.sym] ? e.sym : 'XAUUSD');
-  const chartTag = e => e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
+  const chartTag = e => e && e.origin === 'cvd' ? '<span class="ctag">CVD</span><span class="ctag">1h</span>' : e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
   const when = at => { const d = new Date(at), t = d.toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
     const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
     return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };
@@ -1624,7 +1630,10 @@ body,body::before{background:#000}
   // Окна «выключено» [от, до|null]. Сделки, открытые до выключения, доводятся до TP/SL как обычно. Облачный бот при этом продолжает анализ.
   let ictWin = []; try { ictWin = JSON.parse(localStorage.getItem('monvy-ict-off') || '[]'); } catch (e) { /* приватный режим */ }
   const ictOff = () => ictWin.length > 0 && ictWin[ictWin.length - 1][1] === null;
-  const ictHidden = e => { const t = Date.parse(e.at); return ictWin.some(([a, b]) => t >= a && (b === null || t < b)); };
+  let cvdWin = []; try { cvdWin = JSON.parse(localStorage.getItem('monvy-cvd-off') || '[]'); } catch (e) { /* приватный режим */ }
+  const cvdOff = () => cvdWin.length > 0 && cvdWin[cvdWin.length - 1][1] === null;
+  const inWin = (w, e) => { const t = Date.parse(e.at); return w.some(([a, b]) => t >= a && (b === null || t < b)); };
+  const ictHidden = e => e.origin === 'cvd' ? inWin(cvdWin, e) : inWin(ictWin, e);
   const saveIct = () => { try { localStorage.setItem('monvy-ict-off', JSON.stringify(ictWin)); } catch (e) {} };
   function paintIct() {
     const b = $('ict-tgl'); if (!b) return; const off = ictOff();
@@ -1632,6 +1641,18 @@ body,body::before{background:#000}
     $('ict-state').textContent = off ? 'ICT выключен — новые сигналы не показываются и не считаются. Открытые сделки доводятся до TP/SL.' : 'ICT включён — бот ищет сетапы на золоте 15m и 5m.';
     document.querySelector('#page-strategies .card.strat').classList.toggle('on', !off);
   }
+  function paintCvd() {
+    const b = $('cvd-tgl'); if (!b) return; const off = cvdOff();
+    b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
+    $('cvd-state').textContent = off ? 'CVD выключен — новые сделки не показываются и не считаются.' : 'CVD включён — бот ищет дивергенции на золоте 1h (демо).';
+    $('cvd-card').classList.toggle('on', !off);
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('#cvd-tgl'); if (!c) return;
+    if (cvdOff()) cvdWin[cvdWin.length - 1][1] = Date.now(); else cvdWin.push([Date.now(), null]);
+    try { localStorage.setItem('monvy-cvd-off', JSON.stringify(cvdWin)); } catch (x) {}
+    paintCvd(); renderSignals();
+  });
   document.addEventListener('click', e => {
     const b = e.target.closest('#ict-tgl'); if (!b) return;
     if (ictOff()) ictWin[ictWin.length - 1][1] = Date.now(); else ictWin.push([Date.now(), null]);
@@ -1782,7 +1803,7 @@ body,body::before{background:#000}
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
     const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
-    paintIct();
+    paintIct(); paintCvd();
     $('ov-when').textContent = lastSig && last === lastSig ? 'R:R ' + safeTrade(lastSig.trade).rr : (last ? tz(last.at) : '—');
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
