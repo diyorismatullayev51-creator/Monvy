@@ -51,6 +51,17 @@
     const map = new Map(); [...a, ...b].forEach(k => map.set(+k[0], kbar(k)));
     m1 = [...map.values()].sort((x, y) => x.t - y.t);
   }
+  // «Дисбаланс»: приблизить к последним свечам (если ещё не приближено) и подсказать, чего не хватает
+  function zoomImb() {
+    if (!bars.length || view.bw >= 64) return;
+    view.bw = Math.min(110, Math.max(80, plotW() / 3.5)); view.right = bars.length - 1 + 0.9; yInit = false; resetY();
+  }
+  function imbNote() {
+    if (!show.imb) return;
+    const h = $('hint'); clearTimeout(hintT); h.style.opacity = 1;
+    h.textContent = !trades.length ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? 'Дисбаланс включён: цифры по ценам внутри свечей' : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
+    hintT = setTimeout(hideHint, 6000);
+  }
   async function loadTrades() {
     const from = Date.now() - 2 * 36e5;
     let j = await getJSON(`${REST}/aggTrades?symbol=${SYM}&startTime=${from}&endTime=${from + 36e5 - 1}&limit=1000`);
@@ -66,7 +77,7 @@
     const live = trades; trades = out; const lastA = out.length ? out[out.length - 1].a : 0;
     live.forEach(x => { if (x.a > lastA) trades.push(x); });
     tradesFrom = trades.length ? trades[0].T : Infinity;
-    buildBubbles(); fpCache.clear(); req();
+    buildBubbles(); fpCache.clear(); req(); imbNote();
   }
   // Крупные заявки: сделки одного тейкера в одну миллисекунду склеиваем в одну (рыночный ордер, прошедший несколько цен)
   function buildBubbles() {
@@ -580,9 +591,9 @@
     const k = b.dataset.k; show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]);
     if (k === 'imb' && show.imb) {                    // «Дисбаланс» нужны цифры по ценам: включаем их и приближаем к последним свечам
       show.fp = true; document.querySelector('.tg[data-k=fp]').setAttribute('aria-pressed', 'true');
-      if (view.bw < 64) { view.bw = Math.min(110, Math.max(80, plotW() / 3.5)); view.right = bars.length - 1 + 0.9; yInit = false; resetY(); }
+      zoomImb();
     }
-    req();
+    imbNote(); req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
   $('sx').onclick = () => $('sheet').classList.remove('on');
@@ -606,6 +617,7 @@
   async function init(again) {
     try {
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
+      if (show.imb) zoomImb();
       req();
       loadTrades().catch(() => {});
     } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
