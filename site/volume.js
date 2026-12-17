@@ -60,25 +60,33 @@
   function imbNote() {
     if (!show.imb && !show.fp) return;
     const h = $('hint'); clearTimeout(hintT); h.style.opacity = 1;
-    h.textContent = !trades.length ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? (show.imb ? 'Дисбаланс включён: цифры по ценам внутри свечей' : 'Цифры включены: объёмы по ценам внутри свечей') : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
+    h.textContent = !tradesReady ? 'Загружаю сделки для футпринта… (до 30 сек)' : fpStepNow() > 0 ? (show.imb ? 'Дисбаланс включён: цифры по ценам внутри свечей' : 'Цифры включены: объёмы по ценам внутри свечей') : 'Цифры не помещаются по высоте: растяните цену (тянуть шкалу цен справа)';
     hintT = setTimeout(hideHint, 6000);
   }
+  // История сделок за 2 часа. Идём от последней сделки назад пачками по 1000, по 6 запросов одновременно:
+  // так свежие свечи (нужные футпринту) приходят первыми и грузится в несколько раз быстрее, чем по одной пачке.
+  let tradesReady = false;
   async function loadTrades() {
     const from = Date.now() - 2 * 36e5;
-    let j = await getJSON(`${REST}/aggTrades?symbol=${SYM}&startTime=${from}&endTime=${from + 36e5 - 1}&limit=1000`);
-    const out = [];
-    for (let n = 0; n < 40 && j.length; n++) {
-      j.forEach(x => out.push({ T: x.T, p: +x.p, q: +x.q, buy: !x.m, a: x.a }));
-      if (j.length < 1000) {
-        const last = out[out.length - 1].T; if (Date.now() - last < 2 * M1) break;
-        j = await getJSON(`${REST}/aggTrades?symbol=${SYM}&fromId=${out[out.length - 1].a + 1}&limit=1000`); continue;
-      }
-      j = await getJSON(`${REST}/aggTrades?symbol=${SYM}&fromId=${out[out.length - 1].a + 1}&limit=1000`);
+    const map = new Map();
+    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p, q: +x.q, buy: !x.m, a: x.a }));
+    const latest = await getJSON(`${REST}/aggTrades?symbol=${SYM}&limit=1000`);
+    if (!latest.length) return;
+    add(latest);
+    let firstId = latest[0].a, oldest = latest[0].T;
+    for (let n = 0; n < 12 && oldest > from && firstId > 0; n++) {
+      const ids = [1, 2, 3, 4, 5, 6].map(k => Math.max(0, firstId - 1000 * k));
+      const res = await Promise.all(ids.map(id => getJSON(`${REST}/aggTrades?symbol=${SYM}&fromId=${id}&limit=1000`).catch(() => [])));
+      res.forEach(add);
+      const got = res.filter(r => r.length).map(r => r[0].T);
+      if (!got.length) break;
+      oldest = Math.min(...got); firstId = Math.max(0, firstId - 6000);
     }
+    const out = [...map.values()].filter(x => x.T >= from).sort((m, n) => m.a - n.a);
     const live = trades; trades = out; const lastA = out.length ? out[out.length - 1].a : 0;
     live.forEach(x => { if (x.a > lastA) trades.push(x); });
     tradesFrom = trades.length ? trades[0].T : Infinity;
-    buildBubbles(); fpCache.clear(); req(); imbNote();
+    tradesReady = true; buildBubbles(); fpCache.clear(); req(); imbNote();
   }
   // Крупные заявки: сделки одного тейкера в одну миллисекунду склеиваем в одну (рыночный ордер, прошедший несколько цен)
   function buildBubbles() {
@@ -589,7 +597,10 @@
     rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.k; show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]);
+    const k = b.dataset.k;
+    // «Цифры» уже включены, но на мелком масштабе их не видно: нажатие тогда приближает и показывает цифры, а не выключает
+    if (k === 'fp' && show.fp && view.bw < 64) { zoomImb(); noteFp(); req(); return; }
+    show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]);
     if (k === 'imb' && show.imb) {                    // «Дисбаланс» нужны цифры по ценам: включаем их и приближаем к последним свечам
       show.fp = true; document.querySelector('.tg[data-k=fp]').setAttribute('aria-pressed', 'true');
       zoomImb();
@@ -619,10 +630,10 @@
   });
   async function init(again) {
     try {
+      loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       if (show.imb) zoomImb();
       req();
-      loadTrades().catch(() => {});
     } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
   }
   window.addEventListener('resize', resize);
