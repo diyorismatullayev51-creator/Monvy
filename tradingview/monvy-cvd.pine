@@ -3,12 +3,14 @@
 // Поглощение: CVD делает новый экстремум, цена нет → разворот против движения.
 // Истощение: цена делает новый экстремум, CVD нет.
 // Метка ставится на свинг и появляется через F свечей после него (нужно подтверждение фракталом).
+// Предварительная метка («возм.») появляется на 2 свечи раньше, но может исчезнуть.
 indicator("Monvy · CVD-дивергенции", shorttitle="Monvy CVD", overlay=true, max_labels_count=300, max_lines_count=300)
 
 F        = input.int(3, "Фрактал: свечей с каждой стороны", minval=1, maxval=10)
 GAP      = input.int(60, "Прошлый свинг не дальше, свечей", minval=5)
 showAbs  = input.bool(true, "Поглощение (CVD новый экстремум, цена нет)")
 showExh  = input.bool(true, "Истощение (цена новый экстремум, CVD нет)")
+showPre  = input.bool(true, "Предварительные метки (за 2 свечи до подтверждения, могут исчезнуть)")
 showPlan = input.bool(true, "Рисовать вход / стоп / тейк по поглощению")
 buf      = input.float(0.2, "Отступ стопа за свингом (в цене)", step=0.05)
 rr       = input.float(2.0, "Тейк в R", step=0.5)
@@ -32,6 +34,41 @@ var int   lI = na
 
 bool absSell = false
 bool absBuy  = false
+
+// Предварительная метка: после вершины прошла 1 закрытая свеча и расхождение CVD уже видно, но фрактал не подтверждён.
+// Вход по ней не делаем: сделка по подтверждению. Метка исчезает, если цена обновила экстремум или подтверждение пришло.
+ph1 = ta.pivothigh(high, F, 1)
+pl1 = ta.pivotlow(low, F, 1)
+var label preH = na
+var float preHP = na
+var int   preHI = na
+var label preL = na
+var float preLP = na
+var int   preLI = na
+if not na(preH) and (high > preHP or bar_index - preHI >= F)
+    label.delete(preH)
+    preH := na
+if not na(preL) and (low < preLP or bar_index - preLI >= F)
+    label.delete(preL)
+    preL := na
+if showPre and not na(ph1) and not na(hI) and na(preH)
+    p1 = bar_index - 1
+    if p1 > hI and p1 - hI <= GAP
+        a1 = cvd[1] > hC and ph1 < hP
+        e1 = ph1 > hP and cvd[1] < hC
+        if (a1 and showAbs) or (e1 and showExh)
+            preH := label.new(p1, ph1, "возм. " + (a1 ? "CVD погл." : "CVD истощ."), xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.gray, 85), style=label.style_label_down, textcolor=color.new(a1 ? color.red : color.orange, 30), size=size.small)
+            preHP := ph1
+            preHI := p1
+if showPre and not na(pl1) and not na(lI) and na(preL)
+    p1 = bar_index - 1
+    if p1 > lI and p1 - lI <= GAP
+        a1 = cvd[1] < lC and pl1 > lP
+        e1 = pl1 < lP and cvd[1] > lC
+        if (a1 and showAbs) or (e1 and showExh)
+            preL := label.new(p1, pl1, "возм. " + (a1 ? "CVD погл." : "CVD истощ."), xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.gray, 85), style=label.style_label_up, textcolor=color.new(a1 ? color.green : color.orange, 30), size=size.small)
+            preLP := pl1
+            preLI := p1
 
 if not na(ph)
     pIdx = bar_index - F

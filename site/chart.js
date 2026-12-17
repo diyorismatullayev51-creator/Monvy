@@ -765,27 +765,49 @@ window.MyChart = (() => {
   // Дивергенции CVD: подтверждённый свинг (фрактал 3 свечи), прошлый свинг не дальше 60 свечей.
   // «Поглощение» — CVD новый экстремум, цена нет (по нему торгует бот на 1h); «истощение» — цена новый экстремум, CVD нет.
   let markLen = 0;
+  // Чистая функция (d — свечи, cv — накопленная дельта): подтверждённые метки + предварительные.
+  // Предварительная метка: после вершины прошла 1 закрытая свеча, расхождение CVD уже видно, но фрактал ещё не подтверждён.
+  // Бот на 1h входит по подтверждению (3 свечи), метка появляется на 2 свечи раньше. Может исчезнуть, если цена обновит экстремум.
+  function divMarks(d, cv) {
+    const F = 3, out = []; let lastH = null, lastL = null;
+    const mk = (p, up, abs, pre) => ({ time: d[p].time, position: up ? 'aboveBar' : 'belowBar', shape: up ? 'arrowDown' : 'arrowUp',
+      color: pre ? (abs ? (up ? 'rgba(239,68,68,.45)' : 'rgba(34,197,94,.45)') : 'rgba(245,158,11,.4)') : (abs ? (up ? '#ef4444' : '#22c55e') : '#f59e0b'),
+      text: (pre ? 'возм. ' : '') + (abs ? 'CVD погл.' : 'CVD истощ.') });
+    const cmp = (cur, prev, up) => ({
+      abs: up ? (cur.c > prev.c && cur.v < prev.v) : (cur.c < prev.c && cur.v > prev.v),
+      exh: up ? (cur.v > prev.v && cur.c < prev.c) : (cur.v < prev.v && cur.c > prev.c) });
+    for (let p = F; p < d.length - F; p++) {
+      for (const up of [true, false]) {
+        const v = up ? d[p].high : d[p].low;
+        let ok = true;
+        for (let j = 1; j <= F && ok; j++) if (up ? (d[p - j].high >= v || d[p + j].high >= v) : (d[p - j].low <= v || d[p + j].low <= v)) ok = false;
+        if (!ok) continue;
+        const cur = { p, v, c: cv[p] }, prev = up ? lastH : lastL;
+        if (up) lastH = cur; else lastL = cur;
+        if (!prev || p - prev.p > 60) continue;
+        const r = cmp(cur, prev, up);
+        if (r.abs || r.exh) out.push(mk(p, up, r.abs, false));
+      }
+    }
+    // предварительные: вершина p, после неё ≥ 1 закрытая свеча (p ≤ n−3), фрактал ещё не подтверждён (p ≥ n−F)
+    for (let p = Math.max(F, d.length - F); p <= d.length - 3; p++) {
+      for (const up of [true, false]) {
+        const v = up ? d[p].high : d[p].low;
+        let ok = true;
+        for (let j = 1; j <= F && ok; j++) if (up ? d[p - j].high >= v : d[p - j].low <= v) ok = false;
+        for (let j = p + 1; j < d.length && ok; j++) if (up ? d[j].high >= v : d[j].low <= v) ok = false;
+        const prev = up ? lastH : lastL;
+        if (!ok || !prev || p <= prev.p || p - prev.p > 60) continue;
+        const r = cmp({ p, v, c: cv[p] }, prev, up);
+        if (r.abs || r.exh) out.push(mk(p, up, r.abs, true));
+      }
+    }
+    return out.sort((x, y) => x.time - y.time);
+  }
   function markDiv() {
     markLen = data.length;
     if (!candles || !candles.setMarkers) return;
-    const F = 3, out = []; let lastH = null, lastL = null;
-    for (let p = F; p < data.length - F; p++) {
-      for (const up of [true, false]) {
-        const k = up ? 'high' : 'low', v = data[p][k];
-        let ok = true;
-        for (let j = 1; j <= F && ok; j++) if (up ? (data[p - j].high >= v || data[p + j].high >= v) : (data[p - j].low <= v || data[p + j].low <= v)) ok = false;
-        if (!ok) continue;
-        const cur = { p, v, c: cvd[p] }, prev = up ? lastH : lastL;
-        if (up) lastH = cur; else lastL = cur;
-        if (!prev || p - prev.p > 60) continue;
-        const abs = up ? (cur.c > prev.c && cur.v < prev.v) : (cur.c < prev.c && cur.v > prev.v);
-        const exh = up ? (cur.v > prev.v && cur.c < prev.c) : (cur.v < prev.v && cur.c > prev.c);
-        if (!abs && !exh) continue;
-        out.push({ time: data[p].time, position: up ? 'aboveBar' : 'belowBar', shape: up ? 'arrowDown' : 'arrowUp',
-          color: abs ? (up ? '#ef4444' : '#22c55e') : '#f59e0b', text: abs ? 'CVD погл.' : 'CVD истощ.' });
-      }
-    }
-    candles.setMarkers(out.slice(-80));
+    candles.setMarkers(divMarks(data, cvd).slice(-80));
   }
   function updDelta(i) {
     if (!dHist) return;
@@ -1434,5 +1456,5 @@ window.MyChart = (() => {
     return fpMode ? 'off' : 'on';
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, footprint };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, footprint, divMarks };
 })();
