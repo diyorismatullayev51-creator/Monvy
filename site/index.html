@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=12"></script>
+<script src="i18n.js?v=13"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -279,7 +279,8 @@ body.fs-on{overflow:hidden}
 .strow{display:flex;align-items:center;gap:8px}
 .tag2{padding:1px 8px;border-radius:8px;border:1px solid rgba(160,102,255,.55);color:var(--rose);font-size:11px}
 .tag2.dim{border-color:var(--line2);color:var(--dim)}
-.tgl{margin-left:auto;flex:none;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative}
+.tgl{margin-left:auto;flex:none;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;border:0;padding:0;cursor:pointer}
+button.tgl{-webkit-appearance:none;appearance:none}
 .tgl::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cfd8e0}
 .tgl.on{background:var(--rose)}
 .tgl.on::after{left:21px;background:#fff}
@@ -998,7 +999,8 @@ body,body::before{background:#000}
       <div class="hwrap">
         <div class="ptitle"><svg class="sic big" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><div><h3>Торговые стратегии</h3><small>Готовые стратегии для разных рынков</small></div></div>
         <div class="card strat on">
-          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Smart Trend (AI)</b><span class="tag2">Рекомендуется</span><span class="tgl on"></span></div>
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Smart Trend (AI)</b><span class="tag2">Рекомендуется</span><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
+          <p class="btnote" id="ict-state"></p>
           <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
           <div class="kpis2" id="st-kpi"><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
         </div>
@@ -1618,6 +1620,23 @@ body,body::before{background:#000}
     const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
     return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };
   const trend = up => `<svg class="spk" viewBox="0 0 48 22" aria-hidden="true"><polyline points="${up ? '1,19 8,15 13,17 20,10 26,12 33,6 39,8 47,2' : '1,4 8,9 13,7 20,13 26,11 33,16 39,14 47,20'}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  // Переключатель ICT. Хранится на этом телефоне: пока выключен, новые сигналы бота и сетапы в списках и демо-счёте не показываются и не считаются.
+  // Окна «выключено» [от, до|null]. Сделки, открытые до выключения, доводятся до TP/SL как обычно. Облачный бот при этом продолжает анализ.
+  let ictWin = []; try { ictWin = JSON.parse(localStorage.getItem('monvy-ict-off') || '[]'); } catch (e) { /* приватный режим */ }
+  const ictOff = () => ictWin.length > 0 && ictWin[ictWin.length - 1][1] === null;
+  const ictHidden = e => { const t = Date.parse(e.at); return ictWin.some(([a, b]) => t >= a && (b === null || t < b)); };
+  const saveIct = () => { try { localStorage.setItem('monvy-ict-off', JSON.stringify(ictWin)); } catch (e) {} };
+  function paintIct() {
+    const b = $('ict-tgl'); if (!b) return; const off = ictOff();
+    b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
+    $('ict-state').textContent = off ? 'ICT выключен — новые сигналы не показываются и не считаются. Открытые сделки доводятся до TP/SL.' : 'ICT включён — бот ищет сетапы на золоте 15m и 5m.';
+    document.querySelector('#page-strategies .card.strat').classList.toggle('on', !off);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#ict-tgl'); if (!b) return;
+    if (ictOff()) ictWin[ictWin.length - 1][1] = Date.now(); else ictWin.push([Date.now(), null]);
+    saveIct(); paintIct(); renderSignals();
+  });
   // Ручное закрытие сделок демо-счёта: хранится на этом телефоне (localStorage), бот об этом не знает
   const ekey = e => e.id || (e.at + '|' + symOf(e));
   let manClosed = {}; try { manClosed = JSON.parse(localStorage.getItem('monvy-closed') || '{}'); } catch (e) { /* приватный режим */ }
@@ -1717,7 +1736,7 @@ body,body::before{background:#000}
     renderSignals();
   });
   function renderSignals() {
-    const ev = (journal && journal.events || []).map(withManual).reverse();
+    const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const list = ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup') && (sigFilter === 'all' || SYMS[symOf(e)].id === sigFilter));
     const os = outcomeStats(week), oa = os;
@@ -1763,6 +1782,7 @@ body,body::before{background:#000}
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
     const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
+    paintIct();
     $('ov-when').textContent = lastSig && last === lastSig ? 'R:R ' + safeTrade(lastSig.trade).rr : (last ? tz(last.at) : '—');
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
@@ -1772,6 +1792,7 @@ body,body::before{background:#000}
       $('ov-body').innerHTML = `<p class="sig-empty" style="padding:4px 0">${escH(last ? last.head : 'Агент ещё не присылал данных.')}</p>` +
         (lastSig ? `<p class="hsub" style="margin:0">Последний сигнал: ${escH(tz(lastSig.at))} · ${safeTrade(lastSig.trade).side}</p>` : '');
     }
+    if (ictOff()) { $('ov-when').textContent = 'выкл'; $('ov-body').innerHTML = '<p class="sig-empty" style="padding:4px 0">ICT выключен — новые сигналы не показываются. Включить: Стратегии → Smart Trend.</p>'; }
     // Бот
     const a = agentLast && agentLast.action || {};
     $('ab-kv').innerHTML = [
