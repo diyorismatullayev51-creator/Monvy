@@ -1033,8 +1033,38 @@
         "why": "сделка с графика сайта"
       },
       "result": {
-        "res": "open",
-        "fillAt": 1797466260000
+        "res": "tp",
+        "closedAt": 1797466680000,
+        "fillAt": 1797466260000,
+        "pips": 0,
+        "r": 1.23,
+        "move": 106.51000000000204
+      }
+    },
+    {
+      "id": "chart-eth-1m-1797466500000",
+      "at": "2026-12-17T00:15:00.000Z",
+      "sym": "ETHUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance:ETHUSDT",
+      "head": "SHORT · R:R 1.05 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 1359.84,
+        "stop": 1363.33,
+        "target": 1356.16,
+        "rr": 1.05,
+        "inZone": false,
+        "stopPips": 0,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "wait"
       }
     }
   ]
