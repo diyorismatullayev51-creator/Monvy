@@ -1242,6 +1242,16 @@
       "result": {
         "res": "wait"
       }
+    },
+    {
+      "at": "2026-12-17T00:59:13.708Z",
+      "src": "binance",
+      "head": "Сетапа нет · ищем шорт",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ]
 }
