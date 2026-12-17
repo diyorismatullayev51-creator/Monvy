@@ -765,28 +765,64 @@ window.MyChart = (() => {
   // Дивергенции CVD: подтверждённый свинг (фрактал 3 свечи), прошлый свинг не дальше 60 свечей.
   // «Поглощение» — CVD новый экстремум, цена нет (по нему торгует бот на 1h); «истощение» — цена новый экстремум, CVD нет.
   let markLen = 0;
+  // Чистая функция (d — свечи, cv — накопленная дельта): подтверждённые метки + предварительные.
+  // Предварительная метка: после вершины прошла 1 закрытая свеча, расхождение CVD уже видно, но фрактал ещё не подтверждён.
+  // Бот на 1h входит по подтверждению (3 свечи), метка появляется на 2 свечи раньше. Может исчезнуть, если цена обновит экстремум.
+  function divMarks(d, cv) {
+    const F = 3, out = []; let lastH = null, lastL = null;
+    const mk = (p, up, abs, pre) => ({ time: d[p].time, position: up ? 'aboveBar' : 'belowBar', shape: up ? 'arrowDown' : 'arrowUp',
+      color: pre ? (abs ? (up ? 'rgba(239,68,68,.45)' : 'rgba(34,197,94,.45)') : 'rgba(245,158,11,.4)') : (abs ? (up ? '#ef4444' : '#22c55e') : '#f59e0b'),
+      text: (pre ? 'возм. ' : '') + (abs ? 'CVD погл.' : 'CVD истощ.') });
+    const cmp = (cur, prev, up) => ({
+      abs: up ? (cur.c > prev.c && cur.v < prev.v) : (cur.c < prev.c && cur.v > prev.v),
+      exh: up ? (cur.v > prev.v && cur.c < prev.c) : (cur.v < prev.v && cur.c > prev.c) });
+    for (let p = F; p < d.length - F; p++) {
+      for (const up of [true, false]) {
+        const v = up ? d[p].high : d[p].low;
+        let ok = true;
+        for (let j = 1; j <= F && ok; j++) if (up ? (d[p - j].high >= v || d[p + j].high >= v) : (d[p - j].low <= v || d[p + j].low <= v)) ok = false;
+        if (!ok) continue;
+        const cur = { p, v, c: cv[p] }, prev = up ? lastH : lastL;
+        if (up) lastH = cur; else lastL = cur;
+        if (!prev || p - prev.p > 60) continue;
+        const r = cmp(cur, prev, up);
+        if (r.abs || r.exh) out.push(mk(p, up, r.abs, false));
+      }
+    }
+    // предварительные: вершина p, после неё ≥ 1 закрытая свеча (p ≤ n−3), фрактал ещё не подтверждён (p ≥ n−F)
+    for (let p = Math.max(F, d.length - F); p <= d.length - 3; p++) {
+      for (const up of [true, false]) {
+        const v = up ? d[p].high : d[p].low;
+        let ok = true;
+        for (let j = 1; j <= F && ok; j++) if (up ? d[p - j].high >= v : d[p - j].low <= v) ok = false;
+        for (let j = p + 1; j < d.length && ok; j++) if (up ? d[j].high >= v : d[j].low <= v) ok = false;
+        const prev = up ? lastH : lastL;
+        if (!ok || !prev || p <= prev.p || p - prev.p > 60) continue;
+        const r = cmp({ p, v, c: cv[p] }, prev, up);
+        if (r.abs || r.exh) out.push(mk(p, up, r.abs, true));
+      }
+    }
+    return out.sort((x, y) => x.time - y.time);
+  }
   function markDiv() {
     markLen = data.length;
     if (!candles || !candles.setMarkers) return;
-    const F = 3, out = []; let lastH = null, lastL = null;
-    for (let p = F; p < data.length - F; p++) {
-      for (const up of [true, false]) {
-        const k = up ? 'high' : 'low', v = data[p][k];
-        let ok = true;
-        for (let j = 1; j <= F && ok; j++) if (up ? (data[p - j].high >= v || data[p + j].high >= v) : (data[p - j].low <= v || data[p + j].low <= v)) ok = false;
-        if (!ok) continue;
-        const cur = { p, v, c: cvd[p] }, prev = up ? lastH : lastL;
-        if (up) lastH = cur; else lastL = cur;
-        if (!prev || p - prev.p > 60) continue;
-        const abs = up ? (cur.c > prev.c && cur.v < prev.v) : (cur.c < prev.c && cur.v > prev.v);
-        const exh = up ? (cur.v > prev.v && cur.c < prev.c) : (cur.v < prev.v && cur.c > prev.c);
-        if (!abs && !exh) continue;
-        out.push({ time: data[p].time, position: up ? 'aboveBar' : 'belowBar', shape: up ? 'arrowDown' : 'arrowUp',
-          color: abs ? (up ? '#ef4444' : '#22c55e') : '#f59e0b', text: abs ? 'CVD погл.' : 'CVD истощ.' });
-      }
-    }
-    candles.setMarkers(out.slice(-80));
+    const snap = ms => {            // ближайшая свеча не позже момента сделки
+      const t = ms / 1000; let lo = 0, hi = data.length - 1, r = -1;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (data[m].time <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+      return r < 0 || t - data[r].time > 86400 ? null : data[r].time;
+    };
+    const tm = [];
+    trMarks.forEach(x => {
+      const a = x.fill && snap(x.fill), z = x.closed && snap(x.closed);
+      if (a) tm.push({ time: a, position: 'inBar', shape: 'circle', color: '#22c55e', text: 'Вход', size: 2 });
+      // выход: красный только при стопе; тейк и «50/50» (безубыток) — зелёные
+      if (z) tm.push({ time: z, position: 'inBar', shape: 'circle', color: x.res === 'sl' ? '#ef4444' : '#22c55e', text: x.res === 'sl' ? 'SL' : x.res === 'tp' ? 'TP' : 'BE', size: 2 });
+    });
+    candles.setMarkers(divMarks(data, cvd).slice(-80).concat(tm).sort((p, q) => p.time - q.time));
   }
+  let trMarks = [];
+  function setTrades(l) { trMarks = l || []; markDiv(); }
   function updDelta(i) {
     if (!dHist) return;
     cvd[i] = (i ? cvd[i - 1] : 0) + 2 * data[i].buy - data[i].vol;
@@ -1150,6 +1186,17 @@ window.MyChart = (() => {
     if (ict && ict.trade && ict.trade.locked && ict.trade.filled !== L.filled) { ict.trade.filled = L.filled; analyze(); }
   }
 
+  // CVD к ICT-идее: куда шла дельта последних закрытых свечей — в сторону сделки или против. Только подсказка, на сигнал бота не влияет.
+  function addCvdCheck(r) {
+    const dir = r && (r.trade ? r.trade.dir : (r.bias && r.bias.dir));
+    if (!r || !dir || !cvd.length || data.length < 12) return r;
+    const N = tf === '1m' ? 5 : tf === '5m' ? 3 : 2, i = data.length - 2;     // data[n−1] ещё не закрыта
+    if (i < N || cvd[i] === undefined || cvd[i - N] === undefined) return r;
+    const d = cvd[i] - cvd[i - N], agree = Math.sign(d) === (dir > 0 ? 1 : -1);
+    r.checks = [...r.checks, { ok: agree, text: `CVD за ${N} св.: ${agree ? 'в сторону сделки' : 'против сделки'} (только подсказка)` }];
+    return r;
+  }
+
   async function analyze() {
     if (!window.ICT) return;
     if (ictBusy) { ictAgain = true; return; }
@@ -1158,7 +1205,7 @@ window.MyChart = (() => {
     try {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
-      ict = lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) }));
+      ict = addCvdCheck(lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) })));
       tradeLines();
       onIdea(ict);
       redraw();
@@ -1434,5 +1481,5 @@ window.MyChart = (() => {
     return fpMode ? 'off' : 'on';
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, footprint };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks };
 })();
