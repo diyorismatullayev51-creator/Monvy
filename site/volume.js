@@ -44,7 +44,9 @@
   async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ''); return r.json(); }
 
   // ---------- данные ----------
-  const kbar = k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], b: +k[9] });
+  // Сдвиг цены под котировки брокера (TradingView / FOREX.com): цена Binance + сдвиг, $. Хранится на телефоне.
+  let OFF = parseFloat(localStorage.getItem('monvy-vol-off')) || 0, AUTO = false;
+  const kbar = k => ({ t: +k[0], o: +k[1] + OFF, h: +k[2] + OFF, l: +k[3] + OFF, c: +k[4] + OFF, v: +k[5], b: +k[9] });
   async function loadM1() {
     const end = Date.now(), a = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000&endTime=${end - 1000 * M1}`);
     const b = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000`);
@@ -64,7 +66,7 @@
   async function loadTrades() {
     const from = Date.now() - 2 * 36e5;
     const map = new Map();
-    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p, q: +x.q, buy: !x.m, a: x.a }));
+    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p + OFF, q: +x.q, buy: !x.m, a: x.a }));
     const latest = await getJSON(`${REST}/aggTrades?symbol=${SYM}&limit=1000`);
     if (!latest.length) return;
     add(latest);
@@ -610,6 +612,13 @@
     req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
+  $('shift').textContent = OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
+  $('shift').onclick = () => {
+    const v = prompt('Сдвиг цены в $ (например -18), чтобы цены совпали с TradingView. 0 — выключить.', OFF);
+    if (v === null) return;
+    const n = parseFloat(String(v).replace(',', '.'));
+    localStorage.setItem('monvy-vol-off', isFinite(n) ? n : 0); location.reload();
+  };
   $('sx').onclick = () => $('sheet').classList.remove('on');
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
 
@@ -619,7 +628,7 @@
     try { ws = new WebSocket(`${WS}${SYM.toLowerCase()}@aggTrade/${SYM.toLowerCase()}@kline_1m`); } catch (e) { return; }
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data).data || {};
-      if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p, q: +m.q, buy: !m.m, a: m.a });
+      if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p + OFF, q: +m.q, buy: !m.m, a: m.a });
       else if (m.e === 'kline') onKline(m.k);
     };
     ws.onopen = () => { wsBack = 1000; };
@@ -628,8 +637,34 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && m1.length && Date.now() - m1[m1.length - 1].t > 3 * M1) init(true);
   });
+  // Авто-сдвиг: агент пишет цену Exness рядом с ценой Binance PAXG (last.json, свежее 30 минут)
+  // Цена форекса (Deriv, frxXAUUSD) — бесплатный публичный WebSocket без ключа; ждём первый тик не дольше 4 секунд
+  function derivPx(ms) {
+    return new Promise(res => {
+      let ws, done = false;
+      const fin = v => { if (done) return; done = true; try { ws && ws.close(); } catch (e) {} res(v); };
+      try { ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch (e) { return res(null); }
+      ws.onopen = () => ws.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
+      ws.onmessage = m => { try { const j = JSON.parse(m.data); if (j.tick && +j.tick.quote > 0) fin(+j.tick.quote); } catch (e) {} };
+      ws.onerror = () => fin(null);
+      setTimeout(() => fin(null), ms);
+    });
+  }
+  async function autoOff() {
+    if (parseFloat(localStorage.getItem('monvy-vol-off'))) return;      // ручной сдвиг важнее
+    try {
+      const [fx, bn] = await Promise.all([derivPx(4000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
+      if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) { OFF = +(fx - +bn.price).toFixed(2); AUTO = true; }
+    } catch (e) {}
+    if (!AUTO) try {
+      const j = await getJSON('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json?t=' + Date.now());
+      if (j.fx && Date.now() - j.fx.at < 30 * 60 * 1000 && Math.abs(j.fx.offset) < 100) { OFF = j.fx.offset; AUTO = true; }
+    } catch (e) {}
+    $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
+  }
   async function init(again) {
     try {
+      if (!again) await autoOff();
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();

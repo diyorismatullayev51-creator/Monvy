@@ -23,6 +23,7 @@ const { scan, print } = require('./signal.js');
 const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
+const { fxQuote } = require('./fxquote.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
 const PIP = 0.1;
@@ -129,6 +130,8 @@ async function main() {
     trade: sig ? sig.trade : null,
     action: { ...action, lot: cfg.lot, symbol: cfg.symbol, trading: cfg.trade },
   };
+  // Цена брокера (Exness) рядом с ценой Binance PAXG — сайт по разнице сам сдвигает график Volume
+  if (/binance/.test(out.src || '')) try { const fx = await fxQuote(last.price); if (fx) last.fx = fx; } catch (e) { console.log('Цена брокера не получена: ' + e.message); }
   writeJson(path.join(DATA, 'last.json'), last);
   // Проверка идёт каждые 5 минут (GitHub Actions) — в журнал пишем не каждую, а только новое:
   // новый сигнал (другая сторона или вход), смену статуса рынка или раз в час «пульс».

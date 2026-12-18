@@ -23,6 +23,9 @@ jobs:
       - name: Проверка рынка каждые 5 минут
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          METAAPI_TOKEN: ${{ secrets.METAAPI_TOKEN }}
+          MONVY_ACCOUNT: ${{ vars.MONVY_ACCOUNT }}
+          MONVY_SYMBOL: ${{ vars.MONVY_SYMBOL }}
         run: |
           end=$(( $(date +%s) + 50*60 ))
           while :; do
