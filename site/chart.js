@@ -224,7 +224,31 @@ window.MyChart = (() => {
 
   // ── Данные ─────────────────────────────────
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
-  const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
+  // Сдвиг под форекс: цена Deriv (frxXAUUSD) минус цена Binance, только для золота. Всё, что приходит с Binance, сдвигаем на эту разницу.
+  let fxOff = 0; const fxCache = new Map();
+  function derivPx(ms) {
+    return new Promise(res => {
+      let w, done = false;
+      const fin = v => { if (done) return; done = true; try { w && w.close(); } catch (e) {} res(v); };
+      try { w = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch (e) { return res(null); }
+      w.onopen = () => w.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
+      w.onmessage = m => { try { const j = JSON.parse(m.data); if (j.tick && +j.tick.quote > 0) fin(+j.tick.quote); } catch (e) {} };
+      w.onerror = () => fin(null);
+      setTimeout(() => fin(null), ms);
+    });
+  }
+  async function fxSync() {
+    if (!/^(XAU|PAXG)/.test(sym || '')) { fxOff = 0; return; }
+    const c = fxCache.get(sym);
+    if (c && Date.now() - c.at < (c.v === null ? 60e3 : 300e3)) { fxOff = c.v || 0; return; }
+    let v = null;
+    try {
+      const [fx, bn] = await Promise.all([derivPx(3500), getJson(`${rest(sym)}/ticker/price?symbol=${sym}`, 5000).catch(() => null)]);
+      if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) v = +(fx - +bn.price).toFixed(2);
+    } catch (e) {}
+    fxCache.set(sym, { at: Date.now(), v }); fxOff = v || 0;
+  }
+  const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1] + fxOff, high: +k[2] + fxOff, low: +k[3] + fxOff, close: +k[4] + fxOff, vol: +k[5], buy: +k[9], n: +k[8] });
 
   async function load(symbol, interval) {
     if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
@@ -235,6 +259,7 @@ window.MyChart = (() => {
     clearAll();
     onStatus('load');
     try {
+      await fxSync(); if (my !== token) return;
       const [kl, day] = await Promise.all([
         getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`, ms),
         getJson(`${rest(sym)}/ticker/24hr?symbol=${sym}`, ms),
@@ -243,7 +268,7 @@ window.MyChart = (() => {
       if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
       data = kl.map(toBar);
       fp.clear(); fpLoaded.clear(); fpPending.clear();
-      day24 = +day.openPrice || data[0].open;
+      day24 = +day.openPrice ? +day.openPrice + fxOff : data[0].open;
       smooth = null; if (smoothRaf) { cancelAnimationFrame(smoothRaf); smoothRaf = 0; } candles.setData(data.map(candle));
       setVolume(); setEma(); setVwap(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
@@ -384,10 +409,10 @@ window.MyChart = (() => {
       if (my !== token) return;
       lastMsg = Date.now();
       const m = JSON.parse(e.data).data;
-      if (m.e === 'aggTrade') { tick(+m.p, m.T); return; }
+      if (m.e === 'aggTrade') { tick(+m.p + fxOff, m.T); return; }
       const k = m.k;
-      if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
-      if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
+      if (k.i !== tf) { addSub(k.t, +k.h + fxOff, +k.l + fxOff, +k.v, +k.V); return; }
+      if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o + fxOff, high: +k.h + fxOff, low: +k.l + fxOff, close: +k.c + fxOff, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
     };
     sock.onclose = () => {
       clearTimeout(wait);
@@ -429,7 +454,7 @@ window.MyChart = (() => {
       for (let a = start; a <= end; a += chunk) {
         const kl = await getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`);
         if (my !== token) return;
-        if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2], +k[3], +k[5], +k[9], true));
+        if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2] + fxOff, +k[3] + fxOff, +k[5], +k[9], true));
       }
       need.forEach(t => { fpLoaded.add(t); if (!fp.has(t)) fp.set(t, new Map()); });
     } catch (e) { /* попробуем снова при следующей перерисовке */ }
@@ -886,7 +911,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${fxOff ? 'форекс' : FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
@@ -1462,7 +1487,7 @@ window.MyChart = (() => {
   }
   async function syncPos() {
     if (!pos || !candles || !data.length || !isGold()) { posOff = 0; return drawPos(); }
-    if (sym === 'PAXGUSDT') posOff = 0;
+    if (sym === 'PAXGUSDT') posOff = fxOff;
     else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; } catch (e) { /* оставляем прошлый сдвиг */ }
     drawPos();
   }
