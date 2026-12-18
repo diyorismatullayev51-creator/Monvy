@@ -119,7 +119,7 @@
     setPx(x.p); scheduleRebuild();
   }
   function onKline(k) {
-    const b = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, b: +k.V };
+    const b = { t: k.t, o: +k.o + OFF, h: +k.h + OFF, l: +k.l + OFF, c: +k.c + OFF, v: +k.v, b: +k.V };
     const last = m1[m1.length - 1];
     if (last && last.t === b.t) Object.assign(last, b); else if (!last || b.t > last.t) m1.push(b);
     scheduleRebuild();
