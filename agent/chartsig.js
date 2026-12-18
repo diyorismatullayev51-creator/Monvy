@@ -17,8 +17,7 @@ const MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5 };
 const BACK = { '1m': 6, '5m': 2, '15m': 1, '1h': 1, '4h': 1 };
 const STREAMS = [
   { sym: 'XAUUSD', src: 'binance', gold: true, tfs: ['1m'] },
-  // BTC отключён по просьбе (17.12): новых сделок по биткоину нет, открытые досчитываются до TP/SL
-  { sym: 'ETHUSD', src: 'binance:ETHUSDT', tfs: ['1m', '5m', '15m'] },
+  // BTC и ETH убраны по просьбе (бот работает только по золоту XAUUSD); старые сделки по ним досчитываются до TP/SL
 ];
 const PIP = 0.1, FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
 const key = e => `${e.sym}|${e.tf}`;
