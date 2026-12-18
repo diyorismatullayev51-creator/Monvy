@@ -2508,6 +2508,16 @@
       "result": {
         "res": "dup"
       }
+    },
+    {
+      "at": "2026-12-18T23:11:24.384Z",
+      "src": "binance",
+      "head": "Сетапа нет · ищем шорт",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ]
 }
