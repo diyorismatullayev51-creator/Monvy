@@ -237,6 +237,19 @@ window.MyChart = (() => {
       setTimeout(() => fin(null), ms);
     });
   }
+
+  // Цена золота у форекса: Deriv (WebSocket) и gold-api.com (обычный запрос) — берём тот, что ответил первым
+  function goldApiPx(ms) {
+    const c = new AbortController(); setTimeout(() => c.abort(), ms);
+    return fetch('https://api.gold-api.com/price/XAU', { signal: c.signal }).then(r => r.json()).then(j => +j.price > 0 ? +j.price : null).catch(() => null);
+  }
+  function fxPx(ms) {
+    return new Promise(res => {
+      let n = 2, done = false;
+      const one = p => p.then(v => { if (done) return; if (v) { done = true; res(v); } else if (--n === 0) res(null); });
+      one(derivPx(ms)); one(goldApiPx(ms));
+    });
+  }
   async function fxSync() {
     if (!/^(XAU|PAXG)/.test(sym || '')) { fxOff = 0; return; }
     const man = parseFloat(localStorage.getItem('monvy-vol-off')) || 0;      // ручной сдвиг (кнопка Δ на странице Volume) важнее
@@ -246,8 +259,8 @@ window.MyChart = (() => {
     if (c && Date.now() - c.at < (c.v === null ? 60e3 : 300e3)) { fxOff = c.v || 0; return; }
     let v = null;
     try {
-      const [fx, bn] = await Promise.all([derivPx(3500), getJson(`${rest(sym)}/ticker/price?symbol=${sym}`, 5000).catch(() => null)]);
-      fxWhy = !fx ? 'Deriv не ответил' : !(bn && +bn.price > 0) ? 'нет цены Binance' : Math.abs(fx - +bn.price) >= 100 ? 'разница >100$' : '';
+      const [fx, bn] = await Promise.all([fxPx(3500), getJson(`${rest(sym)}/ticker/price?symbol=${sym}`, 5000).catch(() => null)]);
+      fxWhy = !fx ? 'форекс-цена не пришла (Deriv, gold-api)' : !(bn && +bn.price > 0) ? 'нет цены Binance' : Math.abs(fx - +bn.price) >= 100 ? 'разница >100$' : '';
       if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) v = +(fx - +bn.price).toFixed(2);
     } catch (e) {}
     fxCache.set(sym, { at: Date.now(), v }); fxOff = v || 0;
