@@ -679,9 +679,32 @@
     } catch (e) {}
     $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
   }
+  // Живой сдвиг к форексу: раз в 15 с сверяем цену форекса (Deriv / gold-api) с Binance; медиана последних 5 замеров.
+  // Если расхождение с текущим сдвигом ≥ 0.35 $ — двигаем все данные (свечи, сделки, пузыри) на разницу, чтобы цифры совпадали с форексом.
+  const offHist = []; let tracking = false;
+  function reoffset(d) {
+    for (const x of m1) { x.o += d; x.h += d; x.l += d; x.c += d; }
+    for (const x of trades) x.p += d;
+    for (const x of bubbles) x.p += d;
+    fpCache.clear(); profDisp.clear();
+    yMin += d; yMax += d; rebuild(true); req();
+  }
+  const offLabel = () => { $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394'; };
+  async function trackOff() {
+    if (tracking || parseFloat(localStorage.getItem('monvy-vol-off'))) return;    // ручной сдвиг важнее
+    tracking = true;
+    try {
+      const [fx, bn] = await Promise.all([fxPx(3000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
+      if (!(fx && bn && +bn.price > 0) || Math.abs(fx - +bn.price) >= 100) return;
+      offHist.push(fx - +bn.price); if (offHist.length > 5) offHist.shift();
+      if (offHist.length < 3) return;
+      const med = +[...offHist].sort((a, b) => a - b)[offHist.length >> 1].toFixed(2);
+      if (Math.abs(med - OFF) >= 0.35) { const d = med - OFF; OFF = med; AUTO = true; reoffset(d); offLabel(); }
+    } catch (e) {} finally { tracking = false; }
+  }
   async function init(again) {
     try {
-      if (!again) { await autoOff(); connect(); }
+      if (!again) { await autoOff(); connect(); setInterval(trackOff, 15000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
@@ -689,5 +712,5 @@
   }
   window.addEventListener('resize', resize);
   resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init — после того как известен сдвиг цены
-  window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
+  window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt, trackOff, get OFF() { return OFF; } };
 })();
