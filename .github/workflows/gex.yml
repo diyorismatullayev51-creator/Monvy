@@ -1,0 +1,31 @@
+name: GEX snapshot (GLD, daily)
+# Раз в день после открытия США копим снимок GEX по GLD в ветку agent-data (agent/data/gex/).
+# Если Cboe не пускает сервер GitHub — запуск упадёт с понятной ошибкой, данные не выдумываются.
+on:
+  schedule:
+    - cron: '30 15 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: monvy-gex
+  cancel-in-progress: false
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Снимок GEX
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone -q --depth 5 --branch agent-data "https://x-access-token:${GITHUB_TOKEN}@github.com/diyorismatullayev51-creator/Monvy" .agent-data
+          MONVY_DATA_DIR=.agent-data/agent/data node agent/gex.js
+          cd .agent-data
+          git add agent/data/gex
+          git -c user.name="Monvy agent" -c user.email="agent@monvy.local" commit -q -m "GEX snapshot $(date -u +%F)" || exit 0
+          git push -q origin agent-data
