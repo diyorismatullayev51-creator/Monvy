@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monvy · GEX</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{--bg:#000;--panel:#0a0a0c;--line:#23242c;--ink:#eceef2;--mute:#9a9ca6;--dim:#6b6d77;--g:#2fd6a0;--r:#ff4d6a;--y:#e8c547}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 24px)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.back{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;text-decoration:none}
+.back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font:600 16px "Times New Roman",serif;letter-spacing:.06em;text-transform:uppercase;margin:0;line-height:1.15}
+small{color:var(--dim)}
+.sim{display:inline-block;margin:4px 0 8px;padding:3px 8px;border:1px solid #5a4a14;color:var(--y);border-radius:8px;font-size:11.5px}
+canvas{width:100%;display:block;touch-action:none}
+#c3{height:300px}#cb{height:230px}
+.eqn{text-align:center;font:italic 15px "Times New Roman",serif;color:#d6d8de;margin:2px 0 6px}
+.ctl{display:flex;align-items:center;gap:10px;margin:8px 0}
+.ctl input{flex:1}
+.ctl button{width:38px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px}
+.ctl output{min-width:64px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.state{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:13px}
+.note{color:var(--mute);font-size:12.5px;line-height:1.5;margin-top:10px}
+a{color:#8fb6ff}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <div><h1>Dealer Gamma Exposure</h1><small>strike × expiry</small></div></div>
+  <span class="sim" id="srcTag">МОДЕЛЬ · симуляция открытого интереса, не реальные данные</span>
+  <canvas id="c3"></canvas>
+  <div class="eqn">GEX(K,T) = Γ<sub>K,T</sub> · (OI<sup>C</sup> − OI<sup>P</sup>) · 100 · S² · 0.01</div>
+  <canvas id="cb"></canvas>
+  <div class="ctl"><button id="play" aria-label="Пуск">▶</button><input id="sp" type="range" min="92" max="108" step="0.01" value="100.3"><output id="spv"></output></div>
+  <div class="state" id="st"></div>
+  <div class="note"><b>Как читать.</b> Зелёное — дилеры в «длинной гамме»: гасят движение, рынок вязкий. Красное — «короткая гамма»: дилеры усиливают движение. <b>Γ FLIP</b> — цена, где знак меняется. Выше него рынок спокойнее, ниже — движение ускоряется. Тяни 3D-фигуру пальцем, чтобы повернуть; двигай ползунок — это цена (SPOT).
+  <br><br><b>Честно.</b> Здесь модельные данные (S₀ = 100), как в ролике-образце. Для золота нужны настоящие опционы GLD: раз в день их копит агент (<code>agent/gex.js</code>), на этой странице они появятся, когда накопятся и подтвердятся. Пока это учебная картинка, торговать по ней нельзя. <a href="backtest.html">Бэктест бота →</a></div>
+</div>
+<script>
+// ── Модель: ОИ симулируем (колы выше цены, путы ниже, пики на круглых страйках), гамма — по Блэку-Шоулзу ──
+const S0 = 100, KS = [], TS = [14, 30, 45, 60, 90, 140, 200, 300, 450];       // страйки 90..110, сроки в днях
+for (let k = 90; k <= 110; k += 0.5) KS.push(k);
+const SIG = 0.2, ncdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+const oi = (K, T, c) => { const m = (K - S0) / 5, w = Math.exp(-m * m / 2) * (1 + 1.4 * Math.exp(-((K % 5) ** 2))); const side = c ? (K >= S0 - 1 ? 1.6 : .5) : (K <= S0 + 1 ? 1.6 : .5); return 1000 * w * side * (1.2 - 0.6 * Math.log(T) / Math.log(450)); };
+const OIC = KS.map(K => TS.map(T => oi(K, T, 1))), OIP = KS.map(K => TS.map(T => oi(K, T, 0)));
+function gex(S) {                                                              // матрица GEX [страйк][срок] для цены S
+  return KS.map((K, i) => TS.map((T, j) => {
+    const t = T / 365, d1 = (Math.log(S / K) + 0.5 * SIG * SIG * t) / (SIG * Math.sqrt(t)), G = ncdf(d1) / (S * SIG * Math.sqrt(t));
+    return G * (OIC[i][j] - OIP[i][j]) * 100 * S * S * 0.01 / 1e4;
+  }));
+}
+const net = S => gex(S).map(r => r.reduce((a, b) => a + b, 0));
+const total = S => net(S).reduce((a, b) => a + b, 0);
+let FLIP = null, curve = [];
+for (let s = 92; s <= 108.001; s += 0.1) curve.push([s, total(s)]);
+for (let i = 1; i < curve.length; i++) if (curve[i - 1][1] * curve[i][1] < 0) { const [a, b] = [curve[i - 1], curve[i]]; FLIP = a[0] + (b[0] - a[0]) * (-a[1]) / (b[1] - a[1]); break; }
+const cmax = Math.max(...curve.map(c => Math.abs(c[1])));
+
+const $ = id => document.getElementById(id), DPR = Math.min(2, devicePixelRatio || 1);
+const c3 = $('c3'), cb = $('cb'), g3 = c3.getContext('2d'), gb = cb.getContext('2d');
+let spot = 100.3, az = -0.55, drag = null;
+const size = () => { for (const c of [c3, cb]) { c.width = c.clientWidth * DPR; c.height = c.clientHeight * DPR; } draw(); };
+const col = v => { const a = Math.min(1, Math.abs(v)); return v >= 0 ? `rgb(${30 + 20 * (1 - a) | 0},${120 + 100 * a | 0},${110 + 50 * a | 0})` : `rgb(${150 + 100 * a | 0},${40 + 30 * (1 - a) | 0},${70 + 20 * (1 - a) | 0})`; };
+
+function draw3() {
+  const W = c3.width, H = c3.height, M = gex(spot); let mx = 0; M.forEach(r => r.forEach(v => mx = Math.max(mx, Math.abs(v))));
+  g3.clearRect(0, 0, W, H);
+  const ca = Math.cos(az), sa = Math.sin(az), tilt = 0.62, sc = W * 0.5;
+  const P = (i, j, v) => { const x = (i / (KS.length - 1) - .5) * 2, y = (j / (TS.length - 1) - .5) * 1.3, z = v / mx * 0.45;
+    const xr = x * ca - y * sa, yr = x * sa + y * ca; return [W / 2 + xr * sc * 0.78, H * 0.62 + yr * sc * 0.36 * tilt * 2 - z * sc * 0.8, yr]; };
+  const quads = [];
+  for (let i = 0; i < KS.length - 1; i++) for (let j = 0; j < TS.length - 1; j++) {
+    const v = (M[i][j] + M[i + 1][j] + M[i][j + 1] + M[i + 1][j + 1]) / 4, ps = [P(i, j, M[i][j]), P(i + 1, j, M[i + 1][j]), P(i + 1, j + 1, M[i + 1][j + 1]), P(i, j + 1, M[i][j + 1])];
+    quads.push({ ps, v: v / mx, d: ps.reduce((a, p) => a + p[2], 0) });
+  }
+  quads.sort((a, b) => b.d - a.d);
+  for (const q of quads) { g3.beginPath(); q.ps.forEach((p, k) => k ? g3.lineTo(p[0], p[1]) : g3.moveTo(p[0], p[1])); g3.closePath(); g3.fillStyle = col(q.v * 1.6); g3.fill(); g3.strokeStyle = 'rgba(0,0,0,.25)'; g3.lineWidth = DPR * .5; g3.stroke(); }
+  g3.fillStyle = '#6b6d77'; g3.font = `${10 * DPR}px monospace`; g3.fillText('strike', 8 * DPR, H - 8 * DPR); g3.fillText('expiry →', W - 70 * DPR, H - 8 * DPR); g3.fillText('GEX', 8 * DPR, 14 * DPR);
+}
+function drawBars() {
+  const W = cb.width, H = cb.height, N = net(spot), mx = Math.max(...N.map(Math.abs), cmax * .6), L = 28 * DPR, R = 8 * DPR, T = 20 * DPR, B = 22 * DPR;
+  const X = k => L + (k - 90) / 20 * (W - L - R), Y = v => T + (H - T - B) * (1 - (v / mx + 1) / 2), bw = (W - L - R) / KS.length * .8;
+  gb.clearRect(0, 0, W, H); gb.strokeStyle = '#1b1c22'; gb.lineWidth = 1;
+  for (const f of [-1, -.5, 0, .5, 1]) { gb.beginPath(); gb.moveTo(L, Y(f * mx)); gb.lineTo(W - R, Y(f * mx)); gb.stroke(); }
+  KS.forEach((K, i) => { gb.fillStyle = N[i] >= 0 ? '#2fd6a0' : '#ff4d6a'; const y0 = Y(0), y1 = Y(N[i]); gb.fillRect(X(K) - bw / 2, Math.min(y0, y1), bw, Math.abs(y1 - y0)); });
+  gb.strokeStyle = '#8d90ff'; gb.lineWidth = 1.2 * DPR; gb.beginPath(); curve.forEach(([s, v], i) => { const x = X(s), y = Y(v / cmax * mx * .9); i ? gb.lineTo(x, y) : gb.moveTo(x, y); }); gb.stroke();
+  const vline = (x, c, dash) => { gb.strokeStyle = c; gb.setLineDash(dash); gb.lineWidth = 1.4 * DPR; gb.beginPath(); gb.moveTo(x, T); gb.lineTo(x, H - B); gb.stroke(); gb.setLineDash([]); };
+  if (FLIP) vline(X(FLIP), '#e8c547', [3 * DPR, 3 * DPR]); vline(X(spot), '#ffffff', []);
+  gb.font = `${10 * DPR}px monospace`; gb.fillStyle = '#fff'; gb.fillText('SPOT ' + spot.toFixed(2), Math.min(X(spot) + 4 * DPR, W - 90 * DPR), 12 * DPR);
+  if (FLIP) { gb.fillStyle = '#e8c547'; gb.fillText('Γ FLIP ' + FLIP.toFixed(2), Math.min(X(FLIP) + 4 * DPR, W - 100 * DPR), 12 * DPR + (Math.abs(X(FLIP) - X(spot)) < 90 * DPR ? 12 * DPR : 0)); }
+  gb.fillStyle = '#6b6d77'; for (const k of [90, 95, 100, 105, 110]) gb.fillText(k, X(k) - 8 * DPR, H - 6 * DPR);
+  const tot = N.reduce((a, b) => a + b, 0);
+  $('st').innerHTML = `SPOT <b>${spot.toFixed(2)}</b> · net Γ <b style="color:${tot >= 0 ? '#2fd6a0' : '#ff4d6a'}">${tot >= 0 ? '+' : ''}${tot.toFixed(1)}</b> · ` +
+    (FLIP ? (spot >= FLIP ? '<span style="color:#2fd6a0">выше Γ FLIP — длинная гамма: рынок гасит движение</span>' : '<span style="color:#ff4d6a">ниже Γ FLIP — короткая гамма: движение усиливается</span>') : 'Γ FLIP в диапазоне не найден');
+}
+function draw() { $('sp').value = spot; $('spv').textContent = spot.toFixed(2); draw3(); drawBars(); }
+$('sp').oninput = e => { spot = +e.target.value; stop(); draw(); };
+let tm = null; const stop = () => { clearInterval(tm); tm = null; $('play').textContent = '▶'; };
+$('play').onclick = () => { if (tm) return stop(); $('play').textContent = '❚❚'; if (spot < 98) spot = 103; tm = setInterval(() => { spot -= 0.05; if (spot <= 92.5) { stop(); return; } draw(); }, 40); };
+c3.onpointerdown = e => { drag = e.clientX; c3.setPointerCapture(e.pointerId); };
+c3.onpointermove = e => { if (drag === null) return; az += (e.clientX - drag) * 0.01; drag = e.clientX; draw3(); };
+c3.onpointerup = c3.onpointercancel = () => drag = null;
+addEventListener('resize', size); size();
+</script>
+</body>
+</html>

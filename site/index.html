@@ -866,7 +866,7 @@ body,body::before{background:#000}
           <div class="card" id="chart-card">
             <div class="head">
               <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small></div>
-              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="tv" aria-selected="false">TradingView</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
+              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="tv" aria-selected="false">TradingView</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="gex" aria-selected="false">GEX</button></div>
               <div class="tabs" role="tablist" id="tabs"></div>
             </div>
             <div class="tools" id="tools">
@@ -1486,7 +1486,7 @@ body,body::before{background:#000}
   $('view').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b && b.dataset.v === 'vol') { location.href = 'volume.html'; return; }
-    if (b && b.dataset.v === 'bt') { location.href = 'backtest.html'; return; }
+    if (b && b.dataset.v === 'gex') { location.href = 'gex.html'; return; }
     if (!b || b.dataset.v === view) return;
     view = b.dataset.v; save('monvy-view', view);
     drawChart(true);
