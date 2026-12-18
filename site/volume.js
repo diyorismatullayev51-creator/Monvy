@@ -584,8 +584,12 @@
     clampView(); req();
   }, { passive: false });
   // Двойной тап: плавный «пролёт» к свече и приближение до цифр; повторно — отдаление
+  let zoomAtT = 0;
   function zoomAt(x) {
     if (x > plotW()) return;
+    const nowT = performance.now();
+    if (fly || nowT - zoomAtT < 1200) return;      // быстрые повторные тапы не должны «открывать» и «закрывать» экран по несколько раз
+    zoomAtT = nowT;
     const i = Math.round(view.right - (plotW() - view.bw / 2 - x) / view.bw);
     const bw1 = view.bw >= 60 ? 8 : Math.max(90, view.bw * 4);
     fly = { t0: performance.now(), dur: 650, bw0: view.bw, bw1, i, x: X(i), xc: view.bw >= 60 ? X(i) : plotW() * 0.55 };
