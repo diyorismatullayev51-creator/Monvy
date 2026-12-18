@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monvy · Бэктест</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{--bg:#000;--panel:#0a0a0c;--line:#23242c;--ink:#eceef2;--mute:#9a9ca6;--dim:#6b6d77;--up:#4cc3e6;--dn:#ec4d82}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;text-decoration:none}
+.back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:17px;margin:0;line-height:1.15}small{color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--mute);font-weight:500}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi div{background:#111218;border-radius:10px;padding:8px}
+.kpi b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.kpi span{font-size:11.5px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 4px;border-bottom:1px solid #16171d}th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:500}
+.p{color:var(--up)}.m{color:var(--dn)}
+svg.eq{width:100%;height:170px;display:block}
+.note{color:var(--mute);font-size:12.5px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <div><h1>Бэктест ICT-бота</h1><small id="sub">загрузка…</small></div></div>
+  <div id="out"></div>
+  <div class="card note"><b>Как читать.</b> R — риск одной сделки (расстояние до стопа). +1R значит, что сделка принесла столько же, сколько рискнули. Тест идёт по закрытым свечам без заглядывания вперёд; если стоп и тейк попали в одну свечу, считается стоп. Спред, проскальзывание и комиссии не учтены. Это история, а не обещание: прошлые результаты не гарантируют будущих.</div>
+</div>
+<script>
+fetch('backtest.json?v=' + Date.now()).then(r => r.json()).then(d => {
+  const R = d.rows.map(x => ({ at: x[0], side: x[1], rr: x[2], kz: x[3], r: x[4], rb: x[5], usd: x[6] }));
+  const st = (l, k = 'r') => {
+    const n = l.length, w = l.filter(x => x[k] > 0).length, z = l.filter(x => x[k] === 0).length, s = l.reduce((a, x) => a + x[k], 0);
+    const gw = l.filter(x => x[k] > 0).reduce((a, x) => a + x[k], 0), gl = -l.filter(x => x[k] < 0).reduce((a, x) => a + x[k], 0);
+    let e = 0, pk = 0, dd = 0; for (const x of l) { e += x[k]; pk = Math.max(pk, e); dd = Math.max(dd, pk - e); }
+    return { n, w, z, win: n ? 100 * w / n : 0, s, avg: n ? s / n : 0, pf: gl ? gw / gl : null, dd };
+  };
+  const f = (v, p = 1) => (v > 0 ? '+' : '') + v.toFixed(p), c = v => v > 0 ? 'p' : v < 0 ? 'm' : '';
+  const a = st(R), b = st(R, 'rb');
+  document.getElementById('sub').textContent = `PAXG ${d.tf} · стоп ≤ ${d.maxsl}$ · ${R[0].at.slice(0, 10)} — ${R[R.length - 1].at.slice(0, 10)} · посчитано ${d.made}`;
+  // кривая накопленного результата
+  let e = 0, eb = 0; const pa = R.map(x => (e += x.r)), pb = R.map(x => (eb += x.rb));
+  const W = 340, H = 170, mx = Math.max(...pa, ...pb, 1), mn = Math.min(0, ...pa, ...pb), X = i => 8 + i * (W - 16) / (R.length - 1), Y = v => H - 10 - (v - mn) * (H - 20) / (mx - mn);
+  const line = (p, col) => `<polyline fill="none" stroke="${col}" stroke-width="1.6" points="${p.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`;
+  const years = [...new Set(R.map(x => x.at.slice(0, 4)))];
+  const row = (nm, l) => { const s = st(l); return `<tr><td>${nm}</td><td>${s.n}</td><td>${s.win.toFixed(0)}%</td><td class="${c(s.s)}">${f(s.s)}</td><td>${f(s.avg, 2)}</td><td>${s.pf ? s.pf.toFixed(2) : '—'}</td></tr>`; };
+  const kzs = [...new Set(R.map(x => x.kz))];
+  document.getElementById('out').innerHTML = `
+  <div class="card"><h2>Итого (без безубытка)</h2><div class="kpi">
+    <div><b>${a.n}</b><span>сделок</span></div><div><b>${a.win.toFixed(0)}%</b><span>винрейт</span></div><div><b class="${c(a.s)}">${f(a.s)}R</b><span>сумма</span></div>
+    <div><b>${f(a.avg, 2)}R</b><span>на сделку</span></div><div><b>${a.pf.toFixed(2)}</b><span>profit factor</span></div><div><b class="m">−${a.dd.toFixed(0)}R</b><span>макс. просадка</span></div></div></div>
+  <div class="card"><h2>Накопленный результат, R</h2><svg class="eq" viewBox="0 0 ${W} ${H}"><line x1="8" x2="${W - 8}" y1="${Y(0)}" y2="${Y(0)}" stroke="#23242c"/>${line(pa, '#4cc3e6')}${line(pb, '#e8c547')}</svg>
+    <small><span style="color:#4cc3e6">━</span> без безубытка &nbsp; <span style="color:#e8c547">━</span> с безубытком (стоп на вход при +2.5$)</small></div>
+  <div class="card"><h2>Правило безубытка</h2><table><tr><th></th><th>сделок</th><th>винрейт</th><th>R</th><th>на сделку</th><th>PF</th></tr>
+    <tr><td>Без безубытка</td><td>${a.n}</td><td>${a.win.toFixed(0)}%</td><td class="${c(a.s)}">${f(a.s)}</td><td>${f(a.avg, 2)}</td><td>${a.pf.toFixed(2)}</td></tr>
+    <tr><td>С безубытком</td><td>${b.n}</td><td>${b.win.toFixed(0)}%</td><td class="${c(b.s)}">${f(b.s)}</td><td>${f(b.avg, 2)}</td><td>${b.pf.toFixed(2)}</td></tr></table>
+    <p class="note">С безубытком ${b.z} из ${b.n} сделок закрываются в ноль. На свечах 15m порядок цен внутри свечи неизвестен, так что эффект мог быть переоценён.</p></div>
+  <div class="card"><h2>По годам</h2><table><tr><th></th><th>сделок</th><th>винрейт</th><th>R</th><th>на сделку</th><th>PF</th></tr>${years.map(y => row(y, R.filter(x => x.at.startsWith(y)))).join('')}</table></div>
+  <div class="card"><h2>По сторонам</h2><table><tr><th></th><th>сделок</th><th>винрейт</th><th>R</th><th>на сделку</th><th>PF</th></tr>${row('BUY', R.filter(x => x.side > 0))}${row('SELL', R.filter(x => x.side < 0))}</table></div>
+  <div class="card"><h2>По сессиям</h2><table><tr><th></th><th>сделок</th><th>винрейт</th><th>R</th><th>на сделку</th><th>PF</th></tr>${kzs.map(k => row(k || 'вне killzone', R.filter(x => x.kz === k))).join('')}</table>
+    <p class="note">В сессиях мало сделок — выводы делать рано.</p></div>`;
+}).catch(e => { document.getElementById('sub').textContent = 'не удалось загрузить данные: ' + e.message; });
+</script>
+</body>
+</html>
