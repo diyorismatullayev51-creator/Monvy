@@ -225,7 +225,7 @@ window.MyChart = (() => {
   // ── Данные ─────────────────────────────────
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
   // Сдвиг под форекс: цена Deriv (frxXAUUSD) минус цена Binance, только для золота. Всё, что приходит с Binance, сдвигаем на эту разницу.
-  let fxOff = 0, fxMode = ''; const fxCache = new Map();
+  let fxOff = 0, fxMode = '', fxWhy = ''; const fxCache = new Map();
   function derivPx(ms) {
     return new Promise(res => {
       let w, done = false;
@@ -247,6 +247,7 @@ window.MyChart = (() => {
     let v = null;
     try {
       const [fx, bn] = await Promise.all([derivPx(3500), getJson(`${rest(sym)}/ticker/price?symbol=${sym}`, 5000).catch(() => null)]);
+      fxWhy = !fx ? 'Deriv не ответил' : !(bn && +bn.price > 0) ? 'нет цены Binance' : Math.abs(fx - +bn.price) >= 100 ? 'разница >100$' : '';
       if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) v = +(fx - +bn.price).toFixed(2);
     } catch (e) {}
     fxCache.set(sym, { at: Date.now(), v }); fxOff = v || 0;
@@ -914,7 +915,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${fxOff ? 'форекс ' + (fxMode === 'ручной' ? '(ручной ' : '(авто ') + (fxOff > 0 ? '+' : '') + fxOff + ')' : /^(XAU|PAXG)/.test(sym || '') ? 'Binance · форекс не подключился' : FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${fxOff ? 'форекс ' + (fxMode === 'ручной' ? '(ручной ' : '(авто ') + (fxOff > 0 ? '+' : '') + fxOff + ')' : /^(XAU|PAXG)/.test(sym || '') ? 'Binance · форекс: ' + (fxWhy || 'нет') : FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
