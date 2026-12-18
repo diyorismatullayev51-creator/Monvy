@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-18T17:19:33.151Z",
+  "at": "2026-12-18T17:24:32.689Z",
   "symbol": "PAXGUSDT",
   "src": "binance",
   "settings": {
@@ -8,15 +8,15 @@
     "minRR": 1
   },
   "tf": "5m",
-  "price": 3632.12,
-  "head": "SHORT · R:R 4.25 · ждём отката в зону",
+  "price": 3630.29,
+  "head": "SHORT · R:R 4.72 · ждём отката в зону",
   "killzone": null,
   "bias": "структура вниз, цена ниже EMA 50, EMA 50 ниже 200",
   "checks": [
     "✓ Тренд 4H: вниз — структура вниз, цена ниже EMA 50, EMA 50 ниже 200",
     "✓ Снята buy-side ликвидность 3636.2 (swing high)",
     "✓ MSS (смена структуры) вниз, импульс слабый",
-    "✓ IFVG для входа 3632.4–3633.7",
+    "✓ FVG для входа 3632.8–3633.0",
     "✗ Зона в discount — для шорта дёшево",
     "✓ Цена ниже DVWAP 3637.7",
     "✓ Вход выше POC (дорого)",
@@ -25,14 +25,14 @@
   ],
   "trade": {
     "side": "SELL",
-    "rr": 4.25,
+    "rr": 4.72,
     "inZone": false,
-    "entry": 3632.41,
-    "stop": 3636.63,
+    "entry": 3632.75,
+    "stop": 3636.62,
     "target": 3614.48,
-    "entryFromPrice": 3,
-    "stopPips": 42,
-    "targetPips": 179,
+    "entryFromPrice": 25,
+    "stopPips": 39,
+    "targetPips": 183,
     "lot": 0.01
   },
   "action": {
