@@ -1802,7 +1802,7 @@ body,body::before{background:#000}
       const k = r => sig.filter(e => e.result && e.result.res === r).length;
       const pnl = sig.reduce((a, e) => a + (e.result && (e.result.res === 'tp' || e.result.res === 'sl') ? money(e) : 0), 0);
       const bal = DEMO_START + pnl;
-      // Правила бота (лот 0.04): цель дня +40 $ — потом до завтра без сделок; прибыль больше 5 $ — стоп в безубыток
+      // Правила бота (лот 0.04): цель дня +40 $ — потом до завтра без сделок; прибыль больше 1.5R — стоп в безубыток
       const tday = x => new Date(x).toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' }), today = tday(Date.now());
       const dayP = sig.reduce((a, e) => { const r = e.result; return r && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && tday(r.closedAt) === today ? a + money(e) : a; }, 0);
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
