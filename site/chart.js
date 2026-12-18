@@ -225,7 +225,7 @@ window.MyChart = (() => {
   // ── Данные ─────────────────────────────────
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
   // Сдвиг под форекс: цена Deriv (frxXAUUSD) минус цена Binance, только для золота. Всё, что приходит с Binance, сдвигаем на эту разницу.
-  let fxOff = 0; const fxCache = new Map();
+  let fxOff = 0, fxMode = ''; const fxCache = new Map();
   function derivPx(ms) {
     return new Promise(res => {
       let w, done = false;
@@ -239,7 +239,10 @@ window.MyChart = (() => {
   }
   async function fxSync() {
     if (!/^(XAU|PAXG)/.test(sym || '')) { fxOff = 0; return; }
+    const man = parseFloat(localStorage.getItem('monvy-vol-off')) || 0;      // ручной сдвиг (кнопка Δ на странице Volume) важнее
+    if (man) { fxOff = man; fxMode = 'ручной'; return; }
     const c = fxCache.get(sym);
+    fxMode = 'авто';
     if (c && Date.now() - c.at < (c.v === null ? 60e3 : 300e3)) { fxOff = c.v || 0; return; }
     let v = null;
     try {
@@ -911,7 +914,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${fxOff ? 'форекс' : FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${fxOff ? 'форекс ' + (fxMode === 'ручной' ? '(ручной ' : '(авто ') + (fxOff > 0 ? '+' : '') + fxOff + ')' : /^(XAU|PAXG)/.test(sym || '') ? 'Binance · форекс не подключился' : FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i></span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
