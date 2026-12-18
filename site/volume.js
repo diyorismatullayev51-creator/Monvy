@@ -638,9 +638,25 @@
     if (document.visibilityState === 'visible' && m1.length && Date.now() - m1[m1.length - 1].t > 3 * M1) init(true);
   });
   // Авто-сдвиг: агент пишет цену Exness рядом с ценой Binance PAXG (last.json, свежее 30 минут)
+  // Цена форекса (Deriv, frxXAUUSD) — бесплатный публичный WebSocket без ключа; ждём первый тик не дольше 4 секунд
+  function derivPx(ms) {
+    return new Promise(res => {
+      let ws, done = false;
+      const fin = v => { if (done) return; done = true; try { ws && ws.close(); } catch (e) {} res(v); };
+      try { ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch (e) { return res(null); }
+      ws.onopen = () => ws.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
+      ws.onmessage = m => { try { const j = JSON.parse(m.data); if (j.tick && +j.tick.quote > 0) fin(+j.tick.quote); } catch (e) {} };
+      ws.onerror = () => fin(null);
+      setTimeout(() => fin(null), ms);
+    });
+  }
   async function autoOff() {
     if (parseFloat(localStorage.getItem('monvy-vol-off'))) return;      // ручной сдвиг важнее
     try {
+      const [fx, bn] = await Promise.all([derivPx(4000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
+      if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) { OFF = +(fx - +bn.price).toFixed(2); AUTO = true; }
+    } catch (e) {}
+    if (!AUTO) try {
       const j = await getJSON('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json?t=' + Date.now());
       if (j.fx && Date.now() - j.fx.at < 30 * 60 * 1000 && Math.abs(j.fx.offset) < 100) { OFF = j.fx.offset; AUTO = true; }
     } catch (e) {}
