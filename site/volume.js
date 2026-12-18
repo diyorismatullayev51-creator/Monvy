@@ -677,13 +677,13 @@
   }
   async function init(again) {
     try {
-      if (!again) await autoOff();
+      if (!again) { await autoOff(); connect(); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
     } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
   }
   window.addEventListener('resize', resize);
-  resize(); init(false); connect(); requestAnimationFrame(frame);
+  resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init — после того как известен сдвиг цены
   window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
 })();
