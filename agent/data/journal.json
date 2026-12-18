@@ -2279,6 +2279,30 @@
       "result": {
         "res": "wait"
       }
+    },
+    {
+      "at": "2026-12-18T19:30:00.181Z",
+      "src": "binance",
+      "head": "SHORT · R:R 1.29 · цена в зоне входа",
+      "trade": {
+        "side": "SELL",
+        "rr": 1.29,
+        "inZone": true,
+        "entry": 3631.53,
+        "stop": 3644.75,
+        "target": 3614.48,
+        "entryFromPrice": 0,
+        "stopPips": 132,
+        "targetPips": 171,
+        "lot": 0.01
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      },
+      "result": {
+        "res": "dup"
+      }
     }
   ]
 }
