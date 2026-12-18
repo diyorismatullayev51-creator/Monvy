@@ -52,23 +52,24 @@ a{color:#8fb6ff}
 </div>
 <script>
 // ── Модель (непрерывная по страйку и сроку): ОИ — пики на круглых страйках, колы выше цены, путы ниже; гамма — Блэк-Шоулз ──
-const S0 = 100, SIG = 0.2, TS = [14, 30, 45, 60, 90, 140, 200, 300, 450], NT = 44, KMIN = 90, KMAX = 110;
+const S0 = 100, SIG = 0.2, TS = [14, 30, 45, 60, 90, 140, 200, 300, 450], NT = 44; let KMIN = 90, KMAX = 110;
 const phi = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
 const tOf = j => 14 * Math.pow(450 / 14, j / (NT - 1));
 const oi = (K, T, c) => { const r = K % 5, m = (K - S0) / 5, peak = Math.exp(-(Math.min(r, 5 - r) ** 2) * 1.2), w = Math.exp(-m * m / 2) * (0.7 + 1.1 * peak);
   const sg = x => 1 / (1 + Math.exp(-x)), side = c ? .5 + 1.1 * sg((K - (S0 - 1)) / 0.9) : .5 + 1.1 * sg(((S0 + 1) - K) / 0.9); return 1000 * w * side * (1.2 - 0.6 * Math.log(T) / Math.log(450)); };
 const gexKT = (S, K, T) => { const t = T / 365, d1 = (Math.log(S / K) + 0.5 * SIG * SIG * t) / (SIG * Math.sqrt(t)); return phi(d1) / (S * SIG * Math.sqrt(t)) * (oi(K, T, 1) - oi(K, T, 0)) * 100 * S * S * 0.01 / 1e4; };
-const KB = []; for (let k = KMIN; k <= KMAX; k += 0.5) KB.push(k);
+let KB = []; for (let k = KMIN; k <= KMAX; k += 0.5) KB.push(k);
 const netAt = S => KB.map(K => TS.reduce((a, T) => a + gexKT(S, K, T), 0));
 const totalAt = S => netAt(S).reduce((a, b) => a + b, 0);
-const curve = []; for (let s = 92; s <= 108.001; s += 0.1) curve.push([s, totalAt(s)]);
+let curve = []; for (let s = 92; s <= 108.001; s += 0.1) curve.push([s, totalAt(s)]);
 let FLIP = null; for (let i = 1; i < curve.length; i++) if (curve[i - 1][1] * curve[i][1] < 0) { const [a, b] = [curve[i - 1], curve[i]]; FLIP = a[0] + (b[0] - a[0]) * (-a[1]) / (b[1] - a[1]); break; }
-const cmax = Math.max(...curve.map(c => Math.abs(c[1])));
-const NK = 70, ZMAX = (() => { let m = 0; for (let i = 0; i <= NK; i += 3) for (let j = 0; j < NT; j += 3) m = Math.max(m, Math.abs(gexKT(100, KMIN + (KMAX - KMIN) * i / NK, tOf(j)))); return m * 1.15; })();
+let cmax = Math.max(...curve.map(c => Math.abs(c[1])));
+const NK = 70; let ZMAX = (() => { let m = 0; for (let i = 0; i <= NK; i += 3) for (let j = 0; j < NT; j += 3) m = Math.max(m, Math.abs(gexKT(100, KMIN + (KMAX - KMIN) * i / NK, tOf(j)))); return m * 1.15; })();
 
+const lab = k => REAL ? Math.round(k * REAL.ratio + REAL.off) : k, TICKS = n => REAL ? Array.from({ length: n }, (_, i) => KMIN + (KMAX - KMIN) * (.1 + .8 * i / (n - 1))) : (n === 3 ? [96, 100, 104] : [90, 95, 100, 105, 110]);
 const $ = id => document.getElementById(id), DPR = Math.min(2, devicePixelRatio || 1);
 const c3 = $('c3'), cb = $('cb'), g3 = c3.getContext('2d'), gb = cb.getContext('2d');
-let spot = 100.3, vel = 0, playing = true, dir = -1, azOff = 0, drag = null, t0 = performance.now();
+let REAL = null, spot = 100.3, vel = 0, playing = true, dir = -1, azOff = 0, drag = null, t0 = performance.now();
 const size = () => { for (const c of [c3, cb]) { c.width = Math.round(c.clientWidth * DPR); c.height = Math.round(c.clientHeight * DPR); } };
 
 function surface() {
@@ -78,7 +79,7 @@ function surface() {
   const proj = (x, y, z) => { const xr = x * ca - y * sa, yr = x * sa + y * ca; return [W * 0.47 + xr * U, cy + yr * U * 0.46 - z * Z, yr]; };
   const Kx = i => ((i / NK) - .5) * 2, Ty = j => (j / (NT - 1) - .5) * 1.5;
   const V = []; let anyZ = 0;
-  for (let i = 0; i <= NK; i++) { V[i] = []; for (let j = 0; j < NT; j++) { const v = gexKT(spot, KMIN + (KMAX - KMIN) * i / NK, tOf(j)) / ZMAX; V[i][j] = Math.sign(v) * Math.pow(Math.min(1.2, Math.abs(v)), 0.55); } }
+  for (let i = 0; i <= NK; i++) { V[i] = []; for (let j = 0; j < NT; j++) { const v = (REAL ? REAL.V0[i][j] : gexKT(spot, KMIN + (KMAX - KMIN) * i / NK, tOf(j))) / ZMAX; V[i][j] = Math.sign(v) * Math.pow(Math.min(1.2, Math.abs(v)), 0.55); } }
   // задняя сетка (пол и две стенки)
   g3.strokeStyle = 'rgba(255,255,255,.07)'; g3.lineWidth = DPR * .7;
   const line = (a, b) => { const p = proj(...a), q = proj(...b); g3.beginPath(); g3.moveTo(p[0], p[1]); g3.lineTo(q[0], q[1]); g3.stroke(); };
@@ -105,7 +106,7 @@ function surface() {
   }
   // подписи осей
   g3.fillStyle = '#7b7d88'; g3.font = `${10.5 * DPR}px "JetBrains Mono",monospace`;
-  for (const k of [96, 100, 104]) { const p = proj(((k - KMIN) / (KMAX - KMIN) - .5) * 2, -0.88, -0.42); g3.fillText(k, p[0] - 8 * DPR, p[1] + 12 * DPR); }
+  for (const k of TICKS(3)) { const p = proj(((k - KMIN) / (KMAX - KMIN) - .5) * 2, -0.88, -0.42); g3.fillText(lab(k), p[0] - 8 * DPR, p[1] + 12 * DPR); }
   { const p = proj(-0.25, -1.08, -0.42); g3.fillText('strike', p[0], p[1] + 14 * DPR); }
   for (const T of [0, 14, 140, 300, 450]) { const j = T === 0 ? 0 : Math.log(T / 14) / Math.log(450 / 14) * (NT - 1); const p = proj(1.06, Ty(j) , -0.42); g3.fillText(T + 'D', p[0] - 2 * DPR, p[1] + 3 * DPR); }
   { const p = proj(1.15, 0.9, -0.42); g3.fillText('expiry', p[0] - 22 * DPR, p[1] + 6 * DPR); }
@@ -119,7 +120,7 @@ function surface() {
 }
 
 function bars() {
-  const W = cb.width, H = cb.height, N = netAt(spot), mx = Math.max(...N.map(Math.abs), cmax * .55), L = 34 * DPR, R = 10 * DPR, T = 34 * DPR, B = 22 * DPR;
+  const W = cb.width, H = cb.height, N = REAL ? REAL.N : netAt(spot), mx = Math.max(...N.map(Math.abs), cmax * .55), L = 34 * DPR, R = 10 * DPR, T = 34 * DPR, B = 22 * DPR;
   const X = k => L + (k - KMIN) / (KMAX - KMIN) * (W - L - R), Y = v => T + (H - T - B) * (1 - (v / mx + 1) / 2), bw = (W - L - R) / KB.length * .78;
   gb.clearRect(0, 0, W, H); gb.font = `${10 * DPR}px "JetBrains Mono",monospace`;
   gb.strokeStyle = '#17181e'; gb.lineWidth = 1; gb.fillStyle = '#5d5f69';
@@ -131,43 +132,44 @@ function bars() {
   const tag = (x, l1, l2, c1, c2) => { const w = 92 * DPR, xx = Math.max(L, Math.min(W - R - w, x - w / 2)); gb.fillStyle = 'rgba(20,20,24,.92)'; gb.fillRect(xx, 2 * DPR, w, 28 * DPR); gb.fillStyle = c1; gb.fillText(l1, xx + 5 * DPR, 14 * DPR); gb.fillStyle = c2; gb.fillText(l2, xx + 5 * DPR, 25 * DPR); };
   const tot = N.reduce((a, b) => a + b, 0), up = spot >= FLIP;
   const close = Math.abs(X(spot) - X(FLIP)) < 96 * DPR, sx = close ? X(spot) - (up ? -48 : 48) * DPR : X(spot), fx = close ? X(FLIP) + (up ? -48 : 48) * DPR : X(FLIP);
-  tag(sx, 'SPOT ' + spot.toFixed(2), 'net Γ ' + (tot >= 0 ? '+' : '') + (tot / 100).toFixed(2) + 'bn', '#fff', '#8a8c96');
-  tag(fx, 'Γ FLIP ' + FLIP.toFixed(2), up ? 'long gamma' : 'short gamma', '#e8c547', up ? '#4fd0a8' : '#f0605a');
-  gb.fillStyle = '#5d5f69'; for (const k of [90, 95, 100, 105, 110]) gb.fillText(k, X(k) - 8 * DPR, H - 6 * DPR);
+  tag(sx, 'SPOT ' + (REAL ? (spot * REAL.ratio + REAL.off).toFixed(1) : spot.toFixed(2)), 'net Γ ' + (tot >= 0 ? '+' : '') + (tot / 100).toFixed(2) + 'bn', '#fff', '#8a8c96');
+  tag(fx, 'Γ FLIP ' + (REAL ? (REAL.noFlip ? '—' : lab(FLIP)) : FLIP.toFixed(2)), up ? 'long gamma' : 'short gamma', '#e8c547', up ? '#4fd0a8' : '#f0605a');
+  gb.fillStyle = '#5d5f69'; for (const k of TICKS(5)) gb.fillText(lab(k), X(k) - 8 * DPR, H - 6 * DPR);
   // легенда
   const lg = [['#2fb88c', 'Long Γ (calls)'], ['#e0505a', 'Short Γ (puts)'], ['#9a9cf0', 'Γ flip']]; lg.forEach(([c, t], i) => { gb.fillStyle = c; gb.fillRect(L + 4 * DPR, T + 4 * DPR + i * 12 * DPR, 14 * DPR, 3 * DPR); gb.fillStyle = '#8a8c96'; gb.fillText(t, L + 24 * DPR, T + 9 * DPR + i * 12 * DPR); });
   return { N, tot };
 }
 
 function signal(N) {
-  const up = spot >= FLIP; let side = 'wait', why, sub;
+  const up = spot >= FLIP, u = REAL ? REAL.ratio : 1, vt = REAL ? 0.5 : 0.004; let side = 'wait', why, sub;
   if (!up) {
-    if (vel < -0.004) { side = 'sell'; why = 'Короткая гамма, цена падает — дилеры продают вслед, движение ускоряется.'; }
-    else if (vel > 0.004) { side = 'buy'; why = 'Короткая гамма, цена растёт — дилеры покупают вслед, движение ускоряется.'; }
+    if (vel < -vt) { side = 'sell'; why = 'Короткая гамма, цена падает — дилеры продают вслед, движение ускоряется.'; }
+    else if (vel > vt) { side = 'buy'; why = 'Короткая гамма, цена растёт — дилеры покупают вслед, движение ускоряется.'; }
     else why = 'Короткая гамма: рынок ускоряется, но направление не задано — ждём движения цены.';
-    sub = `Ниже Γ FLIP на ${(FLIP - spot).toFixed(2)}`;
+    sub = `Ниже Γ FLIP на ${((FLIP - spot) * u).toFixed(REAL ? 1 : 2)}`;
   } else {
     let pw = KMIN, pv = 0, cw = KMAX, cv = 0;
     KB.forEach((K, i) => { if (K < spot && N[i] < pv) { pv = N[i]; pw = K; } if (K > spot && N[i] > cv) { cv = N[i]; cw = K; } });
     const p = (spot - pw) / Math.max(0.01, cw - pw);
-    if (p < 0.3) { side = 'buy'; why = `Длинная гамма, цена у нижней стены ${pw.toFixed(1)} — ожидаем отскок вверх.`; }
-    else if (p > 0.7) { side = 'sell'; why = `Длинная гамма, цена у верхней стены ${cw.toFixed(1)} — ожидаем откат вниз.`; }
+    if (p < 0.3) { side = 'buy'; why = `Длинная гамма, цена у нижней стены ${REAL ? lab(pw) : pw.toFixed(1)} — ожидаем отскок вверх.`; }
+    else if (p > 0.7) { side = 'sell'; why = `Длинная гамма, цена у верхней стены ${REAL ? lab(cw) : cw.toFixed(1)} — ожидаем откат вниз.`; }
     else why = 'Длинная гамма, цена в середине между стенами — ждём край диапазона.';
-    sub = `Выше Γ FLIP на ${(spot - FLIP).toFixed(2)} · стены ${pw.toFixed(1)} / ${cw.toFixed(1)}`;
+    sub = `Выше Γ FLIP на ${((spot - FLIP) * u).toFixed(REAL ? 1 : 2)} · стены ${REAL ? lab(pw) : pw.toFixed(1)} / ${REAL ? lab(cw) : cw.toFixed(1)}`;
   }
   const bd = $('bd'); bd.className = 'badge ' + side; bd.textContent = side === 'buy' ? 'BUY' : side === 'sell' ? 'SELL' : 'ЖДАТЬ';
-  $('why').innerHTML = why + '<small>' + sub + ' · модель, не сигнал для сделки</small>';
+  $('why').innerHTML = why + '<small>' + sub + (REAL ? ' · по реальным опционам GLD, на истории не проверено' : ' · модель, не сигнал для сделки') + '</small>';
 }
 
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(50, now - last); last = now;
-  if (playing) {                                                           // плавное качание цены 100.3 → 97.5 → 100.3, как в ролике
+  if (REAL) { /* реальный режим: цена приходит с биржи */ }
+  else if (playing) {                                                           // плавное качание цены 100.3 → 97.5 → 100.3, как в ролике
     const prev = spot; spot += dir * dt * 0.00085 * (0.35 + 0.65 * Math.abs(Math.sin((spot - 97.5) / 2.8 * Math.PI)) );
     if (spot <= 97.5) { spot = 97.5; dir = 1; } if (spot >= 101.2) { spot = 101.2; dir = -1; }
     vel = vel * .85 + (spot - prev) * 0.15 * 60 / 60;
   } else vel *= 0.9;
-  $('sp').value = spot;
+  if (!REAL) $('sp').value = spot;
   surface(); const { N } = bars(); signal(N);
   requestAnimationFrame(frame);
 }
@@ -176,7 +178,42 @@ $('play').onclick = () => { playing = !playing; $('play').textContent = playing 
 c3.onpointerdown = e => { drag = e.clientX; c3.setPointerCapture(e.pointerId); };
 c3.onpointermove = e => { if (drag === null) return; azOff += (e.clientX - drag) * 0.008; drag = e.clientX; };
 c3.onpointerup = c3.onpointercancel = () => drag = null;
-addEventListener('resize', size); size(); requestAnimationFrame(frame);
+addEventListener('resize', size); size();
+
+// ── Реальный режим: последний снимок опционов GLD из ветки agent-data + живая цена золота ──
+const SNAP = new URLSearchParams(location.search).get('gex') || 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/agent-data/agent/data/gex/latest.json';
+const hist = [];
+async function px() {
+  let pax = null, off = 0;
+  try { pax = +(await (await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT')).json()).price; } catch (e) {}
+  try { const g = +(await (await fetch('https://api.gold-api.com/price/XAU')).json()).price; if (pax && g && Math.abs(g - pax) < 100) off = g - pax; } catch (e) {}
+  return pax ? { pax, off } : null;
+}
+async function liveTick() {
+  const q = await px(); if (!q || !REAL) return;
+  REAL.off = q.off; const gold = q.pax + q.off, now = Date.now();
+  hist.push([now, gold]); while (hist.length && now - hist[0][0] > 10 * 60e3) hist.shift();
+  vel = hist.length > 2 ? gold - hist[0][1] : 0;
+  spot = q.pax / REAL.ratio;
+}
+async function startReal() {
+  try {
+    const r = await fetch(SNAP + (SNAP.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const d = await r.json(); if (!d.rows || d.rows.length < 5 || !d.ratio || Date.now() - Date.parse(d.at) > 5 * 864e5) return;
+    const lo = d.gld * 0.88, hi = d.gld * 1.12, rows = d.rows.filter(x => x.k >= lo && x.k <= hi);
+    KMIN = rows[0].k; KMAX = rows[rows.length - 1].k; KB = rows.map(x => x.k);
+    const N = rows.map(x => x.net); curve = []; cmax = Math.max(...N.map(Math.abs)); FLIP = d.flip || d.gld; const noFlip = !d.flip;
+    const NB = d.ts.length, at = (i, b) => { const K = KMIN + (KMAX - KMIN) * i / NK; let a = 0; while (a < rows.length - 2 && rows[a + 1].k < K) a++; const x = rows[a], y = rows[a + 1], f = Math.max(0, Math.min(1, (K - x.k) / (y.k - x.k || 1))); return x.cells[b] * (1 - f) + y.cells[b] * f; };
+    const V0 = []; for (let i = 0; i <= NK; i++) { V0[i] = []; for (let j = 0; j < NT; j++) { const bj = j / (NT - 1) * (NB - 1), b0 = Math.floor(bj), b1 = Math.min(NB - 1, b0 + 1), f = bj - b0; V0[i][j] = at(i, b0) * (1 - f) + at(i, b1) * f; } }
+    ZMAX = Math.max(...V0.flat().map(Math.abs)) * 1.05 || 1;
+    REAL = { N, V0, ratio: d.ratio, off: 0, noFlip };
+    spot = d.gld; await liveTick(); setInterval(liveTick, 10000);
+    $('sp').parentElement.style.display = 'none';
+    const sim = document.querySelector('.sim'); sim.textContent = `РЕАЛЬНЫЕ ДАННЫЕ: опционы GLD (Cboe, задержка 15 мин), снимок ${d.at.slice(0, 16).replace('T', ' ')} UTC · цена золота: PAXG Binance со сдвигом к форексу`; sim.style.cssText += ';border-color:#1d6b52;color:#4fd0a8';
+    document.querySelector('.sub').textContent = 'GLD options → XAUUSD · GEX per 1% move';
+  } catch (e) { /* нет снимка — остаётся модель */ }
+}
+startReal(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
