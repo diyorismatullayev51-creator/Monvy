@@ -262,6 +262,15 @@
   const KIND = { swing: d => d > 0 ? 'swing high' : 'swing low', eq: d => d > 0 ? 'равные вершины' : 'равные донья', PDH: () => 'максимум прошлого дня', PDL: () => 'минимум прошлого дня', PWH: () => 'максимум прошлой недели', PWL: () => 'минимум прошлой недели' };
   const fmtP = v => v >= 1000 ? v.toFixed(1) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
 
+  // RSI(2) по закрытиям часовых свечей, собранных из рабочего ТФ; текущий (неполный) час не берём
+  function rsi2h(b) {
+    const H = 36e5, cur = Math.floor(b[b.length - 1].t / H), cl = [];
+    for (const x of b) { const h = Math.floor(x.t / H); if (h >= cur) break; if (cl.length && cl[cl.length - 1].h === h) cl[cl.length - 1].c = x.close; else cl.push({ h, c: x.close }); }
+    if (cl.length < 8) return null;
+    let g = 0, l = 0, v = 50;
+    for (let i = 1; i < cl.length; i++) { const dd = cl[i].c - cl[i - 1].c, u = Math.max(dd, 0), dn = Math.max(-dd, 0); if (i <= 2) { g += u / 2; l += dn / 2; } else { g = (g + u) / 2; l = (l + dn) / 2; } v = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    return v;
+  }
   function analyze(b, htf, daily, opts = {}) {
     if (!b || b.length < 50) return null;
     const a = atr(b), last = b.length - 1, px = b[last].close;
@@ -325,6 +334,15 @@
         targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
         score: checks.filter(c => c.ok).length,
       };
+    }
+    // Подсказка (не влияет на вход): RSI(2) по часовым закрытиям. Сигналы бота с откатом в сторону сделки на истории 2023–2026
+    // дали +0.46R на сделку против +0.24R у всех сигналов (проверка agent/rsifilter.js)
+    if (trade) {
+      const rv = rsi2h(b);
+      if (rv !== null) {
+        const strong = d > 0 ? rv < 20 : rv > 80, agree = d > 0 ? rv < 50 : rv > 50;
+        checks.push({ ok: agree, text: `RSI(2) 1ч = ${rv.toFixed(0)}: ${strong ? 'сильный откат в сторону сделки' : agree ? 'откат в сторону сделки' : 'нет отката'} (подсказка, на вход не влияет)` });
+      }
     }
     const head = trade
       ? `${d > 0 ? 'LONG' : 'SHORT'} · R:R ${trade.rr.toFixed(2)} · ${trade.inZone ? 'цена в зоне входа' : 'ждём отката в зону'}`
