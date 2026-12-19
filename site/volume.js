@@ -221,6 +221,39 @@
     return rows;
   }
 
+  // Сводка по свече как в терминалах: Trades, Vol, Ask (покупки), Bid (продажи), Max Δ, Min Δ, Δ — по бегущей дельте сделок
+  const stCache = new Map();
+  function barStats(i) {
+    const b = bars[i]; if (!b || b.t < tradesFrom) return null;
+    const live = i === bars.length - 1, key = i + '|' + (live ? trades.length : 0);
+    if (stCache.has(key)) return stCache.get(key);
+    const ms = tf * M1; let lo = 0, hi = trades.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (trades[m].T < b.t) lo = m + 1; else hi = m; }
+    let n = 0, ask = 0, bid = 0, d = 0, mx = 0, mn = 0;
+    for (let k = lo; k < trades.length && trades[k].T < b.t + ms; k++) {
+      const x = trades[k]; n++; if (x.buy) { ask += x.q; d += x.q; } else { bid += x.q; d -= x.q; }
+      if (d > mx) mx = d; if (d < mn) mn = d;
+    }
+    const r = { n, vol: ask + bid, ask, bid, mx, mn, d };
+    stCache.set(key, r); if (stCache.size > 800) stCache.delete(stCache.keys().next().value);
+    return r;
+  }
+  const fmtK = v => { const a = Math.abs(v); return a >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2); };
+  function drawStats(x, b, i, w) {
+    const st = barStats(i); if (!st || !st.n) return;
+    const lines = [['Trades', fmtK(st.n), '#fff'], ['Vol', fmtK(st.vol), '#fff'], ['Ask', fmtK(st.ask), '#fff'], ['Bid', fmtK(st.bid), C.sell],
+      ['Max \u0394', (st.mx >= 0 ? '+' : '') + fmtK(st.mx), '#fff'], ['Min \u0394', fmtK(st.mn), st.mn < 0 ? C.sell : '#fff'], ['\u0394', (st.d >= 0 ? '+' : '') + fmtK(st.d), st.d >= 0 ? '#fff' : C.sell]];
+    const lh = 11, h = lines.length * lh, x0 = x - w / 2;
+    const y0 = Math.max(2, Y(b.h) - 6 - h);
+    ctx.save(); ctx.font = '600 9.5px ui-monospace,Menlo,monospace'; ctx.textBaseline = 'middle';
+    lines.forEach(([k, v, col], j) => {
+      const y = y0 + j * lh + lh / 2;
+      ctx.fillStyle = '#7d8190'; ctx.textAlign = 'left'; ctx.fillText(k, x0 + 1, y);
+      ctx.fillStyle = col; ctx.textAlign = 'right'; ctx.fillText(v, x0 + w - 1, y);
+    });
+    ctx.restore();
+  }
+
   // ---------- профиль сессии ----------
   let spMemo = {};
   function sessionProfile(step) {
@@ -357,7 +390,7 @@
       if (i === bars.length - 1 && la && la.t === b.t) b = { ...b, c: la.c, h: Math.max(la.h, la.c, b.o), l: Math.min(la.l, la.c, b.o) };
       const x = X(i), up = b.c >= b.o;
       const rows = fpOn ? footprint(i, fpStep) : null;
-      if (rows && rows.size) { drawFP(x, b, rows, fpStep); continue; }
+      if (rows && rows.size) { drawFP(x, { ...b, i }, rows, fpStep); continue; }
       const w = Math.max(1, Math.min(view.bw * 0.62, 26)), yo = Y(b.o), yc = Y(b.c);
       ctx.strokeStyle = up ? C.up : C.dn; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, Y(b.h)); ctx.lineTo(Math.round(x) + .5, Y(b.l)); ctx.stroke();
@@ -456,6 +489,7 @@
         ctx.fillStyle = imbB ? (OF ? '#fff' : '#d3f3ff') : '#b9bcc6'; ctx.textAlign = 'left'; ctx.fillText(fmtQ(o.b), x + 4, yc);
       }
     });
+    if (w >= 54 && rh >= 11 && b.i != null && Y(b.h) > 7 * 11 + 8) drawStats(x, b, b.i, w);
     // Рамки на стеках: 3 и больше дисбаланса одной стороны подряд
     if (OF) {
       const ks = [...rows.keys()].sort((m, n) => m - n), half = w / 2 - 2;
@@ -759,9 +793,26 @@
       if (Math.abs(med - OFF) >= 0.35) { const d = med - OFF; OFF = med; AUTO = true; reoffset(d); offLabel(); }
     } catch (e) {} finally { tracking = false; }
   }
+  // Объём дня к норме: сумма 1h-объёмов с 00:00 UTC до начала текущего часа / среднее то же за 20 прошлых дней
+  async function relVol() {
+    try {
+      const k = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1h&limit=500`);
+      const now = Date.now(), h = new Date(now).getUTCHours(); if (h < 2) { $('rv').textContent = ''; return; }
+      const day0 = Math.floor(now / DAY) * DAY, by = new Map();
+      for (const x of k) {
+        const t = +x[0], d = Math.floor(t / DAY) * DAY, hh = new Date(t).getUTCHours(); if (hh >= h) continue;
+        by.set(d, (by.get(d) || 0) + +x[5]);
+      }
+      const today = by.get(day0) || 0, prev = [...by.entries()].filter(e => e[0] < day0 && e[0] >= day0 - 20 * DAY).map(e => e[1]);
+      if (prev.length < 5 || !today) return;
+      const r = Math.round(100 * today / (prev.reduce((a, b) => a + b, 0) / prev.length));
+      const el = $('rv'); el.textContent = `Объём ${r}%`; el.style.color = r < 70 ? '#ff9f43' : r > 130 ? '#4cc9f0' : '';
+      el.title = 'Объём дня с 00:00 UTC к среднему за 20 дней на то же время. Меньше 70% — тонкий рынок: уровни реагируют слабее, лучше меньше сделок.';
+    } catch (e) {}
+  }
   async function init(again) {
     try {
-      if (!again) { await autoOff(); connect(); setInterval(trackOff, 15000); }
+      if (!again) { await autoOff(); connect(); setInterval(trackOff, 15000); relVol(); setInterval(relVol, 600000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
