@@ -19,7 +19,7 @@
   let bubbles = [];       // крупные рыночные заявки {T,p,q,buy,born}
   let bubThr = Infinity;
   let tf = 5, bars = [], dev = [];    // свечи выбранного ТФ и развитие зоны стоимости по ним
-  const show = { va: true, bub: true, abs: true, fp: false, imb: false };
+  const show = { va: true, vp: true, vw: true, bub: true, abs: true, fp: false, imb: false };
   let W = 0, H = 0, dpr = 1;
   const L = { axis: 58, prof: 0, time: 20 };       // ширины колонок (пересчёт в resize)
   const view = { right: 0, bw: 8 };                // правый край (индекс свечи, дробный) и ширина свечи в px
@@ -137,7 +137,7 @@
       else nb.push({ t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v, b: x.b, n: 1 });
     }
     const grew = nb.length - bars.length;
-    bars = nb; buildDev(); markAbs();
+    bars = nb; buildDev(); buildVW(); markAbs();
     if (!keep) view.right = bars.length - 1 + 3;
     else if (atEnd && grew > 0) view.right += grew;          // следим за последней свечой, если пользователь у правого края
     if (lastPx === null && m1.length) setPx(m1[m1.length - 1].c);
@@ -172,6 +172,22 @@
       dev[i] = { day, poc: base + (pk + .5) * vaStep, vah: base + (up + 1) * vaStep, val: base + dn * vaStep };
     }
   }
+  // VWAP дня и полосы ±σ по 1m-свечам (типичная цена × объём), накопительно на конец каждой свечи ТФ
+  let vw = [];
+  function buildVW() {
+    vw = new Array(bars.length);
+    const ms = tf * M1; let day = -1, sv = 0, spv = 0, sp2 = 0, j = 0;
+    for (let i = 0; i < bars.length; i++) {
+      const end = bars[i].t + ms;
+      for (; j < m1.length && m1[j].t < end; j++) {
+        const x = m1[j], d = Math.floor(x.t / DAY);
+        if (d !== day) { day = d; sv = spv = sp2 = 0; }
+        const tp = (x.h + x.l + x.c) / 3; sv += x.v; spv += tp * x.v; sp2 += tp * tp * x.v;
+      }
+      if (!sv) { vw[i] = null; continue; }
+      const m = spv / sv; vw[i] = { day, m, sd: Math.sqrt(Math.max(0, sp2 / sv - m * m)) };
+    }
+  }
   // Поглощение: сильная дельта (≥ 2.2× средней) против направления закрытия свечи
   let absMarks = [];
   function markAbs() {
@@ -204,10 +220,13 @@
   }
 
   // ---------- профиль сессии ----------
+  let spMemo = {};
   function sessionProfile(step) {
     if (!bars.length) return null;
     const ri = Math.max(0, Math.min(bars.length - 1, Math.floor(view.right - 3)));
     const day = Math.floor(bars[ri].t / DAY), end = bars[ri].t + tf * M1;
+    const lm = m1[m1.length - 1], key = `${ri}|${step}|${tf}|${m1.length}|${lm ? lm.v + '|' + lm.c : ''}|${OFF}`;
+    if (spMemo.key === key) return spMemo.val;
     const rows = new Map(); let mx = 0;
     for (const x of m1) {
       if (Math.floor(x.t / DAY) !== day || x.t >= end) continue;
@@ -215,7 +234,8 @@
       for (let r = a; r <= z; r++) { let o = rows.get(r); if (!o) rows.set(r, o = { b: 0, s: 0 }); o.b += x.v * bs / n; o.s += x.v * (1 - bs) / n; }
     }
     rows.forEach(o => { mx = Math.max(mx, o.b, o.s); });
-    return { rows, mx, dev: dev[ri] };
+    const val = { rows, mx, dev: dev[ri], ri, day };
+    spMemo = { key, val }; return val;
   }
 
   // ---------- рисование ----------
@@ -282,6 +302,36 @@
         for (let k = i; k <= j; k++) { const y = Math.round(Y(dev[k].poc)) + .5; if (k === i) ctx.moveTo(xl(k), y); else ctx.lineTo(xl(k), y); ctx.lineTo(xr(k), y); }
         ctx.stroke();
         i = j + 1;
+      }
+    }
+
+    // профиль объёма дня за свечами: горизонтальные полосы от начала сессии вправо, POC — жёлтая
+    if (show.vp) {
+      const step = Math.max(0.1, nice((yMax - yMin) / Math.max(20, ph / 4))), pr = sessionProfile(step);
+      if (pr && pr.rows.size) {
+        let i0 = pr.ri; while (i0 > 0 && Math.floor(bars[i0 - 1].t / DAY) === pr.day) i0--;
+        const xl = Math.max(0, X(i0) - view.bw / 2), maxW = Math.max(40, Math.min(pw * 0.45, (X(pr.ri) - xl) * 0.9 + 30));
+        let tm = 0; pr.rows.forEach(o => { tm = Math.max(tm, o.b + o.s); });
+        const rh = (ph - 12) / (yMax - yMin) * step, pocR = pr.dev ? Math.floor(pr.dev.poc / step) : -1;
+        pr.rows.forEach((o, r) => {
+          const y = Y((r + 1) * step); if (y > ph || y + rh < 0) return;
+          ctx.fillStyle = r === pocR ? 'rgba(232,197,71,.42)' : 'rgba(170,176,190,.2)';
+          ctx.fillRect(xl, y, maxW * (o.b + o.s) / tm, Math.max(1, rh - (rh > 3 ? 1 : 0)));
+        });
+      }
+    }
+    // VWAP дня и полосы ±1σ, ±2σ
+    if (show.vw) {
+      for (const [k, lw, al] of [[2, .8, .22], [-2, .8, .22], [1, 1, .5], [-1, 1, .5], [0, 1.8, .95]]) {
+        ctx.strokeStyle = `rgba(255,255,255,${al})`; ctx.lineWidth = lw; ctx.beginPath();
+        let pd = null;
+        for (let i = a; i <= z; i++) {
+          const v = vw[i]; if (!v) { pd = null; continue; }
+          const y = Y(v.m + k * v.sd), x = X(i);
+          if (pd !== v.day) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          pd = v.day;
+        }
+        ctx.stroke();
       }
     }
 
