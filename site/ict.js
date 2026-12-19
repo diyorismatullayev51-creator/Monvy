@@ -205,8 +205,8 @@
     const open = lv.filter(l => l.side === d && (l.sweptAt < 0 || l.sweptAt > since) && (l.p - entry) * d > 0)
       .sort((p, q) => (p.p - q.p) * d);
     const tg = fx ? open.find(l => (l.p - entry) * d >= fx.tpMin && (l.p - entry) * d <= fx.tpMax)
-      : open.find(l => (l.p - entry) * d >= P.minRR * risk);
-    const target = tg ? tg.p : entry + d * (fx ? fx.tpMin : 2 * risk);
+      : (P.tgSkip ? open.filter(l => (l.p - entry) * d >= P.minRR * risk)[P.tgSkip] : open.find(l => (l.p - entry) * d >= P.minRR * risk));   // P.tgSkip / P.fixRR — только для бэктеста
+    const target = P.fixRR && !fx ? entry + d * P.fixRR * risk : tg ? tg.p : entry + d * (fx ? fx.tpMin : 2 * risk);
     const blocker = fx ? open.find(l => (l.p - entry) * d < fx.tpMin) : null;   // ликвидность раньше цели
     const tight = fx ? (ext - stop) * d < 0 : false;                           // стоп ближе экстремума sweep
     for (let j = since + 1; j <= last; j++) {

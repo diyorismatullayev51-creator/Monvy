@@ -14,6 +14,8 @@ const { candles } = require('./feed.js');
 const TF = process.argv[2] && /^\d+m$/.test(process.argv[2]) ? process.argv[2] : '15m';
 const START = Date.parse((process.argv[3] && /^\d{4}-/.test(process.argv[3]) ? process.argv[3] : '2023-01-01') + 'T00:00:00Z');
 const NOTREND = process.argv.includes('--notrend');
+const argv = n => { const i = process.argv.indexOf(n); return i > 0 ? +process.argv[i + 1] : 0; };
+ICT.P.tgSkip = argv('--skip'); ICT.P.fixRR = argv('--fixrr');       // дальняя цель: --skip N (N-я ликвидность по счёту) или --fixrr R
 const OUT = process.argv.includes('--json') ? process.argv[process.argv.indexOf('--json') + 1] : null;
 const MS = { '5m': 3e5, '15m': 9e5 }[TF];
 const MAXSL = 15, WAIT = 6 * 36e5, BE_MOVE = 2.5;           // BE: прибыль > 2.5 $ по цене (лот 0.02 ≈ 5 $) → стоп на вход
