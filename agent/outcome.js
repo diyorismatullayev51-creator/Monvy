@@ -9,6 +9,7 @@
 'use strict';
 
 const { candles } = require('./feed.js');
+const { marketClosed } = require('./market.js');
 const TF = 3e5, WAIT = 6 * 36e5, KEEP = 14 * 864e5;
 const FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
 // Правила демо-счёта (лот 0.04, как на сайте по умолчанию):
@@ -34,7 +35,7 @@ function judge(ev, bs, now) {
   let filled = !!t.inZone, fillAt = filled ? at : null, be = false;
   const beMove = BE_R * Math.abs(t.entry - t.stop);                          // сколько цене пройти в плюс, чтобы стоп ушёл на вход (1.5R)
   for (const x of bs) {
-    if (x.t < at) continue;
+    if (x.t < at || marketClosed(x.t)) continue;
     if (!filled) {
       if (x.t - at > WAIT) return { res: 'cancel', closedAt: x.t };
       if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'cancel', closedAt: x.t };
