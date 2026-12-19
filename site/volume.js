@@ -759,9 +759,26 @@
       if (Math.abs(med - OFF) >= 0.35) { const d = med - OFF; OFF = med; AUTO = true; reoffset(d); offLabel(); }
     } catch (e) {} finally { tracking = false; }
   }
+  // Объём дня к норме: сумма 1h-объёмов с 00:00 UTC до начала текущего часа / среднее то же за 20 прошлых дней
+  async function relVol() {
+    try {
+      const k = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1h&limit=500`);
+      const now = Date.now(), h = new Date(now).getUTCHours(); if (h < 2) { $('rv').textContent = ''; return; }
+      const day0 = Math.floor(now / DAY) * DAY, by = new Map();
+      for (const x of k) {
+        const t = +x[0], d = Math.floor(t / DAY) * DAY, hh = new Date(t).getUTCHours(); if (hh >= h) continue;
+        by.set(d, (by.get(d) || 0) + +x[5]);
+      }
+      const today = by.get(day0) || 0, prev = [...by.entries()].filter(e => e[0] < day0 && e[0] >= day0 - 20 * DAY).map(e => e[1]);
+      if (prev.length < 5 || !today) return;
+      const r = Math.round(100 * today / (prev.reduce((a, b) => a + b, 0) / prev.length));
+      const el = $('rv'); el.textContent = `Объём ${r}%`; el.style.color = r < 70 ? '#ff9f43' : r > 130 ? '#4cc9f0' : '';
+      el.title = 'Объём дня с 00:00 UTC к среднему за 20 дней на то же время. Меньше 70% — тонкий рынок: уровни реагируют слабее, лучше меньше сделок.';
+    } catch (e) {}
+  }
   async function init(again) {
     try {
-      if (!again) { await autoOff(); connect(); setInterval(trackOff, 15000); }
+      if (!again) { await autoOff(); connect(); setInterval(trackOff, 15000); relVol(); setInterval(relVol, 600000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
       await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
