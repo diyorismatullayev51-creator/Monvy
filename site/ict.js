@@ -285,7 +285,7 @@
     // Идея: сначала по направлению старшего ТФ
     const fx = opts.fixed || null;
     const longI = idea(b, a, st, gs, lv, sw, 1, fx), shortI = idea(b, a, st, gs, lv, sw, -1, fx);
-    const main = bs.dir > 0 ? longI : bs.dir < 0 ? shortI : (longI.step >= shortI.step ? longI : shortI);
+    const main = opts.noTrend ? (longI.step > shortI.step ? longI : shortI.step > longI.step ? shortI : (bs.dir < 0 ? shortI : longI)) : bs.dir > 0 ? longI : bs.dir < 0 ? shortI : (longI.step >= shortI.step ? longI : shortI);   // opts.noTrend — только для бэктеста
     const d = main.d;
     const pd = bs.range && main.zone ? ((main.zone.lo + main.zone.hi) / 2 - bs.range.eq) * d < 0 : null;
     const sideName = d > 0 ? 'лонг' : 'шорт';
@@ -319,7 +319,7 @@
     if (main.dead) checks.push({ ok: false, text: `Последний сетап уже отработал: ${main.dead === 'цель' ? 'дошёл до цели' : 'выбит по стопу'}` });
 
     let trade = null;
-    if (main.step === 3 && bs.dir === d && vwOk && pOk && sOk) {
+    if (main.step === 3 && (opts.noTrend || bs.dir === d) && vwOk && pOk && sOk) {
       trade = {
         dir: d, entry: main.entry, stop: main.stop, target: main.target, rr: main.rr, i: main.i,
         targetName: NAMES[main.targetKind] ? NAMES[main.targetKind](d) : main.targetKind, inZone: main.inZone,
