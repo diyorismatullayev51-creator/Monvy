@@ -1136,7 +1136,7 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
-<script src="chart.js?v=41"></script>
+<script src="chart.js?v=42"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1695,6 +1695,7 @@ body,body::before{background:#000}
   // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
   // Виртуальный лот для подсчёта денег: из Настроек, иначе 0.04. Золото: 1 лот = 100 унций → 1 пипс (0.1 $) = 10 $ × лот.
   const vLot = () => num(sets.lot) || 0.04;
+  const mktClosed = () => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); };
   const usdS = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' $';
   const usd = p => usdS(p * 10 * vLot());
   // Деньги по закрытой сделке: путь цены × контракт × лот (старые итоги без move — по пипсам золота)
@@ -1708,6 +1709,7 @@ body,body::before{background:#000}
     const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], be: ['be', 'Б/У — стоп был на входе · 0 $'], open: ['', 'В сделке — ждём TP или SL'],
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
     if (r.res === 'open') { const t = safeTrade(e.trade), sy = symOf(e), px = sgPx[SYMS[sy].bn];
+      if (t && px && mktClosed()) return '<p class="sres">В сделке · рынок золота закрыт, прибыль не считаем</p>';
       if (t && px) { const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * lotE(e); return `<p class="sres ${v >= 0 ? 'tp' : 'sl'}">В сделке · сейчас ${usdS(v)}${r.be ? ' · стоп в Б/У' : ''}</p>`; } }
     return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
   }
@@ -1813,10 +1815,11 @@ body,body::before{background:#000}
       $('sg-active').innerHTML = '<h4>Активные сделки бота</h4>' + (act.length ? act.map(e => {
         const t = safeTrade(e.trade), d = t.side === 'BUY' ? 1 : -1, open = e.result && e.result.res === 'open', sy = symOf(e), px = sgPx[SYMS[sy].bn];
         let pl = '';
-        if (open && px) { const v = (px - t.entry) * d * SYMS[sy].c * lotE(e); pl = `<span class="pl ${v >= 0 ? 'up' : 'down'}">${usdS(v)}</span>`; }
+        if (open && px && mktClosed()) pl = '<span class="pl">рынок закрыт</span>';
+        else if (open && px) { const v = (px - t.entry) * d * SYMS[sy].c * lotE(e); pl = `<span class="pl ${v >= 0 ? 'up' : 'down'}">${usdS(v)}</span>`; }
         return `<div class="row"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b>${sy}</b>${chartTag(e)}<small>${escH(tz(e.at))}</small>` +
           `<span class="st">${open ? 'В сделке' : 'Ждёт вход (лимит)'}</span>${pl}` +
-          `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${fmt(t.target)}${px ? ' · сейчас ' + fmt(px) : ''}</span></div>`;
+          `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${fmt(t.target)}${px ? ' · ' + (mktClosed() ? 'PAXG (токен, золото закрыто) ' : 'сейчас ') + fmt(px) : ''}</span></div>`;
       }).join('') : '<p>Сейчас открытых сделок нет — бот ищет сетап.</p>');
       $('sg-note').textContent = `Сигналов: ${sig.length} · в сделке: ${k('open')} · ждут вход: ${k('wait')} · отменено (вход не исполнился): ${k('cancel')}. Лот ${vLot()}: стоп за экстремумом, максимум 150п = −${(150 * 10 * vLot()).toFixed(0)} $.` + (bal <= 0 ? ' Счёт слит — депозит закончился.' : '');
     }
