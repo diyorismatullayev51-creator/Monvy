@@ -4,7 +4,9 @@
    пузыри крупных сделок, поглощение, футпринт (цифры) при приближении. */
 (() => {
   'use strict';
-  const SYM = 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
+  const BTC = (new URLSearchParams(location.search).get('s') || localStorage.getItem('monvy-vol-sym')) === 'btc';
+  try { localStorage.setItem('monvy-vol-sym', BTC ? 'btc' : 'xau'); } catch (e) {}
+  const SYM = BTC ? 'BTCUSDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
   const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#c9ccd3', dn: '#6d717c',
     buy: '#4cc3e6', sell: '#ec4d82', buyM: 'rgba(76,195,230,.32)', sellM: 'rgba(236,77,130,.32)', poc: '#e8c547', abs: '#8b6cff',
     va: 'rgba(255,255,255,.055)', vaEdge: 'rgba(220,222,228,.55)' };
@@ -45,7 +47,7 @@
 
   // ---------- данные ----------
   // Сдвиг цены под котировки брокера (TradingView / FOREX.com): цена Binance + сдвиг, $. Хранится на телефоне.
-  let OFF = parseFloat(localStorage.getItem('monvy-vol-off')) || 0, AUTO = false;
+  let OFF = BTC ? 0 : parseFloat(localStorage.getItem('monvy-vol-off')) || 0, AUTO = false;
   const kbar = k => ({ t: +k[0], o: +k[1] + OFF, h: +k[2] + OFF, l: +k[3] + OFF, c: +k[4] + OFF, v: +k[5], b: +k[9] });
   async function loadM1() {
     const end = Date.now(), a = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000&endTime=${end - 1000 * M1}`);
@@ -94,7 +96,7 @@
       else g.push({ T: x.T, p: x.p, q: x.q, pq: x.p * x.q, buy: x.buy, born: 0 });
     }
     const qs = g.map(x => x.q).sort((a, b) => a - b);
-    bubThr = qs.length > 50 ? Math.max(qs[Math.floor(qs.length * 0.985)], 0.05) : Infinity;
+    bubThr = qs.length > 50 ? Math.max(qs[Math.floor(qs.length * (BTC ? 0.997 : 0.985))], 0.05) : Infinity;
     bubbles = g.filter(x => x.q >= bubThr);
   }
   function addTrade(x) {
@@ -673,6 +675,10 @@
     const n = parseFloat(String(v).replace(',', '.'));
     localStorage.setItem('monvy-vol-off', isFinite(n) ? n : 0); location.reload();
   };
+  $('sym').textContent = (BTC ? 'BTCUSDT' : 'XAUUSD') + ' \u00b7 Volume';
+  $('symsw').textContent = BTC ? 'XAU' : 'BTC';
+  $('symsw').onclick = () => { localStorage.setItem('monvy-vol-sym', BTC ? 'xau' : 'btc'); const u = new URL(location.href); u.searchParams.delete('s'); location.href = u; };
+  if (BTC) $('shift').style.display = 'none';
   $('sx').onclick = () => $('sheet').classList.remove('on');
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
 
@@ -718,6 +724,7 @@
     });
   }
   async function autoOff() {
+    if (BTC) return;
     if (parseFloat(localStorage.getItem('monvy-vol-off'))) return;      // ручной сдвиг важнее
     try {
       const [fx, bn] = await Promise.all([fxPx(4000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
@@ -741,7 +748,7 @@
   }
   const offLabel = () => { $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394'; };
   async function trackOff() {
-    if (tracking || parseFloat(localStorage.getItem('monvy-vol-off'))) return;    // ручной сдвиг важнее
+    if (BTC || tracking || parseFloat(localStorage.getItem('monvy-vol-off'))) return;    // ручной сдвиг важнее
     tracking = true;
     try {
       const [fx, bn] = await Promise.all([fxPx(3000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
