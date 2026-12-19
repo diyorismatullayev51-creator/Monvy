@@ -35,8 +35,8 @@ function stats(list) {
   const bars = (await candles(TF, { from: lo }, 'binance')).bars, daily = (await candles('1d', { from: lo }, 'binance')).bars;
   const A = atrArr(bars), dIdx = new Map(daily.map(d => [d.t, d]));
   const first = bars.findIndex(x => x.t >= START);
-  const res = { S1: [], S2: [], S2novol: [], S1novol: [] };
-  const busy = { S1: -1, S2: -1, S2novol: -1, S1novol: -1 };
+  const res = { S1: [], S2: [], S2novol: [], S1novol: [], S3a: [], S3b: [], S3nv: [] };
+  const busy = { S1: -1, S2: -1, S2novol: -1, S1novol: -1, S3a: -1, S3b: -1, S3nv: -1 };
   const avgVol = (i, n) => { let s = 0; for (let k = i - n; k < i; k++) s += bars[k].vol; return s / n; };
 
   for (let i = Math.max(first, 60); i < bars.length - 1; i++) {
@@ -55,6 +55,32 @@ function stats(list) {
     const volUp = avgVol(i, 20) > 0 && bars[i].vol >= 1.5 * avgVol(i, 20);
     const vol3 = (bars[i].vol + bars[i - 1].vol + bars[i - 2].vol) / 3 >= 1.3 * avgVol(i - 3, 20);
 
+    // S3 (видео «Smart Money»): уровень снят (прокол на объёме) → сжатие (3 узкие свечи) → импульс назад больше сжатия; вход на закрытии импульса,
+    // стоп за импульсной свечой, тейк 1.5R (S3a) / 2R (S3b); S3nv — то же без условия объёма (тейк 2R)
+    for (const [kind, rr, needVol] of [['S3a', 1.5, true], ['S3b', 2, true], ['S3nv', 2, false]]) {
+      if (i <= busy[kind]) continue;
+      let done = false;
+      for (const L of levels) {
+        if (done) break;
+        for (let j = i - 8; j <= i - 4 && !done; j++) {
+          const y = bars[j], aj = A[j]; if (!aj) continue;
+          const pierced = L.s > 0 ? y.high > L.p + 0.05 * aj : y.low < L.p - 0.05 * aj;
+          if (!pierced) continue;
+          if (bars.slice(j - 10, j).some(q => L.s > 0 ? q.high > L.p : q.low < L.p)) continue;      // уровень уже был тронут раньше — не свежий
+          if (needVol && !(y.vol >= 1.5 * avgVol(j, 20))) continue;
+          const sq = bars.slice(i - 3, i), sqAvg = sq.reduce((t, q) => t + (q.high - q.low), 0) / 3;
+          const sqHi = Math.max(...sq.map(q => q.high)), sqLo = Math.min(...sq.map(q => q.low));
+          const d = -L.s, rng = x.high - x.low;
+          const imp = L.s > 0 ? x.close < x.open && x.close < sqLo : x.close > x.open && x.close > sqHi;
+          if (!(sqAvg < 0.7 * a && imp && rng > 1.5 * sqAvg)) continue;
+          if (L.s > 0 ? x.close > L.p : x.close < L.p) continue;                                 // цена должна вернуться за уровень
+          const entry = x.close, stop = (L.s > 0 ? x.high : x.low) + L.s * 0.1 * a, risk = Math.abs(stop - entry);
+          if (risk <= 0.05 * a || risk > MAXSL) continue;
+          const r = judge(d, entry, stop, entry + d * rr * risk, bars, i + 1);
+          if (r) { res[kind].push({ at: x.t, r: r.r, d, risk }); busy[kind] = r.k; done = true; }
+        }
+      }
+    }
     // S2: прокол уровня и возврат (свеча i проколола и закрылась за уровнем), объём свечи ≥ 1.5 от среднего
     for (const kind of ['S2', 'S2novol']) {
       if (i <= busy[kind]) continue;
@@ -86,9 +112,9 @@ function stats(list) {
     }
   }
   console.log(`\nСтратегии Звездина · PAXG ${TF} · с ${new Date(START).toISOString().slice(0, 10)} · стоп ≤ ${MAXSL}$ · без фильтра тренда\n`);
-  const names = { S1: 'S1 отскок от PDH/PDL (с объёмом)', S1novol: 'S1 без условия объёма', S2: 'S2 захват ликвидности (с объёмом)', S2novol: 'S2 без условия объёма' };
+  const names = { S1: 'S1 отскок от PDH/PDL (с объёмом)', S1novol: 'S1 без условия объёма', S2: 'S2 захват ликвидности (с объёмом)', S2novol: 'S2 без условия объёма', S3a: 'S3 Smart Money, тейк 1.5R', S3b: 'S3 Smart Money, тейк 2R', S3nv: 'S3 без объёма, тейк 2R' };
   const COST = 0.25;      // спред+проскальзывание, $ на сделку (золото у брокера ≈ 0.2–0.3 $)
-  for (const k of ['S1', 'S1novol', 'S2', 'S2novol']) {
+  for (const k of ['S1', 'S1novol', 'S2', 'S2novol', 'S3a', 'S3b', 'S3nv']) {
     console.log(names[k].padEnd(36), stats(res[k]));
     console.log('   со спредом', COST + '$:', stats(res[k].map(t => ({ ...t, r: t.r - COST / t.risk }))), '· средний стоп', (res[k].reduce((a, t) => a + t.risk, 0) / Math.max(1, res[k].length)).toFixed(2) + '$');
     for (const y of [...new Set(res[k].map(t => new Date(t.at).getUTCFullYear()))]) console.log('   ' + y, stats(res[k].filter(t => new Date(t.at).getUTCFullYear() === y)));
