@@ -730,7 +730,7 @@
       brokerTick = q.live;
       $('sym').textContent = q.symbol + ' · Volume';
       $('px').textContent = q.value;
-      $('mt-volume').textContent = 'MT5 Bid · ' + q.status;
+      $('mt-volume').textContent = q.src + ' · ' + q.status;
       $('mt-volume').dataset.feed = q.kind;
       $('px').title = q.title;
       req();

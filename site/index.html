@@ -1172,8 +1172,8 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
-<script src="mt5-quote.js?v=1"></script>
-<script src="chart.js?v=43-mt5"></script>
+<script src="mt5-quote.js?v=2"></script>
+<script src="chart.js?v=44"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1587,7 +1587,7 @@ body,body::before{background:#000}
       $(id).dataset.feed = q.kind;
       $(id).title = q.title;
       $(id + '-bid').textContent = q.value;
-      $(id + '-time').textContent = 'MT5 Bid · ' + q.status;
+      $(id + '-time').textContent = q.src + ' · ' + q.status;
     }
     const el = $('mt-trail');
     if (!q.live || q.symbol !== trailSymbol) {

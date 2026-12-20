@@ -11,7 +11,7 @@ const now = 1800000000000;
 const quote = { source: 'mt5', symbol: 'XAUUSDm', tickAt: now - 900, bid: 3657.753, ask: 3657.983, digits: 3 };
 const connection = { url: 'https://test.invalid', key: 'fake-test-key' };
 const settle = () => new Promise(resolve => setImmediate(resolve));
-function fixture(config, response) {
+function fixture(config, response, extra = {}) {
   const listeners = {}, timers = new Map(), requests = [];
   let id = 0;
   const addEventListener = (name, callback) => { listeners[name] = callback; };
@@ -19,7 +19,7 @@ function fixture(config, response) {
   const window = { addEventListener };
   class Clock extends Date { static now() { return now; } }
   vm.runInNewContext(client, {
-    document, window, Date: Clock, navigator: { onLine: true }, AbortController, URL,
+    ...extra, document, window, Date: Clock, AbortSignal, navigator: { onLine: true }, AbortController, URL,
     localStorage: { getItem: key => key === 'monvy.bot' ? JSON.stringify(config) : '24.32' },
     fetch: async (url, init) => {
       requests.push({ url, ...init });
@@ -117,4 +117,25 @@ test('MetaApi retains tick time and a separate quote symbol without changing ord
   delete env.MONVY_QUOTE_SYMBOL; delete env.MONVY_SYMBOL;
   assert.equal(await module.exports.fxQuote(2500), null);
   assert.equal(requests.length, 2);
+});
+
+test('without MT5 server: Deriv tick is shown under its own name, and snapshot does not override it', async () => {
+  let sock;
+  class FakeWS { constructor(url) { sock = this; this.url = url; this.sent = []; } send(m) { this.sent.push(m); } close() {} }
+  const { feed } = fixture(null, () => ({ fx: quote }), { WebSocket: FakeWS });
+  await settle();
+  assert.match(sock.url, /^wss:\/\/ws\.derivws\.com\//);
+  assert.equal(feed.state.src, 'MT5 Bid');                       // сначала снимок MT5
+  sock.onmessage({ data: JSON.stringify({ tick: { quote: 3631.28, epoch: Math.floor(now / 1000) } }) });
+  assert.equal(feed.state.kind, 'live');
+  assert.equal(feed.state.src, 'Deriv');
+  assert.equal(feed.state.value, '3631.28');
+  sock.onmessage({ data: JSON.stringify({ tick: { quote: -1, epoch: 0 } }) });   // мусор игнорируем
+  assert.equal(feed.state.value, '3631.28');
+});
+test('Deriv and snapshot unavailable: Gold API is labelled as Gold API', async () => {
+  const { feed } = fixture(null, () => ({ price: 3630.5 }));
+  await settle();
+  assert.equal(feed.state.src, 'Gold API');
+  assert.equal(feed.state.value, '3630.50');
 });
