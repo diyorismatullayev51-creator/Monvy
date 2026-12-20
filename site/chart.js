@@ -77,6 +77,30 @@ window.MyChart = (() => {
   let opt = {}, fitPanes = () => {};
   // График виден (свои свечи или панели объёма под TradingView). На других страницах — не тратим батарею.
   const onScreen = () => !!(host && (host.clientWidth || (opt.volHost && opt.volHost.clientWidth)));
+  // The broker marker is a separate display layer. Never pass a broker tick to ICT or P&L.
+  let brokerLine = null, brokerTick = null;
+  function syncBrokerLine() {
+    if (!candles) return;
+    const q = isGold() && data.length ? window.MonvyQuote?.state.live : null;
+    if (!q && !brokerLine) return;
+    if (!q) {
+      candles.removePriceLine(brokerLine);
+      brokerLine = null; brokerTick = null;
+      candles.applyOptions({ lastValueVisible: true, priceLineVisible: true,
+        priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
+    } else {
+      if (!brokerTick || brokerTick.digits !== q.digits) {
+        candles.applyOptions({ lastValueVisible: false, priceLineVisible: false,
+          priceFormat: { type: 'price', precision: q.digits, minMove: 10 ** -q.digits } });
+      }
+      brokerTick = q;
+      if (!brokerLine) brokerLine = candles.createPriceLine({ price: q.bid, title: 'MT5 Bid',
+        color: '#38d9b1', lineWidth: 1, lineStyle: 2, axisLabelVisible: true });
+      else brokerLine.applyOptions({ price: q.bid });
+    }
+    redraw();
+  }
+
   function mount(el, opts = {}) {
     host = el; opt = opts;
     strip = opts.strip; sctx = strip.getContext('2d');
@@ -106,6 +130,10 @@ window.MyChart = (() => {
       // Автомасштаб захватывает стоп и тейк идеи — сделка сразу видна целиком, как позиция в TradingView.
       autoscaleInfoProvider: base => {
         const r = base(), t = show.ict && ict && ict.trade;
+        if (r && brokerTick && chart.timeScale().getVisibleLogicalRange()?.to >= data.length - 1) {
+          r.priceRange.minValue = Math.min(r.priceRange.minValue, brokerTick.bid);
+          r.priceRange.maxValue = Math.max(r.priceRange.maxValue, brokerTick.bid);
+        }
         if (!r || !t) return r;
         const lo = Math.min(t.stop, t.target), hi = Math.max(t.stop, t.target);
         r.priceRange.minValue = Math.min(r.priceRange.minValue, lo);
@@ -197,6 +225,7 @@ window.MyChart = (() => {
       redraw();
     });
     new ResizeObserver(redraw).observe(host);
+    window.MonvyQuote?.subscribe(syncBrokerLine);
     // Свободное движение как в TradingView: потянули вверх-вниз — выключаем автомасштаб, и график едет за пальцем
     let p0 = null;
     host.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY }; });
@@ -287,6 +316,7 @@ window.MyChart = (() => {
       fp.clear(); fpLoaded.clear(); fpPending.clear();
       day24 = +day.openPrice ? +day.openPrice + fxOff : data[0].open;
       smooth = null; if (smoothRaf) { cancelAnimationFrame(smoothRaf); smoothRaf = 0; } candles.setData(data.map(candle));
+      syncBrokerLine();
       setVolume(); setEma(); setVwap(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
       setTimeout(fitPanes, 0);
@@ -388,7 +418,7 @@ window.MyChart = (() => {
       host.appendChild(cdEl);
     }
     const b = data[data.length - 1];
-    const y = b && candles ? candles.priceToCoordinate(b.close) : null;
+    const y = b && candles ? candles.priceToCoordinate(brokerTick?.bid ?? b.close) : null;
     if (!b || y === null || !host.clientWidth || y < 0 || y > host.clientHeight - 40) { cdEl.hidden = true; return; }
     let left = Math.max(0, Math.round((b.t + TF_MS[tf] - Date.now()) / 1000));
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, z = n => String(n).padStart(2, '0');
@@ -931,7 +961,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${fxOff ? 'форекс ' + (fxMode === 'ручной' ? '(ручной ' : '(авто ') + (fxOff > 0 ? '+' : '') + fxOff + ')' : /^(XAU|PAXG)/.test(sym || '') ? 'Binance · форекс: ' + (fxWhy || 'нет') : FUTURES.has(sym) ? 'Binance Futures' : Object.values(FALLBACK).includes(sym) ? 'PAXG · запасной' : 'Binance'} <i class="lgdot"></i>${/^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${isGold() ? sym + ' · Binance' + (fxOff ? ' (' + (fxOff > 0 ? '+' : '') + fxOff + ')' : '') : 'Binance'} <i class="lgdot"></i>${/^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
@@ -1484,6 +1514,7 @@ window.MyChart = (() => {
     vwap = [];
     [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
     if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
+    syncBrokerLine();
     if (legend) legend.innerHTML = '';
     if (vlegend) vlegend.innerHTML = '';
     if (dlegend) dlegend.innerHTML = '';

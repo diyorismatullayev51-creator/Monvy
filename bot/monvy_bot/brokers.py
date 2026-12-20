@@ -3,6 +3,7 @@
 У обоих одинаковые методы, поэтому остальной код не знает, с кем работает.
 """
 import json
+import math
 import time
 import urllib.request
 
@@ -107,6 +108,22 @@ class MT5Broker:
         if not t:
             raise BrokerError(f"Нет цены по {symbol}.")
         return {"bid": t["bid"], "ask": t["ask"]}
+
+    def gold_tick(self, symbol):
+        """Read a tick without starting MT5 or changing the order path."""
+        if self.conn is None:
+            return None
+        t = self._j(
+            f"(lambda t, s: [t.bid, t.ask, getattr(t, 'time_msc', 0) or t.time * 1000, s.digits]"
+            f" if t and s else None)(mt5.symbol_info_tick({symbol!r}), mt5.symbol_info({symbol!r}))"
+        )
+        if not t:
+            return None
+        bid, ask, tick_at, digits = t
+        if not (0 < bid <= ask and math.isfinite(ask) and 0 < tick_at <= time.time() * 1000 + 5000):
+            return None
+        return {"source": "mt5", "symbol": symbol, "bid": bid, "ask": ask,
+                "tickAt": int(tick_at), "digits": int(digits)}
 
     def positions(self):
         rows = self._j("[p._asdict() for p in (mt5.positions_get() or [])]")

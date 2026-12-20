@@ -28,7 +28,7 @@
   const view = { right: 0, bw: 8 };                // правый край (индекс свечи, дробный) и ширина свечи в px
   let fly = null;                                  // анимация «пролёта» камеры
   let yMin = 0, yMax = 1, yInit = false;
-  let dirty = true, lastPx = null, prevPx = null;
+  let dirty = true, lastPx = null, prevPx = null, brokerTick = null;
   const profDisp = new Map(); let profStep = 0;
 
   // ---------- утилиты ----------
@@ -288,6 +288,9 @@
     let lo = Infinity, hi = -Infinity;
     for (let i = a; i <= z; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
     if (!isFinite(lo)) return;
+    if (brokerTick && z === bars.length - 1) {
+      lo = Math.min(lo, brokerTick.bid); hi = Math.max(hi, brokerTick.bid);
+    }
     const pad = Math.max((hi - lo) * 0.08, 0.5); lo -= pad; hi += pad;
     if (!yInit || target) { yMin = lo; yMax = hi; yInit = true; return; }
     const k = 0.22; const nmn = yMin + (lo - yMin) * k, nmx = yMax + (hi - yMax) * k;
@@ -423,13 +426,14 @@
 
     // последняя цена
     if (lastPx !== null) {
-      const lp = la && bars.length && la.t === bars[bars.length - 1].t ? la.c : lastPx;
+      const close = la && bars.length && la.t === bars[bars.length - 1].t ? la.c : lastPx;
+      const lp = brokerTick?.bid ?? close;
       const y = Math.round(Y(lp)) + .5;
       ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(236,238,242,.35)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - L.axis, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '600 11px Inter,system-ui,sans-serif'; const s = fmt(lp), tw = ctx.measureText(s).width + 10;
-      ctx.fillStyle = '#eceef2'; ctx.fillRect(W - L.axis + 3, y - 9, tw, 18);
-      ctx.fillStyle = '#0b0c10'; ctx.textAlign = 'left'; ctx.fillText(s, W - L.axis + 8, y + 0.5);
+      ctx.font = '600 11px Inter,system-ui,sans-serif'; const s = fmt(lp, brokerTick?.digits ?? 2), tw = ctx.measureText(s).width + 10;
+      ctx.fillStyle = brokerTick ? '#38d9b1' : '#eceef2'; ctx.fillRect(W - tw - 1, y - 9, tw, 18);
+      ctx.fillStyle = '#0b0c10'; ctx.textAlign = 'left'; ctx.fillText(s, W - tw + 4, y + 0.5);
     }
   }
 
@@ -547,8 +551,8 @@
 
   function setPx(p) {
     prevPx = lastPx; lastPx = p;
-    const el = $('px'); el.textContent = fmt(p);
-    if (prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
+    const el = $('px'); if (BTC) el.textContent = fmt(p);
+    if (BTC && prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
     const d = m1.length ? m1.filter(x => Math.floor(x.t / DAY) === Math.floor(m1[m1.length - 1].t / DAY)) : [];
     if (d.length) { const dl = d.reduce((s, x) => s + 2 * x.b - x.v, 0); $('dl').textContent = `Дельта дня ${dl >= 0 ? '+' : ''}${dl.toFixed(1)}`; $('dl').style.color = dl >= 0 ? C.buy : C.sell; }
     req();
@@ -705,7 +709,7 @@
   $('help').onclick = () => $('sheet').classList.add('on');
   $('shift').textContent = OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
   $('shift').onclick = () => {
-    const v = prompt('Сдвиг цены в $ (например -18), чтобы цены совпали с TradingView. 0 — выключить.', OFF);
+    const v = prompt(({en:'Binance candle offset in $. MT5 Bid stays unchanged. Enter 0 for auto.', tr:'Binance mumlarını dolar cinsinden kaydır. MT5 Bid değişmez. Otomatik için 0 gir.'}[window.MonvyLang?.lang] || 'Сдвиг свечей Binance в $. На MT5 Bid не влияет. 0 — авто.'), OFF);
     if (v === null) return;
     const n = parseFloat(String(v).replace(',', '.'));
     localStorage.setItem('monvy-vol-off', isFinite(n) ? n : 0); location.reload();
@@ -713,7 +717,26 @@
   $('sym').textContent = (BTC ? 'BTCUSDT' : 'XAUUSD') + ' \u00b7 Volume';
   $('symsw').textContent = BTC ? 'XAU' : 'BTC';
   $('symsw').onclick = () => { localStorage.setItem('monvy-vol-sym', BTC ? 'xau' : 'btc'); const u = new URL(location.href); u.searchParams.delete('s'); location.href = u; };
-  if (BTC) $('shift').style.display = 'none';
+  if (BTC) {
+    $('shift').style.display = 'none';
+    $('mt-help').textContent = 'BTCUSDT · Binance';
+  } else {
+    const lang = window.MonvyLang?.lang;
+    if (lang === 'en') $('mt-help').textContent = 'MT5 Bid comes from the broker. Candles, volume and the profile use Binance PAXGUSDT. Shifting their price scale leaves the MT5 quote unchanged.';
+    if (lang === 'tr') $('mt-help').textContent = 'MT5 Bid aracı kurumdan gelir. Mumlar, hacim ve profil Binance PAXGUSDT verilerini kullanır. Fiyat kaydırma MT5 kotasyonunu değiştirmez.';
+    $('flow-src').textContent = 'PAXGUSDT · Binance';
+    $('mt-volume').hidden = false;
+    window.MonvyQuote?.subscribe(q => {
+      brokerTick = q.live;
+      $('sym').textContent = q.symbol + ' · Volume';
+      $('px').textContent = q.value;
+      $('mt-volume').textContent = 'MT5 Bid · ' + q.status;
+      $('mt-volume').dataset.feed = q.kind;
+      $('px').title = q.title;
+      req();
+    });
+    window.MonvyQuote?.active(true);
+  }
   $('sx').onclick = () => $('sheet').classList.remove('on');
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
 
