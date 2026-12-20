@@ -307,6 +307,18 @@ button.tgl{-webkit-appearance:none;appearance:none}
 .blogo{width:30px;height:26px;fill:var(--rose);filter:drop-shadow(0 0 6px rgba(160,102,255,.6))}
 .pro{margin-left:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(160,102,255,.7);background:rgba(139,92,246,.1);color:var(--rose);font-weight:700;font-size:13px;letter-spacing:.5px;box-shadow:0 0 12px rgba(139,92,246,.3)}
 body.home .sessions,body.home .clock{display:none}
+.nwc{padding:14px 14px 10px}
+.nwh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nwf{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.nwf span{flex:1}
+.nwf button{background:var(--card2,#1b1f27);color:var(--ink);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;font-size:12px}
+.nwf button.on{background:#6d4cf0;border-color:#6d4cf0;color:#fff}
+.nwl{max-height:420px;overflow:auto}
+.nwd{font-size:11px;color:#9aa6b2;text-transform:uppercase;margin:10px 0 4px}
+.nwr{display:grid;grid-template-columns:44px 34px 12px 1fr;gap:8px;align-items:start;padding:7px 0;border-top:1px solid rgba(255,255,255,.05);font-size:13px}
+.nwr .tm{color:#9aa6b2}.nwr .cu{font-weight:700}.nwr .dot{width:9px;height:9px;border-radius:50%;margin-top:5px}
+.nwr .dot.High{background:#ef4444}.nwr .dot.Medium{background:#f59e0b}.nwr .dot.Low,.nwr .dot.Holiday{background:#64748b}
+.nwr small{display:block;color:#9aa6b2;font-size:11px;margin-top:2px}.nwr.past{opacity:.45}.nwr.gold .cu{color:#fbbf24}
+.nwn{font-size:11px;color:#9aa6b2;margin:8px 0 0}
 .ovc{padding:12px 12px 6px}
 .ovhead{display:flex;align-items:center;gap:14px}
 .ovhead a{display:grid;place-items:center;color:var(--ink)}
@@ -968,7 +980,13 @@ body,body::before{background:#000}
     <section class="page" id="page-home" hidden>
       <div class="hwrap">
         <div class="mcards" id="mkts"></div>
-        <div class="card ovc">
+        <div class="card nwc" id="nw-card">
+          <div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
+          <div class="nwf" id="nw-f"><button data-k="High" class="on">Высокая</button><button data-k="Medium">Средняя</button><button data-k="all">Все</button><span></span><button data-d="day" class="on">Сегодня</button><button data-d="week">Неделя</button></div>
+          <div class="nwl" id="nw-l"><p class="sig-empty">Загружаю…</p></div>
+          <p class="nwn">Время — твоё местное. Календарь обновляет бот раз в 30 минут.</p>
+        </div>
+        <div class="card ovc" id="ov-card" hidden>
           <div class="ovhead">
             <label class="ovsel"><select id="ov-sym" aria-label="Инструмент"><option value="xau">XAUUSD</option><option value="btc">BTCUSD</option><option value="eth">ETHUSD</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label>
             <a href="#chart" aria-label="Полный график"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/></svg></a>
@@ -1562,6 +1580,36 @@ body,body::before{background:#000}
     location.hash = '#chart';
   });
 
+
+  // ── Обзор: новости Forex Factory (копию календаря кладёт бот в ветку agent-data)
+  const NEWS_URL = 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/news.json';
+  let nwData = null, nwImp = 'High', nwSpan = 'day';
+  function nwRender() {
+    const box = $('nw-l'); if (!nwData) return;
+    const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const from = d0.getTime(), to = from + (nwSpan === 'day' ? 1 : 7) * 864e5;
+    const all = nwData.items, nx = all.find(x => x.imp === 'High' && x.t > now);
+    $('nw-next').textContent = nx ? `🔴 ${nx.cur} · через ${Math.max(0, Math.round((nx.t - now) / 6e4)) >= 60 ? Math.floor((nx.t - now) / 36e5) + ' ч ' + Math.round(((nx.t - now) % 36e5) / 6e4) + ' мин' : Math.round((nx.t - now) / 6e4) + ' мин'}` : 'красных новостей нет';
+    const list = all.filter(x => x.t >= from && x.t < to && (nwImp === 'all' || x.imp === nwImp || (nwImp === 'Medium' && x.imp === 'High')));
+    if (!list.length) { box.innerHTML = '<p class="sig-empty">Нет событий по этому фильтру.</p>'; return; }
+    let day = '', h = '';
+    for (const x of list) {
+      const dt = new Date(x.t), dk = dt.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+      if (nwSpan === 'week' && dk !== day) { day = dk; h += `<div class="nwd">${escH(dk)}</div>`; }
+      const det = [x.fc && 'прогноз ' + x.fc, x.prev && 'пред. ' + x.prev].filter(Boolean).join(' · ');
+      h += `<div class="nwr${x.t < now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
+    }
+    box.innerHTML = h;
+  }
+  async function nwLoad() {
+    try { const j = await fetch(NEWS_URL + '?t=' + Math.floor(Date.now() / 6e4)).then(r => r.ok ? r.json() : Promise.reject(r.status)); nwData = j; nwRender(); }
+    catch (e) { if (!nwData) $('nw-l').innerHTML = '<p class="sig-empty">Календарь ещё не загружен — бот положит его при следующем запуске.</p>'; }
+  }
+  $('nw-f').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.k) { nwImp = b.dataset.k; } else { nwSpan = b.dataset.d; }
+    $('nw-f').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k ? x.dataset.k === nwImp : x.dataset.d === nwSpan)); nwRender(); });
+  setInterval(() => { if (!document.hidden && !$('page-home').hidden) nwLoad(); }, 300000);
+
   // ── Обзор: мини-график (Binance spot, как карточки рынков)
   let ovChart = null, ovC, ovV, ovTf = '15m', ovTok = 0;
   const OVTZ = -new Date().getTimezoneOffset() * 60;
@@ -1581,7 +1629,7 @@ body,body::before{background:#000}
     return true;
   }
   async function ovLoad(fit) {
-    if (!ovMount() || $('page-home').hidden) return;
+    if ($('ov-card').hidden || !ovMount() || $('page-home').hidden) return;
     const tok = ++ovTok, m = MK.find(x => x.id === $('ov-sym').value);
     try {
       const k = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${m.sym}&interval=${ovTf}&limit=60`).then(r => r.json());
@@ -1974,7 +2022,7 @@ body,body::before{background:#000}
     if (isChart && !ready) { drawSymbol(); ready = true; }
     if (window.MonvyBot) MonvyBot.active(isBot);
     document.body.classList.toggle('home', page.id !== 'chart');
-    if (page.id === 'home') { loadMarkets(); ovLoad(true); }
+    if (page.id === 'home') { loadMarkets(); ovLoad(true); nwLoad(); }
     if (page.id === 'settings') fillSets();
     loadJournal();
     window.scrollTo(0, 0);

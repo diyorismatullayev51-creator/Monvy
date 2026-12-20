@@ -24,6 +24,7 @@ const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js')
 const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
 const { marketClosed } = require('./market.js');
+const { newsScan } = require('./news.js');
 const { fxQuote } = require('./fxquote.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
@@ -162,6 +163,7 @@ async function main() {
   const keep = Object.keys(journal.days).sort().slice(-14);
   journal.days = Object.fromEntries(keep.map(k => [k, journal.days[k]]));
   writeJson(path.join(DATA, 'journal.json'), journal);
+  try { console.log('Новости FF:', await newsScan(DATA)); } catch (e) { console.error('Новости FF не обновились:', e.message); }
 
   console.log(`\nДЕЙСТВИЕ: ${action.done ? 'сделка открыта' : 'без сделки'} — ${action.why}`);
   if (action.order) console.log('Заявка:', JSON.stringify(action.order));
