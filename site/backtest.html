@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Monvy · Бэктест</title>
+<title>Monvy · Бэктест стратегий</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -29,15 +29,51 @@ th,td{text-align:right;padding:5px 4px;border-bottom:1px solid #16171d}th:first-
 .p{color:var(--up)}.m{color:var(--dn)}
 svg.eq{width:100%;height:170px;display:block}
 .note{color:var(--mute);font-size:12.5px;line-height:1.5}
+.cmp td,.cmp th{padding:7px 4px}.cmp td:first-child b{display:block;font-size:13px}.cmp td:first-child small{font-size:11px}
+.best{background:rgba(76,195,230,.07)}.badge{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--up);color:#04161b;font-size:10.5px;font-weight:600;vertical-align:1px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mute);margin-top:6px}
+h3{font-size:15px;margin:18px 2px 0}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top"><a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
-    <div><h1>Бэктест ICT-бота</h1><small id="sub">загрузка…</small></div></div>
+    <div><h1>Бэктест стратегий</h1><small id="csub">загрузка…</small></div></div>
+  <div id="cmp"></div>
+  <h3>Smart Trend (ICT): подробно</h3><small id="sub" style="margin-left:2px">загрузка…</small>
   <div id="out"></div>
   <div class="card note"><b>Как читать.</b> R — риск одной сделки (расстояние до стопа). +1R значит, что сделка принесла столько же, сколько рискнули. Тест идёт по закрытым свечам без заглядывания вперёд; если стоп и тейк попали в одну свечу, считается стоп. Спред, проскальзывание и комиссии не учтены. Это история, а не обещание: прошлые результаты не гарантируют будущих.</div>
 </div>
+<script>
+// ── Сравнение всех стратегий (agent/btall.js в GitHub Actions пишет compare.json в ветку agent-data) ──
+fetch('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/compare.json?t=' + Date.now(), { cache: 'no-store' })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  const esc = x => String(x ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const f = (v, p = 1) => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(p), c = v => v > 0 ? 'p' : v < 0 ? 'm' : '';
+  const S = d.strategies.slice().sort((a, b) => (b.avgR ?? -9) - (a.avgR ?? -9));
+  const best = S.find(s => s.id === d.best);
+  const COL = ['#4cc3e6', '#e8c547', '#8b6cff', '#ec4d82', '#4fd1a5', '#f59e0b'];
+  document.getElementById('csub').textContent = `с ${d.start} · одна сделка за раз · посчитано ${d.made.slice(0, 10)}`;
+  // кривые по дате
+  const all = S.flatMap(s => s.curve.map(p => Date.parse(p[0])));
+  const t0 = Math.min(...all), t1 = Math.max(...all), vs = S.flatMap(s => s.curve.map(p => p[1]));
+  const W = 340, H = 180, mx = Math.max(1, ...vs), mn = Math.min(0, ...vs);
+  const X = t => 8 + (t - t0) * (W - 16) / Math.max(1, t1 - t0), Y = v => H - 10 - (v - mn) * (H - 20) / (mx - mn);
+  const lines = S.map((s, i) => `<polyline fill="none" stroke="${COL[i % COL.length]}" stroke-width="${s.id === d.best ? 2.4 : 1.4}" points="${s.curve.map(p => X(Date.parse(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`).join('');
+  document.getElementById('cmp').innerHTML = `
+  <div class="card"><h2>Какая стратегия работает лучше</h2>
+    ${best ? `<p class="note" style="margin:0 0 8px">Лучшая на истории: <b style="color:var(--ink)">${esc(best.name)} · ${esc(best.market)}</b> — ${f(best.avgR, 2)}R на сделку, PF ${best.pf}, ${best.n} сделок, просадка ${best.maxDD_R}R.</p>` : '<p class="note" style="margin:0 0 8px">Ни одна стратегия не прошла условие «≥ 30 сделок и PF > 1».</p>'}
+    <div style="overflow-x:auto;margin:0 -4px"><table class="cmp" style="min-width:520px"><tr><th>стратегия</th><th>сделок</th><th>винрейт</th><th>R</th><th>на сделку</th><th>PF</th><th>просадка</th></tr>
+    ${S.map(s => `<tr class="${s.id === d.best ? 'best' : ''}"><td><b>${esc(s.name)}${s.id === d.best ? '<span class="badge">лучшая</span>' : ''}</b><small>${esc(s.market)} · ${esc(s.tf)}</small></td><td>${s.n}</td><td>${s.winPct ?? '—'}%</td><td class="${c(s.totalR)}">${f(s.totalR)}</td><td class="${c(s.avgR)}">${f(s.avgR, 2)}</td><td>${s.pf ?? '—'}</td><td class="m">${s.maxDD_R ? '−' + s.maxDD_R : '0'}</td></tr>`).join('')}
+    <tr><td><b>Volume · AMT</b><small>график для ручного анализа</small></td><td colspan="6" style="text-align:left;color:var(--dim)">сигналов нет — бэктест не применим</td></tr></table></div>
+    ${d.errors && d.errors.length ? `<p class="note">Не посчитано: ${d.errors.map(esc).join('; ')}</p>` : ''}</div>
+  <div class="card"><h2>Накопленный результат, R</h2><svg class="eq" viewBox="0 0 ${W} ${H}"><line x1="8" x2="${W - 8}" y1="${Y(0)}" y2="${Y(0)}" stroke="#23242c"/>${lines}</svg>
+    <div class="lg">${S.map((s, i) => `<span><span style="color:${COL[i % COL.length]}">━</span> ${esc(s.name)} · ${esc(s.market)}</span>`).join('')}</div></div>
+  <div class="card"><h2>По годам, R</h2><div style="overflow-x:auto"><table><tr><th>стратегия</th>${[...new Set(S.flatMap(s => Object.keys(s.years)))].sort().map(y => `<th>${y}</th>`).join('')}</tr>
+    ${S.map(s => `<tr><td>${esc(s.name)} · ${esc(s.market)}</td>${[...new Set(S.flatMap(x => Object.keys(x.years)))].sort().map(y => { const v = s.years[y]; return `<td class="${v ? c(v.totalR) : ''}">${v ? f(v.totalR) : '—'}</td>`; }).join('')}</tr>`).join('')}</table></div>
+    <p class="note">«Лучшая» — наибольший средний результат на сделку среди стратегий с 30+ сделками и PF выше 1. Monvy агент здесь проверен по его правилам (EMA, RSI, MACD, ATR): спор агентов и решение Claude на истории повторить нельзя, поэтому живой результат будет отличаться. У ICT таймфрейм 15m, у CVD 1h, у агента 4H, поэтому сделок у них разное число.</p></div>`;
+}).catch(e => { document.getElementById('csub').textContent = 'сравнение ещё не посчитано: запустите «Monvy backtest all strategies» в GitHub Actions'; });
+</script>
 <script>
 fetch('backtest.json?v=' + Date.now()).then(r => r.json()).then(d => {
   const R = d.rows.map(x => ({ at: x[0], side: x[1], rr: x[2], kz: x[3], r: x[4], rb: x[5], usd: x[6] }));

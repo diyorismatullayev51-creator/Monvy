@@ -1,0 +1,45 @@
+name: Monvy backtest all strategies
+# Сравнение всех стратегий на истории с 2023 года (agent/btall.js).
+# Итог пишется в ветку agent-data (agent/data/compare.json) — его показывает страница «Бэктест».
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 0'          # раз в неделю, воскресенье
+  push:
+    paths:
+      - 'agent/btall.js'
+      - '.github/workflows/backtest.yml'
+permissions:
+  contents: write
+concurrency:
+  group: monvy-backtest
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Бэктест
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+        run: node agent/btall.js --out /tmp/compare.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Сохранить в agent-data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          for try in 1 2 3; do
+            rm -rf ad && git clone -q --depth 5 --branch agent-data "$REPO" ad
+            mkdir -p ad/agent/data && cp /tmp/compare.json ad/agent/data/compare.json
+            cd ad
+            git add agent/data/compare.json
+            git -c user.name="Monvy agent" -c user.email="agent@monvy.local" commit -q -m "Backtest all $(date -u +%Y-%m-%d)" || exit 0
+            git push -q origin agent-data && exit 0
+            cd ..
+            echo "Конфликт записи, повтор $try"
+          done
+          exit 1
