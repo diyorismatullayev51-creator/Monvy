@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   run:
+    # Остановить облачный запуск (и расход Claude): переменная репозитория MONVY_TEAM_OFF=1
+    if: vars.MONVY_TEAM_OFF != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

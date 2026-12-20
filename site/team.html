@@ -93,6 +93,15 @@ const num = x => x == null ? '—' : Number(x).toLocaleString('ru-RU', {maximumF
 const when = s => s ? new Date(String(s).replace(' ', 'T') + (/[+Z]/.test(String(s).slice(10)) ? '' : 'Z'))
   .toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '—';
 let J = null, cur = new URLSearchParams(location.search).get('s');
+// Выключатель в «Стратегиях» (хранится на этом телефоне): сигналы, созданные пока агент выключен, не показываются и не считаются
+let OFF = []; try { OFF = JSON.parse(localStorage.getItem('monvy-team-off') || '[]'); } catch (e) {}
+const isOff = () => OFF.length > 0 && OFF[OFF.length - 1][1] === null;
+const hidden = x => { const t = Date.parse(x.created_at); return OFF.some(([a, b]) => t >= a && (b === null || t < b)); };
+function calc(rows) {
+  const wins = rows.filter(x => x.status === 'WIN').length, losses = rows.filter(x => x.status === 'LOSS').length, closed = wins + losses;
+  return { wins, losses, closed, open: rows.filter(x => x.status === 'OPEN').length,
+    winrate_pct: closed ? Math.round(1000 * wins / closed) / 10 : null, profit_R: Math.round((wins * (J.rr || 2) - losses) * 100) / 100 };
+}
 
 function tabs() {
   $('tabs').innerHTML = J.markets.map(m =>
@@ -102,8 +111,8 @@ function tabs() {
 
 function show() {
   const mk = J.markets.find(m => m.symbol === cur) || {};
-  const rows = J.signals.filter(s => s.symbol === cur).reverse();
-  const st = (J.stats || {})[cur] || {};
+  const rows = J.signals.filter(s => s.symbol === cur && !hidden(s)).reverse();
+  const st = calc(rows);
   const err = J.last_run?.error || J.last_run?.markets?.[cur]?.error;
   $('mname').textContent = mk.name || cur;
 
@@ -120,7 +129,8 @@ function show() {
        : `<div class="grid"><div><div class="k">Цена</div><div class="v mono">${num(s.entry)}</div></div></div>`}
        <div class="reason">${esc(s.reason)}</div>
        <details><summary>Спор агентов</summary><p><b>Бык</b></p><pre>${esc(s.bull)}</pre><p><b>Медведь</b></p><pre>${esc(s.bear)}</pre></details>`
-    + (err ? `<p class="note warn">Последний запуск: ${esc(err)}</p>` : '');
+    + (err ? `<p class="note warn">Последний запуск: ${esc(err)}</p>` : '')
+    + (isOff() ? '<p class="note warn">Monvy агент выключен в «Стратегиях»: новые сигналы не показываются и не считаются.</p>' : '');
 
   $('stats').innerHTML = `
     <div><div class="k">Винрейт</div><div class="v">${st.winrate_pct != null ? st.winrate_pct + '%' : '—'}</div></div>
