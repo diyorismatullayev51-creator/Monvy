@@ -1,0 +1,31 @@
+name: Monvy agent team (4h)
+# Monvy агент: золото, биткоин, Nasdaq (QQQ). Разбор раз в 4 часа, после закрытия 4H-свечи.
+# Нужны секреты репозитория: ANTHROPIC_API_KEY и TWELVEDATA_API_KEY.
+on:
+  schedule:
+    - cron: '7 0,4,8,12,16,20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: monvy-team
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r team/requirements.txt
+      - name: Разбор рынков
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          DEPOSIT: ${{ vars.MONVY_TEAM_DEPOSIT }}
+          RISK_PCT: ${{ vars.MONVY_TEAM_RISK_PCT }}
+          SYMBOLS: ${{ vars.MONVY_TEAM_SYMBOLS }}
+        run: bash team/cloud.sh

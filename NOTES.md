@@ -16,6 +16,7 @@
 - Страницы: график ICT (`site/index.html`), Volume (`site/volume.html` + `volume.js`), Бэктест (`site/backtest.html`), сигналы, стратегии, облачный агент.
 - Бот (`agent/`, GitHub Actions `.github/workflows/agent.yml`, проверка каждые 5 минут, данные в ветке `agent-data`): золото, ICT 15m/5m на Binance PAXG, фильтр тренда 4H, стоп за экстремумом ≤ 15 $, тейк на ближайшей ликвидности ≥ 1R, фильтр DVWAP дня, безубыток при +1.5R. Дневные лимиты: ≤ 2 сделки, лот ≤ 0.04, цель дня +40 $, остановка при −3% эквити.
 - Торговля в MT5 через MetaApi: код есть, **выключен**. Учёт на сайте виртуальный.
+- **Monvy агент** (`team/`, страница `site/team.html`, карточка в «Стратегиях»; добавлен 20.12.2026): золото XAU/USD, биткоин BTC/USD, Nasdaq через QQQ, 4H. Команда: теханалитик (код: EMA50/200, RSI, MACD, ATR, уровни) → бык → медведь → судья (Claude API) → риск-менеджер (стоп 1.5×ATR, тейк 2R, объём под депозит) → журнал `agent/data/team.json` в ветке `agent-data`. Запуск: `.github/workflows/team.yml` раз в 4 часа. Нужны секреты `ANTHROPIC_API_KEY`, `TWELVEDATA_API_KEY`; необязательные переменные `MONVY_TEAM_DEPOSIT`, `MONVY_TEAM_RISK_PCT`, `MONVY_TEAM_SYMBOLS`. Тест без ключей: `MOCK=1 MONVY_DATA_DIR=/tmp/td python3 team/run.py --force`. Пользователь просил называть его «Monvy агент», без слов «ИИ агент». Реальные цены и ответы Claude ещё не проверялись.
 
 ## Volume (site/volume.js, сейчас v=24)
 - Золото (PAXG, сдвиг цены под форекс) и BTC (кнопка в шапке, `?s=btc`), ТФ 1m/5m/15m.
