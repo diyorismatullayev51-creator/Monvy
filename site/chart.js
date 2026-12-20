@@ -861,7 +861,7 @@ window.MyChart = (() => {
       // выход: красный только при стопе; тейк и «50/50» (безубыток) — зелёные
       if (z) tm.push({ time: z, position: 'inBar', shape: 'circle', color: x.res === 'sl' ? '#ef4444' : '#22c55e', text: x.res === 'sl' ? 'SL' : x.res === 'tp' ? 'TP' : 'BE', size: 2 });
     });
-    candles.setMarkers(divMarks(data, cvd).slice(-80).concat(tm).sort((p, q) => p.time - q.time));
+    candles.setMarkers(bare ? [] : divMarks(data, cvd).slice(-80).concat(tm).sort((p, q) => p.time - q.time));
   }
   let trMarks = [];
   function setTrades(l) { trMarks = l || []; markDiv(); }
@@ -892,7 +892,7 @@ window.MyChart = (() => {
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
-      const on = !!subOf() && chart.timeScale().options().barSpacing >= FP_SPACING;
+      const on = !bare && !!subOf() && chart.timeScale().options().barSpacing >= FP_SPACING;
       setFpMode(on);
       fit(canvas, ctx, host.clientWidth, host.clientHeight);
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
@@ -1548,6 +1548,14 @@ window.MyChart = (() => {
     ctx.restore();
   }
   function setTeam(t) { team = t; drawTeamLines(); redraw(); }
+  // Чистый вид для Monvy агента: только свечи и его сигнал — без EMA, объёмов, профиля, дня, дельты, футпринта и меток CVD
+  let bare = false;
+  function setBare(on) {
+    bare = !!on;
+    if (ema1) ema1.applyOptions({ visible: !bare }); if (ema2) ema2.applyOptions({ visible: !bare });
+    if (bare) { show.vp = false; show.day = false; panes(false, false); }
+    markDiv(); redraw();
+  }
 
   // ── Открытая позиция бота: вход / стоп / тейк линиями на графике ──
   // Бот считает по PAXG; если график идёт по фьючерсу (≈ на 20 $ выше), уровни сдвигаются на текущую разницу цен.
@@ -1581,5 +1589,5 @@ window.MyChart = (() => {
     return fpMode ? 'off' : 'on';
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks, setTeam };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks, setTeam, setBare };
 })();

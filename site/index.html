@@ -1512,7 +1512,7 @@ body,body::before{background:#000}
   }
   function showAgent() {
     const a = agentLast, el = $('agent');
-    el.hidden = !(a && a.at && current.id === 'xau');
+    el.hidden = !(a && a.at && current.id === 'xau') || view === 'team';   // в виде «Monvy агент» решения ICT-агента не показываем
     if (el.hidden) return;
     const when = new Date(a.at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const t0 = a.trade, act = a.action || {};
@@ -1944,9 +1944,15 @@ body,body::before{background:#000}
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
     if (own && view === 'team') $('q-src').textContent = TEAM_SYM[current.id] ? `Monvy агент · ${TEAM_SYM[current.id]} · 4H` : `Monvy агент не разбирает ${current.label}`;
     if (own) $('tv').innerHTML = ''; else drawTv();
+    // Вид «Monvy агент»: работает только агент из GitHub — без ICT, объёмов, профиля, дня, дельты и футпринта
+    const bare = own && view === 'team';
+    ['#tools .chip', '#fpb', '#dayb', '#vpb'].forEach(q => document.querySelectorAll(q).forEach(el => { el.hidden = bare || (el.id === 'vpb' || el.id === 'dayb' ? !own : false); }));
+    if (bare) { $('volpane').hidden = true; $('deltapane').hidden = true; $('panebar').hidden = true; $('aib').hidden = true; $('agent').hidden = true; }
     if (ana && ensureLw()) {
       MyChart.toggle('ict', view !== 'team');
-      MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta'));
+      if (MyChart.setBare) MyChart.setBare(bare);
+      if (bare) MyChart.panes(false, false);
+      else { MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta')); }
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
       const k = current.bn + '|' + tf;
