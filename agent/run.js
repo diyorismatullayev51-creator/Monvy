@@ -23,6 +23,8 @@ const { scan, print } = require('./signal.js');
 const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
+const { marketClosed } = require('./market.js');
+const { newsScan } = require('./news.js');
 const { fxQuote } = require('./fxquote.js');
 
 const DATA = process.env.MONVY_DATA_DIR || path.join(__dirname, 'data');   // в облаке — папка из ветки agent-data (там же журнал и дневные лимиты)
@@ -111,7 +113,9 @@ async function main() {
   const dayP = dayPnl(journal), dayDone = dayP >= DAY_TARGET;
   const STOP_WHY = `цель дня +${DAY_TARGET} $ взята (сегодня ${dayP >= 0 ? '+' : '−'}${Math.abs(dayP).toFixed(2)} $) — до завтра без новых сделок`;
   if (dayDone) console.log(STOP_WHY);
-  const sig = dayDone ? null : out.signal;
+  const closed = marketClosed(Date.now());
+  if (closed) console.log('Рынок золота закрыт (выходные) — новых сигналов нет');
+  const sig = dayDone || closed ? null : out.signal;
   if (sig && sig.trade && !sig.trade.lot) sig.trade.lot = lotFor('XAUUSD', +sig.trade.entry, +sig.trade.stop);   // лот демо-счёта: 0.02 или 0.01
   let action = { done: false, why: dayDone ? STOP_WHY : sig ? 'только сигнал: торговля выключена' : 'сигнала нет' };
 
@@ -145,10 +149,10 @@ async function main() {
   // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
   // Сканер сетапов с графика (золото 1m, BTC, ETH) выключен 17.12: на истории за 6 месяцев он не дал стабильного плюса.
   // Бот торгует только золото 15m и 5m (signal.js). Чтобы включить сканер снова — MONVY_CHART=1.
-  if (!dayDone && process.env.MONVY_CHART === '1') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs.filter(e => e.sym === 'XAUUSD')); }
+  if (!dayDone && !closed && process.env.MONVY_CHART === '1') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs.filter(e => e.sym === 'XAUUSD')); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
   // CVD-дивергенция по золоту 1h (экспериментальная, демо). Выключить на сервере: MONVY_CVD=0
-  if (!dayDone && process.env.MONVY_CVD !== '0') try { const cv = await cvdScan(journal); cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
+  if (!dayDone && !closed && process.env.MONVY_CVD !== '0') try { const cv = await cvdScan(journal); cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
   catch (e) { console.log('CVD-дивергенция не проверена:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   journal.events = journal.events.slice(-500);
@@ -159,6 +163,7 @@ async function main() {
   const keep = Object.keys(journal.days).sort().slice(-14);
   journal.days = Object.fromEntries(keep.map(k => [k, journal.days[k]]));
   writeJson(path.join(DATA, 'journal.json'), journal);
+  try { console.log('Новости FF:', await newsScan(DATA)); } catch (e) { console.error('Новости FF не обновились:', e.message); }
 
   console.log(`\nДЕЙСТВИЕ: ${action.done ? 'сделка открыта' : 'без сделки'} — ${action.why}`);
   if (action.order) console.log('Заявка:', JSON.stringify(action.order));

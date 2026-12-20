@@ -6,6 +6,7 @@
   'use strict';
   const BTC = (new URLSearchParams(location.search).get('s') || localStorage.getItem('monvy-vol-sym')) === 'btc';
   try { localStorage.setItem('monvy-vol-sym', BTC ? 'btc' : 'xau'); } catch (e) {}
+  const MKT_CLOSED = (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return !BTC && ((w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23)); })();
   const SYM = BTC ? 'BTCUSDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
   const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#c9ccd3', dn: '#6d717c',
     buy: '#4cc3e6', sell: '#ec4d82', buyM: 'rgba(76,195,230,.32)', sellM: 'rgba(236,77,130,.32)', poc: '#e8c547', abs: '#8b6cff',
