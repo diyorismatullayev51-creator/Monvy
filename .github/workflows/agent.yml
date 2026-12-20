@@ -26,6 +26,7 @@ jobs:
           METAAPI_TOKEN: ${{ secrets.METAAPI_TOKEN }}
           MONVY_ACCOUNT: ${{ vars.MONVY_ACCOUNT }}
           MONVY_SYMBOL: ${{ vars.MONVY_SYMBOL }}
+          MONVY_QUOTE_SYMBOL: ${{ vars.MONVY_QUOTE_SYMBOL }}
           MONVY_METAAPI_HOST: ${{ vars.MONVY_METAAPI_HOST }}
           MONVY_TRADE: ${{ vars.MONVY_TRADE }}
           MONVY_LOT: ${{ vars.MONVY_LOT }}

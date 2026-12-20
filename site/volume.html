@@ -56,14 +56,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sheet p b{color:var(--ink);font-weight:500}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .sheet .x{float:right;border:0;background:none;color:var(--mute);font-size:22px;line-height:1}
+#shift{width:auto;min-width:34px;flex-shrink:0;white-space:nowrap}
+#mt-volume:not([hidden]){display:block;font-size:11px;white-space:nowrap}
+#mt-volume[data-feed=live]{color:var(--buy)}
+#mt-volume[data-feed=snapshot]{color:#eabb72}
+@media(max-width:540px){
+  .top{display:grid;grid-template-columns:32px minmax(0,1fr) auto 40px auto 30px;gap:5px;padding:7px 7px 5px}
+  .ttl{grid-column:2/4;grid-row:1}.ttl b{font-size:14px}
+  .back,.help{width:30px;height:30px}
+  .px{grid-column:1/-1;grid-row:2;display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;width:100%;text-align:left}
+  .px b{font-size:15px}#dl{margin-left:auto;font-size:11px}#mt-volume:not([hidden]){font-size:10px}
+  #flow-src,#rv{font-size:10px}.ttl b,.ttl small{overflow-wrap:anywhere}
+  #help{grid-column:6}
+  .hint{white-space:normal;width:max-content;max-width:96%;text-align:center;font-size:11px}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top">
     <a class="back" href="./#chart" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
-    <div class="ttl"><b id="sym">XAUUSD · Volume</b><small>AMT · поток ордеров</small><small id="rv" style="display:block"></small></div>
-    <div class="px"><b id="px">—</b><small id="dl">—</small></div>
+    <div class="ttl"><b id="sym">XAUUSD · Volume</b><small id="flow-src">AMT · поток ордеров</small><small id="rv" style="display:block"></small></div>
+    <div class="px"><b id="px">—</b><small id="mt-volume" hidden>MT5</small><small id="dl">—</small></div>
     <button class="help" id="symsw" aria-label="Инструмент" style="min-width:40px;padding:0 6px;font-size:12px;font-weight:700">BTC</button>
     <button class="help" id="shift" aria-label="Сдвиг цены" style="min-width:34px;padding:0 6px;font-size:12px">Δ</button>
     <button class="help" id="help" aria-label="Что на графике">?</button>
@@ -95,8 +109,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <p><span class="sw" style="background:var(--abs)"></span><b>Поглощение</b> — сильная агрессия в одну сторону, а свеча закрылась в другую: кто-то крупный встал лимитными заявками и всё «съел».</p>
   <p><b>Цифры</b> — футпринт: на каждой цене внутри свечи объёмы продаж (слева) и покупок (справа). Нажали, и он появляется на текущем виде за последние 2 часа; в узкой свече показывается одно число (у какой стороны больше), в широкой — обе колонки. Приблизьте свечу (двойной тап или два пальца), чтобы увидеть больше.</p>
   <p><b>Дисбаланс</b> — режим как в профессиональном футпринте: сплошные голубые (покупки) и розовые (продажи) ячейки, где одна сторона сильнее другой в 3 раза и больше; белая рамка — 3 таких уровня подряд; жёлтая рамка — самый объёмный уровень свечи; кольцо — очень крупный объём на цене. </p>
-  <p>Данные — токен PAXG на Binance (1 PAXG = 1 унция золота). Цена почти как XAUUSD, а объёмы меньше, чем у настоящего золота. Это инструмент для анализа, не сигнал бота.</p>
+  <p id="mt-help">Котировка MT5 Bid поступает от брокера. Свечи, объёмы и профиль строятся по PAXGUSDT на Binance. Сдвиг меняет шкалу этих данных. Котировка MT5 остаётся без поправки.</p>
 </div></div>
-<script src="volume.js?v=25"></script>
+<script src="mt5-quote.js?v=1"></script>
+<script src="volume.js?v=26-mt5"></script>
 </body>
 </html>

@@ -767,6 +767,14 @@ body,body::before{background:#000}
 .side,.card,.scard,.mcard,.bkpi div,.segtop{background:#000!important}
 .bar,.tabbar{background:rgba(0,0,0,.86)!important}
 .idea,.fs,.vpb,.auto,.vsel{background:rgba(0,0,0,.92)!important}
+#mt-card small,#mt-chart small{display:block;color:var(--mute);font:500 11px/1.35 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#mt-card[data-feed=live] small,#mt-chart[data-feed=live] small{color:var(--up)}
+#mt-card[data-feed=snapshot] small,#mt-chart[data-feed=snapshot] small{color:#eabb72}
+#mt-chart{margin-left:auto;text-align:right;font:600 17px/1.12 var(--num);font-variant-numeric:tabular-nums}
+#mt-card{padding:10px 11px}#mt-card small{font-size:10px;overflow-wrap:anywhere}
+#mt-card .trail{display:flex;min-height:29px;align-items:center;color:var(--mute);font-size:11px}
+#mt-card .trail svg{height:24px;margin-top:3px}
+@media(max-width:455px){.head .view{max-width:100%;overflow-x:auto}.head .view button{flex:none}#mt-chart{font-size:15px}#mt-chart small{font-size:10px}}
 </style>
 </head>
 <body>
@@ -878,7 +886,8 @@ body,body::before{background:#000}
         <div class="col">
           <div class="card" id="chart-card">
             <div class="head">
-              <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small></div>
+              <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small>
+                <span id="mt-chart" hidden><span id="mt-chart-bid">—</span><small id="mt-chart-time">MT5</small></span></div>
               <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="team" aria-selected="false">Monvy агент</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
               <div class="tabs" role="tablist" id="tabs" hidden></div>
             </div>
@@ -980,7 +989,9 @@ body,body::before{background:#000}
 
     <section class="page" id="page-home" hidden>
       <div class="hwrap">
-        <div class="mcards" id="mkts"></div>
+        <div class="mcards" id="mkts">
+          <button class="mcard" id="mt-card" data-go="xau"><b id="mt-gold">XAUUSD</b><span class="pr" id="mt-card-bid">—</span><small id="mt-card-time">MT5</small><span class="trail" id="mt-trail"></span></button>
+        </div>
         <div class="card nwc" id="nw-card">
           <div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
           <div class="nwf" id="nw-f"><button data-k="High" class="on">Высокая</button><button data-k="Medium">Средняя</button><button data-k="all">Все</button><span></span><button data-d="day" class="on">Сегодня</button><button data-d="week">Неделя</button></div>
@@ -1161,7 +1172,8 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
-<script src="chart.js?v=42"></script>
+<script src="mt5-quote.js?v=1"></script>
+<script src="chart.js?v=43-mt5"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1422,7 +1434,7 @@ body,body::before{background:#000}
         return { fixed: { stop: sets.sl * spec.pip, tpMin: sets.tp1 * spec.pip, tpMax: sets.tp2 * spec.pip } };
       },
       onTick: q => {
-        $('q-px').textContent = fmt(q.price);
+        if (current.id !== 'xau') $('q-px').textContent = fmt(q.price);
         lastPx = q.price; renderBot();
         const ch = $('q-ch');
         ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '%';
@@ -1466,7 +1478,7 @@ body,body::before{background:#000}
     const lot = p && p.lot ? p.lot : 0.01, ctr = spec ? spec.contract : 1;
     const pnl = (cur - t.entry) * t.dir * ctr * lot;
     $('aib-row').innerHTML = `<div class="sym"><b>${QN[current.id][0]}</b><span class="sd ${t.dir > 0 ? 'buy' : 'sell'}">${t.dir > 0 ? 'LONG' : 'SHORT'}</span></div>` +
-      `<div><small>Вход</small><b>${f(t.entry)}</b></div><div><small>Текущая</small><b>${f(cur)}</b></div>` +
+      `<div><small>Вход</small><b>${f(t.entry)}</b></div><div><small>${current.id === 'xau' ? 'Binance · ICT' : 'Текущая'}</small><b>${f(cur)}</b></div>` +
       `<div><small>TP</small><b>${f(t.target)}</b></div><div><small>SL</small><b>${f(t.stop)}</b></div>` +
       `<div><small>P&L ${lot}</small><b class="${pnl >= 0 ? 'up' : 'down'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}$</b></div>`;
   }
@@ -1563,12 +1575,46 @@ body,body::before{background:#000}
     const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 72).toFixed(1)},${(28 - (v - lo) / k * 26).toFixed(1)}`).join(' ');
     return `<svg viewBox="0 0 72 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? '#4fd1a5' : '#ff6b7f'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
   };
+  // A live trail is built only from verified terminal ticks. No synthetic PAXG return.
+  const goldTicks = [];
+  let trailSymbol = '', lastTickAt = 0;
+  function renderGold(q) {
+    $('mt-gold').textContent = q.symbol;
+    const option = $('q-sel').querySelector('option[value="xau"]');
+    if (option && option.textContent !== q.symbol) option.textContent = q.symbol;
+    if (current.id === 'xau') $('q-px').textContent = q.value;
+    for (const id of ['mt-card', 'mt-chart']) {
+      $(id).dataset.feed = q.kind;
+      $(id).title = q.title;
+      $(id + '-bid').textContent = q.value;
+      $(id + '-time').textContent = 'MT5 Bid · ' + q.status;
+    }
+    const el = $('mt-trail');
+    if (!q.live || q.symbol !== trailSymbol) {
+      goldTicks.length = 0; lastTickAt = 0; trailSymbol = q.symbol;
+      el.textContent = q.ask ? 'Ask ' + q.ask : '';
+    }
+    if (!q.live || lastTickAt === q.live.tickAt) return;
+    lastTickAt = q.live.tickAt;
+    goldTicks.push(q.live.bid);
+    if (goldTicks.length > 24) goldTicks.shift();
+    if (goldTicks.length > 1 && Math.max(...goldTicks) > Math.min(...goldTicks))
+      el.innerHTML = spark(goldTicks, q.live.bid >= goldTicks[0]);
+    else el.textContent = 'Ask ' + q.live.ask.toFixed(q.live.digits);
+  }
+  function goldFeed() {
+    const ownGold = !$('page-chart').hidden && current.id === 'xau' && view !== 'tv';
+    $('mt-chart').hidden = !ownGold;
+    if (ownGold) $('q-px').textContent = window.MonvyQuote?.state.value || '—';
+    window.MonvyQuote?.active(!$('page-home').hidden || ownGold);
+  }
+  window.MonvyQuote?.subscribe(renderGold);
   let mkAt = 0;
   async function loadMarkets() {
-    if (Date.now() - mkAt < 30e3 && $('mkts').children.length) return;
+    if (Date.now() - mkAt < 30e3 && $('mkts').children.length > 1) return;
     mkAt = Date.now();
     const api = 'https://data-api.binance.vision/api/v3';
-    const rows = await Promise.all(MK.map(async m => {
+    const rows = await Promise.all(MK.filter(m => m.id !== 'xau').map(async m => {
       try {
         const [t, k] = await Promise.all([
           fetch(`${api}/ticker/24hr?symbol=${m.sym}`).then(r => r.json()),
@@ -1579,7 +1625,8 @@ body,body::before{background:#000}
           `<span class="ch ${up ? 'up' : 'down'}">${up ? '+' : ''}${ch.toFixed(2)}%</span>${Array.isArray(k) ? spark(k.map(x => +x[4]), up) : ''}</button>`;
       } catch (e) { return ''; }
     }));
-    $('mkts').innerHTML = rows.join('') || '<p class="sig-empty">Не удалось получить цены Binance.</p>';
+    $('mkts').querySelectorAll('[data-go]:not(#mt-card)').forEach(card => card.remove());
+    $('mkts').insertAdjacentHTML('beforeend', rows.join(''));
   }
   $('mkts').addEventListener('click', e => {
     const b = e.target.closest('[data-go]');
@@ -1991,6 +2038,7 @@ body,body::before{background:#000}
     paneShow(ana);
     $('aib').hidden = !ana;
     $('idea').hidden = true;
+    goldFeed();
     $('q-name').textContent = current.label;
     $('q-sel').value = current.id; $('q-ic').textContent = QN[current.id][1];
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
@@ -2079,6 +2127,7 @@ body,body::before{background:#000}
     if (isChart && !ready) { drawSymbol(); ready = true; }
     if (window.MonvyBot) MonvyBot.active(isBot);
     document.body.classList.toggle('home', page.id !== 'chart');
+    goldFeed();
     if (page.id === 'home') { loadMarkets(); ovLoad(true); nwLoad(); }
     if (page.id === 'settings') fillSets();
     loadJournal();

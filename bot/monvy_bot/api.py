@@ -5,8 +5,33 @@
 """
 import hmac
 import json
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+def _gold_tick(bot):
+    """Only the configured terminal can choose the symbol. Never return a paper price."""
+    if bot.broker.kind != "mt5":
+        return 503, {"error": "mt5_unavailable"}
+    configured = bot.cfg.get("quote_symbol")
+    symbols = [configured] if configured is not None else [m.get("symbol") for m in bot.cfg.get("markets", [])]
+    gold = {s for s in symbols if isinstance(s, str) and re.fullmatch(r"XAUUSD[\w.-]{0,12}", s, re.ASCII)}
+    if len(gold) != 1:
+        return 422, {"error": "configure_quote_symbol"}
+    # The trading loop owns this connection. Skip an update if the loop is busy.
+    if not bot.lock.acquire(blocking=False):
+        return 503, {"error": "mt5_busy"}
+    try:
+        tick = bot.broker.gold_tick(next(iter(gold)))
+        if tick is not None:
+            return 200, tick
+    except Exception:
+        # Terminal errors may include private connection details.
+        pass
+    finally:
+        bot.lock.release()
+    return 503, {"error": "no_tick"}
 
 
 def serve(bot, port, key):
@@ -36,6 +61,10 @@ def serve(bot, port, key):
         def do_GET(self):
             if self.path.rstrip("/") == "/api/health":
                 return self._send(200, {"ok": True})
+            if self.path.rstrip("/") == "/api/quote":
+                if self._authorized():
+                    self._send(*_gold_tick(bot))
+                return
             if self.path.rstrip("/") != "/api/status":
                 return self._send(404, {"error": "нет такого адреса"})
             if self._authorized():
