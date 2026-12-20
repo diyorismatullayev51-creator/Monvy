@@ -892,7 +892,8 @@ window.MyChart = (() => {
       const r = chart.timeScale().getVisibleLogicalRange();
       if (!r) return;
       const from = Math.max(0, Math.floor(r.from)), to = Math.min(data.length - 1, Math.ceil(r.to));
-      const on = !bare && !!subOf() && chart.timeScale().options().barSpacing >= FP_SPACING;
+      // Футпринт на этом графике выключен (20.12, пользователь: он есть на странице Volume) — ни в ICT, ни в Monvy агенте
+      const on = FP_ON && !bare && !!subOf() && chart.timeScale().options().barSpacing >= FP_SPACING;
       setFpMode(on);
       fit(canvas, ctx, host.clientWidth, host.clientHeight);
       if (on) { drawFootprint(from, to, host.clientWidth - chart.priceScale('right').width()); ensureFootprint(from, to); }
@@ -1550,6 +1551,7 @@ window.MyChart = (() => {
   function setTeam(t) { team = t; drawTeamLines(); redraw(); }
   // Чистый вид для Monvy агента: только свечи и его сигнал — без EMA, объёмов, профиля, дня, дельты, футпринта и меток CVD
   let bare = false;
+  const FP_ON = false;
   function setBare(on) {
     bare = !!on;
     if (ema1) ema1.applyOptions({ visible: !bare }); if (ema2) ema2.applyOptions({ visible: !bare });
