@@ -1,0 +1,55 @@
+{
+ "signals": [],
+ "next_id": 1,
+ "last_run": {
+  "at": "2026-12-20T08:46:38+00:00",
+  "markets": {},
+  "error": "Нет ключей в секретах GitHub: TWELVEDATA_API_KEY, ANTHROPIC_API_KEY"
+ },
+ "updated_at": "2026-12-20T08:46:38+00:00",
+ "interval": "4h",
+ "rr": 2.0,
+ "markets": [
+  {
+   "symbol": "XAU/USD",
+   "name": "Золото",
+   "unit": "лот"
+  },
+  {
+   "symbol": "BTC/USD",
+   "name": "Биткоин",
+   "unit": "BTC"
+  },
+  {
+   "symbol": "QQQ",
+   "name": "Nasdaq-100 (QQQ)",
+   "unit": "акций"
+  }
+ ],
+ "stats": {
+  "XAU/USD": {
+   "wins": 0,
+   "losses": 0,
+   "open": 0,
+   "closed": 0,
+   "winrate_pct": null,
+   "profit_R": 0.0
+  },
+  "BTC/USD": {
+   "wins": 0,
+   "losses": 0,
+   "open": 0,
+   "closed": 0,
+   "winrate_pct": null,
+   "profit_R": 0.0
+  },
+  "QQQ": {
+   "wins": 0,
+   "losses": 0,
+   "open": 0,
+   "closed": 0,
+   "winrate_pct": null,
+   "profit_R": 0.0
+  }
+ }
+}
