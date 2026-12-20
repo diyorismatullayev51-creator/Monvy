@@ -867,7 +867,7 @@ body,body::before{background:#000}
           <div class="card" id="chart-card">
             <div class="head">
               <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small></div>
-              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="tv" aria-selected="false">TradingView</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
+              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="tv" aria-selected="false">TradingView</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="team" aria-selected="false">Monvy агент</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
               <div class="tabs" role="tablist" id="tabs" hidden></div>
             </div>
             <div class="tools" id="tools">
@@ -1411,7 +1411,7 @@ body,body::before{background:#000}
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
     });
-    lwReady = true; if (chartPos && MyChart.setPosition) MyChart.setPosition(chartPos); if (MyChart.setTrades) MyChart.setTrades(chartTr);
+    lwReady = true; if (chartPos && MyChart.setPosition) MyChart.setPosition(view === 'team' ? null : chartPos); if (MyChart.setTrades) MyChart.setTrades(view === 'team' ? [] : chartTr); applyTeam();
     return true;
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
@@ -1489,7 +1489,8 @@ body,body::before{background:#000}
   });
   // Вид для Золота/BTC/ETH: свой график с анализом или TradingView с инструментами рисования (настоящий XAUUSD).
   // ICT — свой график (библиотека TradingView) со стратегией на нём; TradingView — настоящий форекс-график без стратегии
-  let view = load('monvy-view') === 'tv' ? 'tv' : 'own';
+  // Monvy агент — тот же свой график, но вместо разметки ICT на нём последний сигнал Monvy агента по этой паре
+  let view = ['tv', 'team'].includes(load('monvy-view')) ? load('monvy-view') : 'own';
   $('view').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b && b.dataset.v === 'vol') { location.href = 'volume.html'; return; }
@@ -1680,6 +1681,20 @@ body,body::before{background:#000}
   let teamWin = []; try { teamWin = JSON.parse(localStorage.getItem('monvy-team-off') || '[]'); } catch (e) { /* приватный режим */ }
   const teamOff = () => teamWin.length > 0 && teamWin[teamWin.length - 1][1] === null;
   let teamJ = null;
+  const TEAM_SYM = { xau: 'XAU/USD', btc: 'BTC/USD' };
+  // Последний сигнал Monvy агента по выбранной паре — на график (только в виде «Monvy агент»)
+  function applyTeam() { try { applyTeam0(); } catch (e) { /* до инициализации страницы */ } }
+  function applyTeam0() {
+    if (!window.MyChart || !MyChart.setTeam || !lwReady) return;
+    const j = teamJ, w = teamWin;
+    if (view !== 'team' || !j || !TEAM_SYM[current.id]) { MyChart.setTeam(null); if (view !== 'team') { MyChart.setPosition(chartPos); MyChart.setTrades(chartTr); } return; }
+    const s = j.signals.filter(x => x.symbol === TEAM_SYM[current.id] && !inWin(w, { at: x.created_at })).pop();
+    if (!s) { MyChart.setTeam(null); return; }
+    const step = { '1h': 3600, '4h': 14400, '1day': 86400 }[s.interval] || 14400;
+    MyChart.setTeam({ decision: s.decision, confidence: s.confidence, entry: +s.entry, stop: s.stop_loss, target: s.take_profit, status: s.status,
+      time: Date.parse(String(s.candle_time).replace(' ', 'T') + (/[+Z]/.test(String(s.candle_time).slice(10)) ? '' : 'Z')) / 1000 + step });
+    MyChart.setPosition(null); MyChart.setTrades([]);
+  }
   function paintTeam() {
     const b = $('team-tgl'); if (!b) return; const off = teamOff();
     b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
@@ -1698,7 +1713,7 @@ body,body::before{background:#000}
     paintTeam();
   });
   fetch('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/team.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(r => r.ok ? r.json() : null).then(j => { teamJ = j; paintTeam(); }).catch(() => {});
+    .then(r => r.ok ? r.json() : null).then(j => { teamJ = j; paintTeam(); applyTeam(); }).catch(() => {});
   // Ручное закрытие сделок демо-счёта: хранится на этом телефоне (localStorage), бот об этом не знает
   const ekey = e => e.id || (e.at + '|' + symOf(e));
   let manClosed = {}; try { manClosed = JSON.parse(localStorage.getItem('monvy-closed') || '{}'); } catch (e) { /* приватный режим */ }
@@ -1802,11 +1817,11 @@ body,body::before{background:#000}
   function syncChartPos(ev) {
     const e = ev.find(x => x.trade && +x.trade.entry && symOf(x) === 'XAUUSD' && ['open', 'wait'].includes((x.result && x.result.res) || 'wait'));
     chartPos = e ? { side: e.trade.side, entry: +e.trade.entry, stop: +e.trade.stop, target: +e.trade.target, wait: !(e.result && e.result.res === 'open') } : null;
-    if (window.MyChart && MyChart.setPosition) MyChart.setPosition(chartPos);
+    if (window.MyChart && MyChart.setPosition) MyChart.setPosition(view === 'team' ? null : chartPos);
     // Точки входа и выхода бота: вход зелёный, выход красный только по стопу (тейк и безубыток — зелёные)
     chartTr = ev.filter(x => x.trade && symOf(x) === 'XAUUSD' && x.origin !== 'chart' && x.result && x.result.fillAt)
       .map(x => ({ fill: x.result.fillAt, closed: ['tp', 'sl', 'be'].includes(x.result.res) ? x.result.closedAt : 0, res: x.result.res }));
-    if (window.MyChart && MyChart.setTrades) MyChart.setTrades(chartTr);
+    if (window.MyChart && MyChart.setTrades) MyChart.setTrades(view === 'team' ? [] : chartTr);
   }
   let chartTr = [];
   function renderSignals() {
@@ -1914,7 +1929,7 @@ body,body::before{background:#000}
   let shownKey = '';
   function drawChart(keep) {
     showAgent();
-    const ana = !!current.bn, own = ana && view === 'own';
+    const ana = !!current.bn, own = ana && view !== 'tv';
     $('view').hidden = !ana;
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
@@ -1927,9 +1942,10 @@ body,body::before{background:#000}
     $('q-name').textContent = current.label;
     $('q-sel').value = current.id; $('q-ic').textContent = QN[current.id][1];
     $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
+    if (own && view === 'team') $('q-src').textContent = TEAM_SYM[current.id] ? `Monvy агент · ${TEAM_SYM[current.id]} · 4H` : `Monvy агент не разбирает ${current.label}`;
     if (own) $('tv').innerHTML = ''; else drawTv();
     if (ana && ensureLw()) {
-      MyChart.toggle('ict', true);
+      MyChart.toggle('ict', view !== 'team');
       MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta'));
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
@@ -1937,6 +1953,7 @@ body,body::before{background:#000}
       if (!(keep && k === shownKey)) { src = current.bn; MyChart.load(current.bn, tf); }
       shownKey = k;
     } else { shownKey = ''; if (lwReady) MyChart.pause(); }
+    applyTeam();
   }
 
   function drawSymbol() {

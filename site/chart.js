@@ -875,6 +875,7 @@ window.MyChart = (() => {
     if (!data.length) return;
     setDelta();
     if (pos) syncPos();
+    if (team) drawTeamLines();
     volume.setData(data.map((_, i) => volBar(i)));
     volBuy.setData(data.map((_, i) => buyBar(i)));
     volMa.setData(data.map((_, i) => maPoint(i)).filter(Boolean));
@@ -898,6 +899,7 @@ window.MyChart = (() => {
       if (!on) drawDay(host.clientWidth - chart.priceScale('right').width(), from, to);
       if (!on) drawProfile(from, to, host.clientWidth - chart.priceScale('right').width());   // при футпринте профиль не нужен — цифры и так по ценам
       drawAnalysis(host.clientWidth - chart.priceScale('right').width());
+      drawTeam(host.clientWidth - chart.priceScale('right').width());
       drawDrawings(host.clientWidth - chart.priceScale('right').width());
       drawStrip(from, to);
       drawLegend();
@@ -1477,7 +1479,7 @@ window.MyChart = (() => {
   function pause() { ++token; stop(); clearAll(); }
   // Убираем всё от прошлой пары/таймфрейма, чтобы старые свечи и старая сделка не висели под новым именем.
   function clearAll() {
-    data = []; ict = null; hover = -1; vpSrc = null; daySrc = null; dayTry = 0; tradeLines(); drawPos();
+    data = []; ict = null; hover = -1; vpSrc = null; daySrc = null; dayTry = 0; tradeLines(); drawPos(); drawTeamLines();
     vwap = [];
     [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
     if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
@@ -1490,6 +1492,62 @@ window.MyChart = (() => {
     chart.priceScale('right').applyOptions({ autoScale: true });
     if (data.length) chart.timeScale().scrollToRealTime();
   }
+
+  // ── Monvy агент (вид «Monvy агент»): его последний сигнал по этой паре — зона стопа и тейка, как у ICT ──
+  // t = { decision, confidence, entry, stop, target, time (сек, закрытие 4H-свечи), status }.
+  // Агент считает по форексу/Twelve Data; уровни сдвигаются на разницу цен с графиком в момент сигнала.
+  let team = null, teamLines = [];
+  function teamShift() {
+    if (!team || !data.length) return 0;
+    let k = -1; for (let i = data.length - 1; i >= 0; i--) if (data[i].time < team.time) { k = i; break; }
+    if (k < 0) return 0;
+    const d = data[k].close - team.entry;
+    return Math.abs(d) < team.entry * 0.03 ? d : 0;
+  }
+  function drawTeamLines() {
+    teamLines.forEach(l => { try { candles.removePriceLine(l); } catch (e) {} }); teamLines = [];
+    if (!team || !candles || !data.length || team.stop == null || team.status !== 'OPEN') return;
+    const o = teamShift();
+    [[team.entry, '#a066ff'], [team.stop, '#ef4444'], [team.target, '#22c55e']].forEach(([v, color]) =>
+      teamLines.push(candles.createPriceLine({ price: v + o, color, lineWidth: 1, lineStyle: 2, lineVisible: false, axisLabelVisible: true, title: '' })));
+  }
+  function drawTeam(right) {
+    if (!team || !data.length) return;
+    const ts = chart.timeScale(), o = teamShift();
+    const X = i => ts.logicalToCoordinate(i), Y = p => candles.priceToCoordinate(p + o);
+    const dp = team.entry >= 1000 ? 1 : 2, f = v => (+v + o).toFixed(dp);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, right, host.clientHeight); ctx.clip();
+    ctx.textBaseline = 'middle';
+    const pill = (txt, x, y, bd, bg) => {
+      ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'left';
+      const w = ctx.measureText(txt).width + 14; x = Math.max(4, Math.min(x, right - w - 4));
+      ctx.fillStyle = bg; ctx.strokeStyle = bd;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y - 11, w, 22, 6) : ctx.rect(x, y - 11, w, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f4f4f5'; ctx.fillText(txt, x + 7, y + 1);
+    };
+    const name = { BUY: 'ПОКУПКА', SELL: 'ПРОДАЖА', WAIT: 'ЖДАТЬ' }[team.decision] || team.decision;
+    const st = { OPEN: 'открыт', WIN: 'тейк ✓', LOSS: 'стоп ✗', NONE: '' }[team.status] || '';
+    pill(`Monvy агент · ${name} ${team.confidence}%${st ? ' · ' + st : ''}`, 8, 66, '#a066ff', 'rgba(30,16,52,.95)');
+    if (team.stop != null) {
+      const xa = X(logicalOf(team.time)), xb = X(Math.max(logicalOf(team.time) + 8, data.length + 5));
+      const ye = Y(team.entry), yt = Y(team.target), ys = Y(team.stop);
+      if (xa !== null && xb !== null && ye !== null && yt !== null && ys !== null) {
+        const x1 = xa, x2 = Math.max(x1 + 20, xb);
+        ctx.fillStyle = 'rgba(34,197,94,.18)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
+        ctx.fillStyle = 'rgba(239,68,68,.22)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(x1, yt); ctx.lineTo(x2, yt); ctx.stroke();
+        ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(x1, ys); ctx.lineTo(x2, ys); ctx.stroke();
+        ctx.strokeStyle = '#a066ff'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x1, ye); ctx.lineTo(x2 + 4, ye); ctx.stroke(); ctx.setLineDash([]);
+        const near = (a, b) => Math.abs(a - b) < 24;
+        pill(`SL ${f(team.stop)}`, x2 + 6, near(ys, ye) ? ye + (ys < ye ? -24 : 24) : ys, '#ef4444', 'rgba(60,12,16,.95)');
+        pill(`Entry ${f(team.entry)}`, x2 + 6, ye, '#a066ff', 'rgba(39,24,64,.95)');
+        pill(`TP ${f(team.target)}`, x2 + 6, near(yt, ye) ? ye + (yt < ye ? -24 : 24) : yt, '#22c55e', 'rgba(8,48,24,.95)');
+      }
+    }
+    ctx.restore();
+  }
+  function setTeam(t) { team = t; drawTeamLines(); redraw(); }
 
   // ── Открытая позиция бота: вход / стоп / тейк линиями на графике ──
   // Бот считает по PAXG; если график идёт по фьючерсу (≈ на 20 $ выше), уровни сдвигаются на текущую разницу цен.
@@ -1523,5 +1581,5 @@ window.MyChart = (() => {
     return fpMode ? 'off' : 'on';
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks };
+  return { mount, load, stop, pause, toggle, show, resetScale, setTool, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks, setTeam };
 })();
