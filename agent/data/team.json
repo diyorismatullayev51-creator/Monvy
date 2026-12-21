@@ -2,11 +2,11 @@
  "signals": [],
  "next_id": 1,
  "last_run": {
-  "at": "2026-12-21T05:00:49+00:00",
+  "at": "2026-12-21T08:44:00+00:00",
   "markets": {},
-  "error": "Нет ключей в секретах GitHub: TWELVEDATA_API_KEY, ANTHROPIC_API_KEY"
+  "error": "Нет ключей в секретах GitHub: ANTHROPIC_API_KEY"
  },
- "updated_at": "2026-12-21T05:00:49+00:00",
+ "updated_at": "2026-12-21T08:44:00+00:00",
  "interval": "4h",
  "rr": 2.0,
  "markets": [
