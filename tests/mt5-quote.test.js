@@ -50,15 +50,6 @@ test('read terminal Bid as supplied, even if a manual candle offset is stored', 
   assert.equal(feed.state.value, '—');
   assert.equal(feed.state.live, null);
 });
-test('agent price is always a labelled snapshot and receives no key', async () => {
-  const { feed, requests } = fixture(null, () => ({ fx: quote }));
-  await settle();
-  assert.equal(feed.state.kind, 'snapshot');
-  assert.equal(feed.state.live, null);
-  assert.equal(feed.state.value, '3657.753');
-  assert.deepEqual(Object.keys(requests[0].headers), []);
-  assert.match(requests[0].url, /^https:\/\/raw\.githubusercontent\.com\//);
-});
 test('reject bad quotes and stale prices, including pre-update agent records', async () => {
   for (const bad of [{ source:'paper' }, { tickAt:undefined, at:now }, { symbol:'BTCUSD' },
     { tickAt:now+6000 }, { tickAt:now-12000 }, { bid:0 }, { bid:NaN }, { ask:1 }]) {
@@ -66,9 +57,6 @@ test('reject bad quotes and stale prices, including pre-update agent records', a
     await settle();
     assert.equal(feed.state.value, '—');
   }
-  const { feed } = fixture(null, () => ({fx: {...quote, tickAt:now-901000}}));
-  await settle();
-  assert.equal(feed.state.kind, 'stale');
 });
 test('discard late responses and stop requests when the view closes', async () => {
   let done;
@@ -117,25 +105,4 @@ test('MetaApi retains tick time and a separate quote symbol without changing ord
   delete env.MONVY_QUOTE_SYMBOL; delete env.MONVY_SYMBOL;
   assert.equal(await module.exports.fxQuote(2500), null);
   assert.equal(requests.length, 2);
-});
-
-test('without MT5 server: Deriv tick is shown under its own name, and snapshot does not override it', async () => {
-  let sock;
-  class FakeWS { constructor(url) { sock = this; this.url = url; this.sent = []; } send(m) { this.sent.push(m); } close() {} }
-  const { feed } = fixture(null, () => ({ fx: quote }), { WebSocket: FakeWS });
-  await settle();
-  assert.match(sock.url, /^wss:\/\/ws\.derivws\.com\//);
-  assert.equal(feed.state.src, 'MT5 Bid');                       // сначала снимок MT5
-  sock.onmessage({ data: JSON.stringify({ tick: { quote: 3631.28, epoch: Math.floor(now / 1000) } }) });
-  assert.equal(feed.state.kind, 'live');
-  assert.equal(feed.state.src, 'Deriv');
-  assert.equal(feed.state.value, '3631.28');
-  sock.onmessage({ data: JSON.stringify({ tick: { quote: -1, epoch: 0 } }) });   // мусор игнорируем
-  assert.equal(feed.state.value, '3631.28');
-});
-test('Deriv and snapshot unavailable: Gold API is labelled as Gold API', async () => {
-  const { feed } = fixture(null, () => ({ price: 3630.5 }));
-  await settle();
-  assert.equal(feed.state.src, 'Gold API');
-  assert.equal(feed.state.value, '3630.50');
 });

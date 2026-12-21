@@ -77,30 +77,6 @@ window.MyChart = (() => {
   let opt = {}, fitPanes = () => {};
   // График виден (свои свечи или панели объёма под TradingView). На других страницах — не тратим батарею.
   const onScreen = () => !!(host && (host.clientWidth || (opt.volHost && opt.volHost.clientWidth)));
-  // The broker marker is a separate display layer. Never pass a broker tick to ICT or P&L.
-  let brokerLine = null, brokerTick = null;
-  function syncBrokerLine() {
-    if (!candles) return;
-    const q = isGold() && data.length ? window.MonvyQuote?.state.live : null;
-    if (!q && !brokerLine) return;
-    if (!q) {
-      candles.removePriceLine(brokerLine);
-      brokerLine = null; brokerTick = null;
-      candles.applyOptions({ lastValueVisible: true, priceLineVisible: true,
-        priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
-    } else {
-      if (!brokerTick || brokerTick.digits !== q.digits) {
-        candles.applyOptions({ lastValueVisible: false, priceLineVisible: false,
-          priceFormat: { type: 'price', precision: q.digits, minMove: 10 ** -q.digits } });
-      }
-      brokerTick = q;
-      if (!brokerLine) brokerLine = candles.createPriceLine({ price: q.bid, title: q.src || 'MT5 Bid',
-        color: '#38d9b1', lineWidth: 1, lineStyle: 2, axisLabelVisible: true });
-      else brokerLine.applyOptions({ price: q.bid, title: q.src || 'MT5 Bid' });
-    }
-    redraw();
-  }
-
   function mount(el, opts = {}) {
     host = el; opt = opts;
     strip = opts.strip; sctx = strip.getContext('2d');
@@ -130,10 +106,6 @@ window.MyChart = (() => {
       // Автомасштаб захватывает стоп и тейк идеи — сделка сразу видна целиком, как позиция в TradingView.
       autoscaleInfoProvider: base => {
         const r = base(), t = show.ict && ict && ict.trade;
-        if (r && brokerTick && chart.timeScale().getVisibleLogicalRange()?.to >= data.length - 1) {
-          r.priceRange.minValue = Math.min(r.priceRange.minValue, brokerTick.bid);
-          r.priceRange.maxValue = Math.max(r.priceRange.maxValue, brokerTick.bid);
-        }
         if (!r || !t) return r;
         const lo = Math.min(t.stop, t.target), hi = Math.max(t.stop, t.target);
         r.priceRange.minValue = Math.min(r.priceRange.minValue, lo);
@@ -225,7 +197,6 @@ window.MyChart = (() => {
       redraw();
     });
     new ResizeObserver(redraw).observe(host);
-    window.MonvyQuote?.subscribe(syncBrokerLine);
     // Свободное движение как в TradingView: потянули вверх-вниз — выключаем автомасштаб, и график едет за пальцем
     let p0 = null;
     host.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY }; });
@@ -253,48 +224,7 @@ window.MyChart = (() => {
 
   // ── Данные ─────────────────────────────────
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
-  // Сдвиг под форекс: цена Deriv (frxXAUUSD) минус цена Binance, только для золота. Всё, что приходит с Binance, сдвигаем на эту разницу.
-  let fxOff = 0, fxMode = '', fxWhy = ''; const fxCache = new Map();
-  function derivPx(ms) {
-    return new Promise(res => {
-      let w, done = false;
-      const fin = v => { if (done) return; done = true; try { w && w.close(); } catch (e) {} res(v); };
-      try { w = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch (e) { return res(null); }
-      w.onopen = () => w.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
-      w.onmessage = m => { try { const j = JSON.parse(m.data); if (j.tick && +j.tick.quote > 0) fin(+j.tick.quote); } catch (e) {} };
-      w.onerror = () => fin(null);
-      setTimeout(() => fin(null), ms);
-    });
-  }
-
-  // Цена золота у форекса: Deriv (WebSocket) и gold-api.com (обычный запрос) — берём тот, что ответил первым
-  function goldApiPx(ms) {
-    const c = new AbortController(); setTimeout(() => c.abort(), ms);
-    return fetch('https://api.gold-api.com/price/XAU', { signal: c.signal }).then(r => r.json()).then(j => +j.price > 0 ? +j.price : null).catch(() => null);
-  }
-  function fxPx(ms) {
-    return new Promise(res => {
-      let n = 2, done = false;
-      const one = p => p.then(v => { if (done) return; if (v) { done = true; res(v); } else if (--n === 0) res(null); });
-      one(derivPx(ms)); one(goldApiPx(ms));
-    });
-  }
-  async function fxSync() {
-    if (!/^(XAU|PAXG)/.test(sym || '')) { fxOff = 0; return; }
-    const man = parseFloat(localStorage.getItem('monvy-vol-off')) || 0;      // ручной сдвиг (кнопка Δ на странице Volume) важнее
-    if (man) { fxOff = man; fxMode = 'ручной'; return; }
-    const c = fxCache.get(sym);
-    fxMode = 'авто';
-    if (c && Date.now() - c.at < (c.v === null ? 60e3 : 300e3)) { fxOff = c.v || 0; return; }
-    let v = null;
-    try {
-      const [fx, bn] = await Promise.all([fxPx(3500), getJson(`${rest(sym)}/ticker/price?symbol=${sym}`, 5000).catch(() => null)]);
-      fxWhy = !fx ? 'форекс-цена не пришла (Deriv, gold-api)' : !(bn && +bn.price > 0) ? 'нет цены Binance' : Math.abs(fx - +bn.price) >= 100 ? 'разница >100$' : '';
-      if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) v = +(fx - +bn.price).toFixed(2);
-    } catch (e) {}
-    fxCache.set(sym, { at: Date.now(), v }); fxOff = v || 0;
-  }
-  const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1] + fxOff, high: +k[2] + fxOff, low: +k[3] + fxOff, close: +k[4] + fxOff, vol: +k[5], buy: +k[9], n: +k[8] });
+  const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
 
   async function load(symbol, interval) {
     if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
@@ -305,7 +235,6 @@ window.MyChart = (() => {
     clearAll();
     onStatus('load');
     try {
-      await fxSync(); if (my !== token) return;
       const [kl, day] = await Promise.all([
         getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`, ms),
         getJson(`${rest(sym)}/ticker/24hr?symbol=${sym}`, ms),
@@ -314,13 +243,12 @@ window.MyChart = (() => {
       if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
       data = kl.map(toBar);
       fp.clear(); fpLoaded.clear(); fpPending.clear();
-      day24 = +day.openPrice ? +day.openPrice + fxOff : data[0].open;
+      day24 = +day.openPrice ? +day.openPrice : data[0].open;
       smooth = null; if (smoothRaf) { cancelAnimationFrame(smoothRaf); smoothRaf = 0; } candles.setData(data.map(candle));
-      syncBrokerLine();
       setVolume(); setEma(); setVwap(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
       setTimeout(fitPanes, 0);
-      const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
+      const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / (host.clientWidth < 550 ? 8 : 16)));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
       onStatus('ready');
@@ -377,6 +305,7 @@ window.MyChart = (() => {
   // ── Плавная живая свеча: тело и тени последней свечи доезжают до новой цены за ~0.2 с, а не прыгают ──
   let smooth = null, smoothRaf = 0;
   function smoothTo(b) {
+    if (isGold()) { candles.update(candle(b)); return; }
     if (!smooth || smooth.t !== b.t) smooth = { t: b.t, c: b.close, h: b.high, l: b.low };
     smooth.b = b;
     if (!smoothRaf) smoothRaf = requestAnimationFrame(smoothStep);
@@ -418,7 +347,7 @@ window.MyChart = (() => {
       host.appendChild(cdEl);
     }
     const b = data[data.length - 1];
-    const y = b && candles ? candles.priceToCoordinate(brokerTick?.bid ?? b.close) : null;
+    const y = b && candles ? candles.priceToCoordinate(b.close) : null;
     if (!b || y === null || !host.clientWidth || y < 0 || y > host.clientHeight - 40) { cdEl.hidden = true; return; }
     let left = Math.max(0, Math.round((b.t + TF_MS[tf] - Date.now()) / 1000));
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, z = n => String(n).padStart(2, '0');
@@ -456,10 +385,10 @@ window.MyChart = (() => {
       if (my !== token) return;
       lastMsg = Date.now();
       const m = JSON.parse(e.data).data;
-      if (m.e === 'aggTrade') { tick(+m.p + fxOff, m.T); return; }
+      if (m.e === 'aggTrade') { tick(+m.p, m.T); return; }
       const k = m.k;
-      if (k.i !== tf) { addSub(k.t, +k.h + fxOff, +k.l + fxOff, +k.v, +k.V); return; }
-      if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o + fxOff, high: +k.h + fxOff, low: +k.l + fxOff, close: +k.c + fxOff, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
+      if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
+      if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
     };
     sock.onclose = () => {
       clearTimeout(wait);
@@ -501,7 +430,7 @@ window.MyChart = (() => {
       for (let a = start; a <= end; a += chunk) {
         const kl = await getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${sub}&startTime=${a}&endTime=${Math.min(end, a + chunk - 1)}&limit=1000`);
         if (my !== token) return;
-        if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2] + fxOff, +k[3] + fxOff, +k[5], +k[9], true));
+        if (Array.isArray(kl)) kl.forEach(k => addSub(k[0], +k[2], +k[3], +k[5], +k[9], true));
       }
       need.forEach(t => { fpLoaded.add(t); if (!fp.has(t)) fp.set(t, new Map()); });
     } catch (e) { /* попробуем снова при следующей перерисовке */ }
@@ -961,7 +890,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${opt.name ? opt.name() : sym} · ${TFN[tf] || tf} · ${isGold() ? sym + ' · Binance' + (fxOff ? ' (' + (fxOff > 0 ? '+' : '') + fxOff + ')' : '') : 'Binance'} <i class="lgdot"></i>${/^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${isGold() ? sym : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · Binance <i class="lgdot"></i>${/^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
@@ -1399,7 +1328,7 @@ window.MyChart = (() => {
   }
 
   // ── Рисование (линия, уровень, фибо, прямоугольник, текст, эмодзи, линейка) ──
-  const dkey = () => 'monvy-draw-' + (Object.keys(FALLBACK).find(k => FALLBACK[k] === sym) || sym);
+  const dkey = () => (isGold() ? 'monvy-native-draw-' : 'monvy-draw-') + sym;
   function loadDraw() { try { drawings = JSON.parse(localStorage.getItem(dkey()) || '[]'); } catch (e) { drawings = []; } ruler = null; draft = null; }
   function saveDraw() { try { localStorage.setItem(dkey(), JSON.stringify(drawings.slice(-100))); } catch (e) { /* память полна */ } }
   const barSec = () => data.length > 1 ? data[data.length - 1].time - data[data.length - 2].time : 60;
@@ -1514,7 +1443,6 @@ window.MyChart = (() => {
     vwap = [];
     [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
     if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
-    syncBrokerLine();
     if (legend) legend.innerHTML = '';
     if (vlegend) vlegend.innerHTML = '';
     if (dlegend) dlegend.innerHTML = '';
@@ -1603,7 +1531,7 @@ window.MyChart = (() => {
   }
   async function syncPos() {
     if (!pos || !candles || !data.length || !isGold()) { posOff = 0; return drawPos(); }
-    if (sym === 'PAXGUSDT') posOff = fxOff;
+    if (sym === 'PAXGUSDT') posOff = 0;
     else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; } catch (e) { /* оставляем прошлый сдвиг */ }
     drawPos();
   }

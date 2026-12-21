@@ -775,6 +775,10 @@ body,body::before{background:#000}
 #mt-card .trail{display:flex;min-height:29px;align-items:center;color:var(--mute);font-size:11px}
 #mt-card .trail svg{height:24px;margin-top:3px}
 @media(max-width:455px){.head .view{max-width:100%;overflow-x:auto}.head .view button{flex:none}#mt-chart{font-size:15px}#mt-chart small{font-size:10px}}
+#gold-open{position:absolute;z-index:6;left:8px;bottom:39px;border:1px solid #347a72;background:#0b1c1bed;color:#6ce4d0;font:600 11px system-ui;padding:8px;border-radius:8px}
+#auto{top:auto;bottom:39px;right:82px}
+#legend{right:80px;width:fit-content;max-width:calc(100% - 88px);background:#080b10db;border-radius:5px;padding:3px 5px;flex-wrap:wrap}
+@media(max-width:540px){#legend,#legend .lgt{font-size:10px}#legend span{white-space:normal}}
 </style>
 </head>
 <body>
@@ -913,6 +917,7 @@ body,body::before{background:#000}
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
+              <button id="gold-open" data-gold-view hidden>График XAUUSD ↗</button>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
             </div>
             <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div><button class="pcl" data-pane="vol" aria-label="Закрыть панель объёма" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
@@ -1172,8 +1177,8 @@ body,body::before{background:#000}
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
-<script src="mt5-quote.js?v=2"></script>
-<script src="chart.js?v=44"></script>
+<script src="mt5-quote.js?v=4"></script>
+<script src="chart.js?v=46"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1437,6 +1442,7 @@ body,body::before{background:#000}
         if (current.id !== 'xau') $('q-px').textContent = fmt(q.price);
         lastPx = q.price; renderBot();
         const ch = $('q-ch');
+        ch.hidden = current.id === 'xau';
         ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '%';
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
@@ -1590,11 +1596,11 @@ body,body::before{background:#000}
       $(id + '-time').textContent = q.src + ' · ' + q.status;
     }
     const el = $('mt-trail');
-    if (!q.live || q.symbol !== trailSymbol) {
+    if (!q.live || q.live.src || q.symbol !== trailSymbol) {
       goldTicks.length = 0; lastTickAt = 0; trailSymbol = q.symbol;
       el.textContent = q.ask ? 'Ask ' + q.ask : '';
     }
-    if (!q.live || lastTickAt === q.live.tickAt) return;
+    if (!q.live || q.live.src || lastTickAt === q.live.tickAt) return;
     lastTickAt = q.live.tickAt;
     goldTicks.push(q.live.bid);
     if (goldTicks.length > 24) goldTicks.shift();
@@ -1605,6 +1611,7 @@ body,body::before{background:#000}
   function goldFeed() {
     const ownGold = !$('page-chart').hidden && current.id === 'xau' && view !== 'tv';
     $('mt-chart').hidden = !ownGold;
+    $('gold-open').hidden = !ownGold;
     if (ownGold) $('q-px').textContent = window.MonvyQuote?.state.value || '—';
     window.MonvyQuote?.active(!$('page-home').hidden || ownGold);
   }
