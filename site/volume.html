@@ -70,6 +70,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #help{grid-column:6}
   .hint{white-space:normal;width:max-content;max-width:96%;text-align:center;font-size:11px}
 }
+#lg{background:#0b0c10ec;padding:3px 4px;font-size:10px;border-radius:4px} #lg[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -79,7 +80,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="ttl"><b id="sym">XAUUSD · Volume</b><small id="flow-src">AMT · поток ордеров</small><small id="rv" style="display:block"></small></div>
     <div class="px"><b id="px">—</b><small id="mt-volume" hidden>MT5</small><small id="dl">—</small></div>
     <button class="help" id="symsw" aria-label="Инструмент" style="min-width:40px;padding:0 6px;font-size:12px;font-weight:700">BTC</button>
-    <button class="help" id="shift" aria-label="Сдвиг цены" style="min-width:34px;padding:0 6px;font-size:12px">Δ</button>
+    <button class="help" id="shift" data-gold-view aria-label="График XAUUSD" style="font-size:11px">XAU</button>
     <button class="help" id="help" aria-label="Что на графике">?</button>
   </div>
   <div class="bar">
@@ -109,9 +110,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <p><span class="sw" style="background:var(--abs)"></span><b>Поглощение</b> — сильная агрессия в одну сторону, а свеча закрылась в другую: кто-то крупный встал лимитными заявками и всё «съел».</p>
   <p><b>Цифры</b> — футпринт: на каждой цене внутри свечи объёмы продаж (слева) и покупок (справа). Нажали, и он появляется на текущем виде за последние 2 часа; в узкой свече показывается одно число (у какой стороны больше), в широкой — обе колонки. Приблизьте свечу (двойной тап или два пальца), чтобы увидеть больше.</p>
   <p><b>Дисбаланс</b> — режим как в профессиональном футпринте: сплошные голубые (покупки) и розовые (продажи) ячейки, где одна сторона сильнее другой в 3 раза и больше; белая рамка — 3 таких уровня подряд; жёлтая рамка — самый объёмный уровень свечи; кольцо — очень крупный объём на цене. </p>
-  <p id="mt-help">Цена вверху: MT5 Bid от брокера, если подключён сервер Monvy; иначе форекс-поток Deriv, затем Gold API (подпись рядом с ценой). Свечи, объёмы и профиль строятся по PAXGUSDT на Binance. Сдвиг меняет шкалу этих данных. Котировка MT5 остаётся без поправки.</p>
+  <p id="mt-help">Свечи, профиль и объёмы показывают PAXGUSDT на Binance без поправок. Кнопка XAU открывает отдельный график XAUUSD по котировкам с момента подключения.</p>
 </div></div>
-<script src="mt5-quote.js?v=2"></script>
-<script src="volume.js?v=27"></script>
+<script src="mt5-quote.js?v=4"></script>
+<script src="volume.js?v=29"></script>
+<script defer src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 </body>
 </html>

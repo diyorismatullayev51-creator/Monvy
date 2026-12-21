@@ -8,7 +8,7 @@
   try { localStorage.setItem('monvy-vol-sym', BTC ? 'btc' : 'xau'); } catch (e) {}
   const MKT_CLOSED = (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return !BTC && ((w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23)); })();
   const SYM = BTC ? 'BTCUSDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
-  const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#c9ccd3', dn: '#6d717c',
+  const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#16b99a', dn: '#f34c60',
     buy: '#4cc3e6', sell: '#ec4d82', buyM: 'rgba(76,195,230,.32)', sellM: 'rgba(236,77,130,.32)', poc: '#e8c547', abs: '#8b6cff',
     va: 'rgba(255,255,255,.055)', vaEdge: 'rgba(220,222,228,.55)' };
   const $ = id => document.getElementById(id);
@@ -28,7 +28,7 @@
   const view = { right: 0, bw: 8 };                // правый край (индекс свечи, дробный) и ширина свечи в px
   let fly = null;                                  // анимация «пролёта» камеры
   let yMin = 0, yMax = 1, yInit = false;
-  let dirty = true, lastPx = null, prevPx = null, brokerTick = null;
+  let dirty = true, lastPx = null, prevPx = null;
   const profDisp = new Map(); let profStep = 0;
 
   // ---------- утилиты ----------
@@ -47,9 +47,7 @@
   async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ''); return r.json(); }
 
   // ---------- данные ----------
-  // Сдвиг цены под котировки брокера (TradingView / FOREX.com): цена Binance + сдвиг, $. Хранится на телефоне.
-  let OFF = BTC ? 0 : parseFloat(localStorage.getItem('monvy-vol-off')) || 0, AUTO = false;
-  const kbar = k => ({ t: +k[0], o: +k[1] + OFF, h: +k[2] + OFF, l: +k[3] + OFF, c: +k[4] + OFF, v: +k[5], b: +k[9] });
+  const kbar = k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], b: +k[9] });
   async function loadM1() {
     const end = Date.now(), a = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000&endTime=${end - 1000 * M1}`);
     const b = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000`);
@@ -69,7 +67,7 @@
   async function loadTrades() {
     const from = Date.now() - 2 * 36e5;
     const map = new Map();
-    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p + OFF, q: +x.q, buy: !x.m, a: x.a }));
+    const add = j => j.forEach(x => map.set(x.a, { T: x.T, p: +x.p, q: +x.q, buy: !x.m, a: x.a }));
     const latest = await getJSON(`${REST}/aggTrades?symbol=${SYM}&limit=1000`);
     if (!latest.length) return;
     add(latest);
@@ -122,7 +120,7 @@
     setPx(x.p); scheduleRebuild();
   }
   function onKline(k) {
-    const b = { t: k.t, o: +k.o + OFF, h: +k.h + OFF, l: +k.l + OFF, c: +k.c + OFF, v: +k.v, b: +k.V };
+    const b = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, b: +k.V };
     const last = m1[m1.length - 1];
     if (last && last.t === b.t) Object.assign(last, b); else if (!last || b.t > last.t) m1.push(b);
     scheduleRebuild();
@@ -261,7 +259,7 @@
     if (!bars.length) return null;
     const ri = Math.max(0, Math.min(bars.length - 1, Math.floor(view.right - 3)));
     const day = Math.floor(bars[ri].t / DAY), end = bars[ri].t + tf * M1;
-    const lm = m1[m1.length - 1], key = `${ri}|${step}|${tf}|${m1.length}|${lm ? lm.v + '|' + lm.c : ''}|${OFF}`;
+    const lm = m1[m1.length - 1], key = `${ri}|${step}|${tf}|${m1.length}|${lm ? lm.v + '|' + lm.c : ''}`;
     if (spMemo.key === key) return spMemo.val;
     const rows = new Map(); let mx = 0;
     for (const x of m1) {
@@ -279,7 +277,7 @@
     dpr = Math.min(3, window.devicePixelRatio || 1);
     const r = stage.getBoundingClientRect(); W = r.width; H = r.height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    L.prof = Math.round(Math.min(130, Math.max(70, W * 0.22)));
+    L.prof = show.vp ? Math.round(Math.min(130, Math.max(52, W * 0.17))) : 0;
     req();
   }
   function autoY(target) {
@@ -288,9 +286,6 @@
     let lo = Infinity, hi = -Infinity;
     for (let i = a; i <= z; i++) { lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h); }
     if (!isFinite(lo)) return;
-    if (brokerTick && z === bars.length - 1) {
-      lo = Math.min(lo, brokerTick.bid); hi = Math.max(hi, brokerTick.bid);
-    }
     const pad = Math.max((hi - lo) * 0.08, 0.5); lo -= pad; hi += pad;
     if (!yInit || target) { yMin = lo; yMax = hi; yInit = true; return; }
     const k = 0.22; const nmn = yMin + (lo - yMin) * k, nmx = yMax + (hi - yMax) * k;
@@ -399,9 +394,9 @@
       ctx.strokeStyle = up ? C.up : C.dn; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, Y(b.h)); ctx.lineTo(Math.round(x) + .5, Y(b.l)); ctx.stroke();
       const top = Math.min(yo, yc), hh = Math.max(1, Math.abs(yc - yo));
-      if (w < 3) continue;
-      if (up) { ctx.fillStyle = C.bg; ctx.fillRect(x - w / 2, top, w, hh); ctx.strokeRect(Math.round(x - w / 2) + .5, Math.round(top) + .5, Math.round(w) - 1, Math.max(1, Math.round(hh) - 1)); }
-      else { ctx.fillStyle = C.dn; ctx.fillRect(x - w / 2, top, w, hh); }
+      const width = Math.max(2, Math.round(w));
+      ctx.fillStyle = up ? C.up : C.dn;
+      ctx.fillRect(Math.round(x-width/2), Math.round(top), width, Math.max(2, Math.round(hh)));
     }
 
     // пузыри крупных сделок
@@ -422,17 +417,17 @@
     }
     ctx.restore();
 
-    drawProfile(now);
+    if (show.vp) drawProfile(now);
 
     // последняя цена
     if (lastPx !== null) {
       const close = la && bars.length && la.t === bars[bars.length - 1].t ? la.c : lastPx;
-      const lp = brokerTick?.bid ?? close;
+      const lp = close;
       const y = Math.round(Y(lp)) + .5;
       ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(236,238,242,.35)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - L.axis, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '600 11px Inter,system-ui,sans-serif'; const s = fmt(lp, brokerTick?.digits ?? 2), tw = ctx.measureText(s).width + 10;
-      ctx.fillStyle = brokerTick ? '#38d9b1' : '#eceef2'; ctx.fillRect(W - tw - 1, y - 9, tw, 18);
+      ctx.font = '600 11px Inter,system-ui,sans-serif'; const s = fmt(lp, 2), tw = ctx.measureText(s).width + 10;
+      ctx.fillStyle = '#eceef2'; ctx.fillRect(W - tw - 1, y - 9, tw, 18);
       ctx.fillStyle = '#0b0c10'; ctx.textAlign = 'left'; ctx.fillText(s, W - tw + 4, y + 0.5);
     }
   }
@@ -575,7 +570,7 @@
     // плавная живая свеча: последняя свеча доезжает до новой цены, а не прыгает
     const lb = bars[bars.length - 1];
     if (lb) {
-      if (!la || la.t !== lb.t) la = { t: lb.t, c: lb.c, h: lb.h, l: lb.l };
+      if (!BTC || !la || la.t !== lb.t) la = { t: lb.t, c: lb.c, h: lb.h, l: lb.l };
       else {
         const k = 1 - Math.pow(0.7, dt / 16), eps = Math.abs(lb.c) * 1e-6;
         la.c += (lb.c - la.c) * k; la.h += (lb.h - la.h) * k; la.l += (lb.l - la.l) * k;
@@ -610,7 +605,7 @@
     // цена подстраивается сама. Сжать/растянуть цену — тянуть шкалу цен справа.
     const d0 = Math.max(30, Math.hypot(g.dx0, g.dy0)), d = Math.max(30, Math.hypot(p.x - q.x, p.y - q.y));
     const mid = (p.x + q.x) / 2;
-    const bw = Math.max(1.5, Math.min(160, g.bw * d / d0));
+    const bw = Math.max(3, Math.min(160, g.bw * d / d0));
     const i = g.right - (plotW() - g.bw / 2 - g.mid) / g.bw;
     view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;
     clampView(); req();
@@ -670,7 +665,7 @@
     e.preventDefault(); fly = null;
     if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
       const k = Math.exp(-e.deltaY * 0.0022), x = e.offsetX, i = view.right - (plotW() - view.bw / 2 - x) / view.bw;
-      view.bw = Math.max(1.5, Math.min(220, view.bw * k)); view.right = i + (plotW() - view.bw / 2 - x) / view.bw;
+      view.bw = Math.max(3, Math.min(220, view.bw * k)); view.right = i + (plotW() - view.bw / 2 - x) / view.bw;
     } else view.right += e.deltaX / view.bw;
     clampView(); req();
   }, { passive: false });
@@ -693,13 +688,14 @@
     const b = e.target.closest('button'); if (!b) return;
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     tf = +b.dataset.tf; fpCache.clear(); profDisp.clear();
-    view.bw = Math.max(5, Math.min(14, plotW() / 55));
+    view.bw = Math.max(7, Math.min(14, plotW() / 55));
     rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k;
     // «Цифры» уже включены, но на мелком масштабе их не видно: нажатие тогда приближает и показывает цифры, а не выключает
     show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]);
+    if (k === 'vp') { resize(); yInit = false; $('lg').hidden = !show.vp; }
     if (k === 'imb' && show.imb) {                    // «Дисбаланс» нужны цифры по ценам: включаем их и приближаем к последним свечам
       show.fp = true; document.querySelector('.tg[data-k=fp]').setAttribute('aria-pressed', 'true');
     }
@@ -707,13 +703,6 @@
     req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
-  $('shift').textContent = OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
-  $('shift').onclick = () => {
-    const v = prompt(({en:'Binance candle offset in $. MT5 Bid stays unchanged. Enter 0 for auto.', tr:'Binance mumlarını dolar cinsinden kaydır. MT5 Bid değişmez. Otomatik için 0 gir.'}[window.MonvyLang?.lang] || 'Сдвиг свечей Binance в $. На MT5 Bid не влияет. 0 — авто.'), OFF);
-    if (v === null) return;
-    const n = parseFloat(String(v).replace(',', '.'));
-    localStorage.setItem('monvy-vol-off', isFinite(n) ? n : 0); location.reload();
-  };
   $('sym').textContent = (BTC ? 'BTCUSDT' : 'XAUUSD') + ' \u00b7 Volume';
   $('symsw').textContent = BTC ? 'XAU' : 'BTC';
   $('symsw').onclick = () => { localStorage.setItem('monvy-vol-sym', BTC ? 'xau' : 'btc'); const u = new URL(location.href); u.searchParams.delete('s'); location.href = u; };
@@ -722,15 +711,15 @@
     $('mt-help').textContent = 'BTCUSDT · Binance';
   } else {
     const lang = window.MonvyLang?.lang;
-    if (lang === 'en') $('mt-help').textContent = 'MT5 Bid comes from the broker. Candles, volume and the profile use Binance PAXGUSDT. Shifting their price scale leaves the MT5 quote unchanged.';
-    if (lang === 'tr') $('mt-help').textContent = 'MT5 Bid aracı kurumdan gelir. Mumlar, hacim ve profil Binance PAXGUSDT verilerini kullanır. Fiyat kaydırma MT5 kotasyonunu değiştirmez.';
-    $('flow-src').textContent = 'PAXGUSDT · Binance';
+    if (lang === 'en') $('mt-help').textContent = 'Candles and volume use Binance PAXGUSDT. Open XAU for a separate XAUUSD chart.';
+    if (lang === 'tr') $('mt-help').textContent = 'Mumlar ve hacim Binance PAXGUSDT verileridir. XAUUSD grafiğini XAU ile açın.';
+    $('flow-src').textContent = 'Binance · USDT';
     $('mt-volume').hidden = false;
     window.MonvyQuote?.subscribe(q => {
-      brokerTick = q.live;
-      $('sym').textContent = q.symbol + ' · Volume';
+
+      $('sym').textContent = 'PAXGUSDT · Volume';
       $('px').textContent = q.value;
-      $('mt-volume').textContent = q.src + ' · ' + q.status;
+      $('mt-volume').textContent = 'XAUUSD · ' + q.src + ' · ' + q.status;
       $('mt-volume').dataset.feed = q.kind;
       $('px').title = q.title;
       req();
@@ -746,7 +735,7 @@
     try { ws = new WebSocket(`${WS}${SYM.toLowerCase()}@aggTrade/${SYM.toLowerCase()}@kline_1m`); } catch (e) { return; }
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data).data || {};
-      if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p + OFF, q: +m.q, buy: !m.m, a: m.a });
+      if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p, q: +m.q, buy: !m.m, a: m.a });
       else if (m.e === 'kline') onKline(m.k);
     };
     ws.onopen = () => { wsBack = 1000; };
@@ -755,68 +744,6 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && m1.length && Date.now() - m1[m1.length - 1].t > 3 * M1) init(true);
   });
-  // Авто-сдвиг: агент пишет цену Exness рядом с ценой Binance PAXG (last.json, свежее 30 минут)
-  // Цена форекса (Deriv, frxXAUUSD) — бесплатный публичный WebSocket без ключа; ждём первый тик не дольше 4 секунд
-  function derivPx(ms) {
-    return new Promise(res => {
-      let ws, done = false;
-      const fin = v => { if (done) return; done = true; try { ws && ws.close(); } catch (e) {} res(v); };
-      try { ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch (e) { return res(null); }
-      ws.onopen = () => ws.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
-      ws.onmessage = m => { try { const j = JSON.parse(m.data); if (j.tick && +j.tick.quote > 0) fin(+j.tick.quote); } catch (e) {} };
-      ws.onerror = () => fin(null);
-      setTimeout(() => fin(null), ms);
-    });
-  }
-
-  // Цена золота у форекса: Deriv (WebSocket) и gold-api.com (обычный запрос) — берём тот, что ответил первым
-  function goldApiPx(ms) {
-    const c = new AbortController(); setTimeout(() => c.abort(), ms);
-    return fetch('https://api.gold-api.com/price/XAU', { signal: c.signal }).then(r => r.json()).then(j => +j.price > 0 ? +j.price : null).catch(() => null);
-  }
-  function fxPx(ms) {
-    return new Promise(res => {
-      let n = 2, done = false;
-      const one = p => p.then(v => { if (done) return; if (v) { done = true; res(v); } else if (--n === 0) res(null); });
-      one(derivPx(ms)); one(goldApiPx(ms));
-    });
-  }
-  async function autoOff() {
-    if (BTC) return;
-    if (parseFloat(localStorage.getItem('monvy-vol-off'))) return;      // ручной сдвиг важнее
-    try {
-      const [fx, bn] = await Promise.all([fxPx(4000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
-      if (fx && bn && +bn.price > 0 && Math.abs(fx - +bn.price) < 100) { OFF = +(fx - +bn.price).toFixed(2); AUTO = true; }
-    } catch (e) {}
-    if (!AUTO) try {
-      const j = await getJSON('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/last.json?t=' + Date.now());
-      if (j.fx && Date.now() - j.fx.at < 30 * 60 * 1000 && Math.abs(j.fx.offset) < 100) { OFF = j.fx.offset; AUTO = true; }
-    } catch (e) {}
-    $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394';
-  }
-  // Живой сдвиг к форексу: раз в 15 с сверяем цену форекса (Deriv / gold-api) с Binance; медиана последних 5 замеров.
-  // Если расхождение с текущим сдвигом ≥ 0.35 $ — двигаем все данные (свечи, сделки, пузыри) на разницу, чтобы цифры совпадали с форексом.
-  const offHist = []; let tracking = false;
-  function reoffset(d) {
-    for (const x of m1) { x.o += d; x.h += d; x.l += d; x.c += d; }
-    for (const x of trades) x.p += d;
-    for (const x of bubbles) x.p += d;
-    fpCache.clear(); profDisp.clear();
-    yMin += d; yMax += d; rebuild(true); req();
-  }
-  const offLabel = () => { $('shift').textContent = AUTO ? 'A' + (OFF > 0 ? '+' : '') + OFF : OFF ? (OFF > 0 ? '+' : '') + OFF : '\u0394'; };
-  async function trackOff() {
-    if (BTC || tracking || parseFloat(localStorage.getItem('monvy-vol-off'))) return;    // ручной сдвиг важнее
-    tracking = true;
-    try {
-      const [fx, bn] = await Promise.all([fxPx(3000), getJSON(`${REST}/ticker/price?symbol=${SYM}`).catch(() => null)]);
-      if (!(fx && bn && +bn.price > 0) || Math.abs(fx - +bn.price) >= 100) return;
-      offHist.push(fx - +bn.price); if (offHist.length > 5) offHist.shift();
-      if (offHist.length < 3) return;
-      const med = +[...offHist].sort((a, b) => a - b)[offHist.length >> 1].toFixed(2);
-      if (Math.abs(med - OFF) >= 0.35) { const d = med - OFF; OFF = med; AUTO = true; reoffset(d); offLabel(); }
-    } catch (e) {} finally { tracking = false; }
-  }
   // Объём дня к норме: сумма 1h-объёмов с 00:00 UTC до начала текущего часа / среднее то же за 20 прошлых дней
   async function relVol() {
     try {
@@ -836,13 +763,13 @@
   }
   async function init(again) {
     try {
-      if (!again) { await autoOff(); connect(); setInterval(trackOff, 15000); relVol(); setInterval(relVol, 600000); }
+      if (!again) { connect(); relVol(); setInterval(relVol, 600000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
-      await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
+      await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(7, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
     } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
   }
   window.addEventListener('resize', resize);
-  resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init — после того как известен сдвиг цены
-  window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt, trackOff, get OFF() { return OFF; } };
+  resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init
+  window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
 })();
