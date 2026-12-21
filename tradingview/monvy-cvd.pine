@@ -4,7 +4,7 @@
 // Истощение: цена делает новый экстремум, CVD нет.
 // Метка ставится на свинг и появляется через F свечей после него (нужно подтверждение фракталом).
 // Предварительная метка («возм.») появляется на 2 свечи раньше, но может исчезнуть.
-indicator("Monvy · CVD-дивергенции", shorttitle="Monvy CVD", overlay=true, max_labels_count=300, max_lines_count=300)
+indicator("Monvy · CVD-дивергенции", shorttitle="Monvy CVD", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=300)
 
 F        = input.int(3, "Фрактал: свечей с каждой стороны", minval=1, maxval=10)
 GAP      = input.int(60, "Прошлый свинг не дальше, свечей", minval=5)
@@ -14,11 +14,22 @@ showPre  = input.bool(true, "Предварительные метки (за 2 �
 showPlan = input.bool(true, "Рисовать вход / стоп / тейк по поглощению")
 buf      = input.float(0.2, "Отступ стопа за свингом (в цене)", step=0.05)
 rr       = input.float(2.0, "Тейк в R", step=0.5)
-maxRisk  = input.float(0.0, "Макс. стоп в цене (0 = без ограничения; для золота 1h бот берёт 18)", step=1.0)
+maxRisk  = input.float(18.0, "Макс. стоп в цене (0 = без ограничения; бот берёт 18)", step=1.0)
 
 // Дельта свечи = сумма по минутным свечам: объём со знаком (close − open). Для графиков до 1 минуты берём саму свечу.
 ltf = timeframe.in_seconds() > 60 ? "1" : timeframe.period
 float bd = nz(array.sum(request.security_lower_tf(syminfo.tickerid, ltf, close > open ? volume : close < open ? -volume : 0.0)))
+// Сделка как на сайте Monvy: красная зона риска, зелёная зона цели, справа плашки SL / Entry / TP
+drawPlan(float entry, float stopP, float tp) =>
+    int x2 = bar_index + 20
+    box.new(bar_index, math.max(entry, stopP), x2, math.min(entry, stopP), border_color=color.new(#ef4444, 0), bgcolor=color.new(#ef4444, 72))
+    box.new(bar_index, math.max(entry, tp), x2, math.min(entry, tp), border_color=color.new(#22c55e, 100), bgcolor=color.new(#22c55e, 78))
+    line.new(bar_index, tp, x2, tp, color=#22c55e, width=2)
+    line.new(bar_index, entry, x2, entry, color=#ef4444, style=line.style_dotted)
+    label.new(x2, stopP, "SL " + str.tostring(stopP, format.mintick), style=label.style_label_left, color=#3c0c10, textcolor=color.white, size=size.normal)
+    label.new(x2, entry, "Entry " + str.tostring(entry, format.mintick), style=label.style_label_left, color=#27272a, textcolor=color.white, size=size.normal)
+    label.new(x2, tp, "TP " + str.tostring(tp, format.mintick), style=label.style_label_left, color=#083018, textcolor=color.white, size=size.normal)
+
 var float cvd = 0.0
 cvd += bd
 
@@ -83,10 +94,7 @@ if not na(ph)
             if risk > 0 and (maxRisk == 0 or risk <= maxRisk)
                 absSell := true
                 if showPlan
-                    tp = close - rr * risk
-                    line.new(bar_index, close, bar_index + 20, close, color=color.gray, style=line.style_dashed)
-                    line.new(bar_index, stopP, bar_index + 20, stopP, color=color.red)
-                    line.new(bar_index, tp, bar_index + 20, tp, color=color.green)
+                    drawPlan(close, stopP, close - rr * risk)
         if isExh and showExh
             label.new(pIdx, ph, "CVD истощ.", xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.orange, 75), style=label.style_label_down, textcolor=color.orange, size=size.small)
     hP := ph
@@ -106,10 +114,7 @@ if not na(pl)
             if risk > 0 and (maxRisk == 0 or risk <= maxRisk)
                 absBuy := true
                 if showPlan
-                    tp = close + rr * risk
-                    line.new(bar_index, close, bar_index + 20, close, color=color.gray, style=line.style_dashed)
-                    line.new(bar_index, stopP, bar_index + 20, stopP, color=color.red)
-                    line.new(bar_index, tp, bar_index + 20, tp, color=color.green)
+                    drawPlan(close, stopP, close + rr * risk)
         if isExh and showExh
             label.new(pIdx, pl, "CVD истощ.", xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.orange, 75), style=label.style_label_up, textcolor=color.orange, size=size.small)
     lP := pl
