@@ -2872,6 +2872,44 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "cvd-xau-15m-1797867900000",
+      "at": "2026-12-21T15:45:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "cvd",
+      "tf": "15m",
+      "src": "binance",
+      "head": "SHORT · R:R 2.00 · CVD-дивергенция (15m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3605.52,
+        "stop": 3615.69,
+        "target": 3585.18,
+        "rr": 2,
+        "inZone": true,
+        "lot": 0.01,
+        "stopPips": 102,
+        "targetPips": 203
+      },
+      "action": {
+        "done": false,
+        "why": "CVD-дивергенция, демо"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797867900000
+      }
+    },
+    {
+      "at": "2026-12-21T15:47:11.195Z",
+      "src": "binance",
+      "head": "Сетап шорта есть, но вход ниже POC — ждём цену дороже",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ]
 }
