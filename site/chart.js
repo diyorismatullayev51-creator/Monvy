@@ -94,9 +94,9 @@ window.MyChart = (() => {
           priceFormat: { type: 'price', precision: q.digits, minMove: 10 ** -q.digits } });
       }
       brokerTick = q;
-      if (!brokerLine) brokerLine = candles.createPriceLine({ price: q.bid, title: 'MT5 Bid',
+      if (!brokerLine) brokerLine = candles.createPriceLine({ price: q.bid, title: q.src || 'MT5 Bid',
         color: '#38d9b1', lineWidth: 1, lineStyle: 2, axisLabelVisible: true });
-      else brokerLine.applyOptions({ price: q.bid });
+      else brokerLine.applyOptions({ price: q.bid, title: q.src || 'MT5 Bid' });
     }
     redraw();
   }

@@ -9,14 +9,14 @@ window.MonvyQuote = (() => {
   }[window.MonvyLang?.lang || 'ru'];
   const listeners = new Set();
   let enabled = false, epoch = 0, pending, retry, expiry, fails = 0, quote = null;
-  let state = { kind: 'missing', value: '—', status: labels[5], title: '', symbol: 'XAUUSD', live: null, ask: null };
+  let state = { src: 'MT5 Bid', kind: 'missing', value: '—', status: labels[5], title: '', symbol: 'XAUUSD', live: null, ask: null };
 
   function publish(kind, message) {
     const q = quote;
     const clock = q ? new Date(q.tickAt).toTimeString().slice(0, 8) : '';
     const value = q && ['live', 'snapshot'].includes(kind) ? q.bid.toFixed(q.digits) : '—';
-    const title = q ? [q.symbol, 'MT5', 'Bid ' + q.bid, 'Ask ' + q.ask, new Date(q.tickAt).toLocaleString()].join(' · ') : message;
-    state = { kind, value, status: message || (kind === 'live' ? clock : labels[1] + ' ' + clock),
+    const title = q ? [q.symbol, (q.src || 'MT5 Bid').replace(' Bid', ''), 'Bid ' + q.bid, 'Ask ' + q.ask, new Date(q.tickAt).toLocaleString()].join(' · ') : message;
+    state = { src: q?.src || 'MT5 Bid', kind, value, status: message || (kind === 'live' ? clock : labels[1] + ' ' + clock),
       title, symbol: q?.symbol || 'XAUUSD', live: kind === 'live' ? q : null, ask: value !== '—' ? q.ask.toFixed(q.digits) : null };
     for (const fn of listeners) {
       try { fn(state); } catch (err) { console.error('MT5 view update', err); }
@@ -39,6 +39,48 @@ window.MonvyQuote = (() => {
     if (remaining <= 0) return publish('stale', labels[2]);
     expiry = setTimeout(() => publish('stale', labels[2]), remaining);
     publish(direct ? 'live' : 'snapshot');
+  }
+
+  // Запасные живые источники форекс-золота, когда сервера MT5 нет: Deriv (WebSocket, frxXAUUSD), затем gold-api.com.
+  // Подписаны своим именем — под MT5 не маскируются. Свечи, объёмы и сигналы они не меняют.
+  let ws = null, wsAt = 0, lastSnap = null, wsRetry;
+  const fresh = () => Date.now() - wsAt < 10000;
+  function fromPrice(src, price, at) {
+    const decimals = (String(price).split('.')[1] || '').length;
+    return { src, symbol: 'XAUUSD', bid: price, ask: price, tickAt: at, digits: Math.min(Math.max(2, decimals), 3) };
+  }
+  function derivStop() { clearTimeout(wsRetry); if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} ws = null; } wsAt = 0; }
+  function derivStart(id) {
+    if (typeof WebSocket === 'undefined' || ws) return;
+    try { ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch { ws = null; return; }
+    const sock = ws;
+    sock.onopen = () => sock.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
+    sock.onmessage = m => {
+      if (id !== epoch) return;
+      let j; try { j = JSON.parse(m.data); } catch { return; }
+      const price = +(j.tick && j.tick.quote), at = +(j.tick && j.tick.epoch) * 1000;
+      if (!(price > 0) || !(at > 0) || at > Date.now() + 5000) return;
+      wsAt = Date.now();
+      quote = fromPrice('Deriv', price, Math.min(at, Date.now()));
+      clearTimeout(expiry);
+      expiry = setTimeout(() => {                      // Deriv замолчал: возвращаемся к снимку, иначе «устарело»
+        wsAt = 0;
+        if (lastSnap && Date.now() - lastSnap.tickAt < 15 * 60000) { quote = lastSnap; showTick(false); } else publish('stale', labels[2]);
+      }, 10000);
+      publish('live');
+    };
+    const lost = () => { if (ws === sock) { ws = null; wsAt = 0; wsRetry = setTimeout(() => { if (id === epoch) derivStart(id); }, 5000); } };
+    sock.onclose = sock.onerror = lost;
+  }
+  async function goldApi(id) {
+    try {
+      const r = await fetch('https://api.gold-api.com/price/XAU', { cache: 'no-store', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(6000) });
+      const j = r.ok ? await r.json() : null, price = +(j && j.price);
+      if (id !== epoch || fresh() || !(price > 0)) return;
+      quote = fromPrice('Gold API', price, Date.now());
+      clearTimeout(expiry); expiry = setTimeout(() => publish('stale', labels[2]), 150000);
+      publish('live');
+    } catch { /* нет связи — останется снимок */ }
   }
 
   // Same connection as site/bot.js. Never send X-Key to the public feed or follow redirects.
@@ -71,10 +113,12 @@ window.MonvyQuote = (() => {
         clearTimeout(expiry);
         publish('missing', labels[0]);
         next = bot ? 5000 : 60000;
-      } else if (!quote || q.symbol !== quote.symbol || q.tickAt >= quote.tickAt) {
+      } else if (bot ? (!quote || q.symbol !== quote.symbol || q.tickAt >= quote.tickAt)
+                     : (lastSnap = q, !fresh() && (!quote || quote.src === 'Deriv' || quote.src === 'Gold API' || q.symbol !== quote.symbol || q.tickAt >= quote.tickAt))) {
         quote = q;
         showTick(!!bot);
       }
+      if (!bot && !fresh()) await goldApi(id);
       fails = 0;
     } catch (err) {
       if (id !== epoch) return;
@@ -100,7 +144,7 @@ window.MonvyQuote = (() => {
     clearTimeout(retry);
     clearTimeout(expiry);
     fails = 0;
-    quote = null;
+    quote = null; lastSnap = null; derivStop();
     if (!enabled || document.hidden || navigator.onLine === false) {
       publish('offline', labels[3]);
       return;
@@ -108,6 +152,7 @@ window.MonvyQuote = (() => {
     publish('waiting', labels[5]);
     let bot;
     try { bot = connection(); } catch { publish('offline', labels[3]); return; }
+    if (!bot) derivStart(epoch);
     poll(epoch, bot);
   }
   document.addEventListener('visibilitychange', restart);
@@ -120,6 +165,7 @@ window.MonvyQuote = (() => {
     pending?.abort();
     clearTimeout(retry);
     clearTimeout(expiry);
+    derivStop();
   });
   return {
     active(on) { if (enabled !== on) { enabled = on; restart(); } },
