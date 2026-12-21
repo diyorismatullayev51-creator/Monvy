@@ -8,7 +8,7 @@
   try { localStorage.setItem('monvy-vol-sym', BTC ? 'btc' : 'xau'); } catch (e) {}
   const MKT_CLOSED = (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return !BTC && ((w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23)); })();
   const SYM = BTC ? 'BTCUSDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
-  const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#16b99a', dn: '#f34c60',
+  const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#c9ccd3', dn: '#6d717c',
     buy: '#4cc3e6', sell: '#ec4d82', buyM: 'rgba(76,195,230,.32)', sellM: 'rgba(236,77,130,.32)', poc: '#e8c547', abs: '#8b6cff',
     va: 'rgba(255,255,255,.055)', vaEdge: 'rgba(220,222,228,.55)' };
   const $ = id => document.getElementById(id);
@@ -49,9 +49,16 @@
   // ---------- данные ----------
   const kbar = k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], b: +k[9] });
   async function loadM1() {
+    const startBar = m1.at(-1), startTime = lastLive;
     const end = Date.now(), a = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000&endTime=${end - 1000 * M1}`);
     const b = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=1000`);
     const map = new Map(); [...a, ...b].forEach(k => map.set(+k[0], kbar(k)));
+    // Keep ticks received while the REST requests were in flight.
+    for (const x of m1) {
+      if (!startBar || x.t > startBar.t || (x.t === startBar.t && lastLive !== startTime)) {
+        if (x.v >= (map.get(x.t)?.v ?? 0)) map.set(x.t, x);
+      }
+    }
     m1 = [...map.values()].sort((x, y) => x.t - y.t);
   }
   const noteFp = () => { if (show.imb || show.fp) imbNote(); };
@@ -111,6 +118,8 @@
     }
     // живая свеча 1m
     const t = Math.floor(x.T / M1) * M1; let b = m1[m1.length - 1];
+    if (b && t < b.t) return;
+    if (b && t > b.t + M1) { gapFrom ??= b.t; recover(); }
     if (!b || t > b.t) { b = { t, o: x.p, h: x.p, l: x.p, c: x.p, v: 0, b: 0 }; m1.push(b); }
     if (t === b.t) { b.h = Math.max(b.h, x.p); b.l = Math.min(b.l, x.p); b.c = x.p; b.v += x.q; if (x.buy) b.b += x.q; }
     // последняя свеча ТФ обновляется сразу (для плавной анимации), полный пересчёт зоны — раз в 0.4 с
@@ -122,8 +131,10 @@
   function onKline(k) {
     const b = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, b: +k.V };
     const last = m1[m1.length - 1];
+    if (last && b.t > last.t + M1) { gapFrom ??= last.t; recover(); }
+    if (last && (b.t < last.t || (b.t === last.t && b.v < last.v))) return;
     if (last && last.t === b.t) Object.assign(last, b); else if (!last || b.t > last.t) m1.push(b);
-    scheduleRebuild();
+    setPx(b.c); scheduleRebuild();
   }
 
   // ---------- свечи ТФ и развитие зоны стоимости ----------
@@ -395,8 +406,16 @@
       ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, Y(b.h)); ctx.lineTo(Math.round(x) + .5, Y(b.l)); ctx.stroke();
       const top = Math.min(yo, yc), hh = Math.max(1, Math.abs(yc - yo));
       const width = Math.max(2, Math.round(w));
-      ctx.fillStyle = up ? C.up : C.dn;
-      ctx.fillRect(Math.round(x-width/2), Math.round(top), width, Math.max(2, Math.round(hh)));
+      const left = Math.round(x - width / 2), y = Math.round(top), height = Math.round(hh);
+      // Classic hollow up candles. Keep thin bodies visible on small screens.
+      if (up && width >= 3 && height >= 3) {
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(left, y, width, height);
+        ctx.strokeRect(left + .5, y + .5, width - 1, height - 1);
+      } else {
+        ctx.fillStyle = up ? C.up : C.dn;
+        ctx.fillRect(left, y, width, Math.max(1, height));
+      }
     }
 
     // пузыри крупных сделок
@@ -546,7 +565,7 @@
 
   function setPx(p) {
     prevPx = lastPx; lastPx = p;
-    const el = $('px'); if (BTC) el.textContent = fmt(p);
+    const el = $('px'); el.textContent = fmt(p);
     if (BTC && prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
     const d = m1.length ? m1.filter(x => Math.floor(x.t / DAY) === Math.floor(m1[m1.length - 1].t / DAY)) : [];
     if (d.length) { const dl = d.reduce((s, x) => s + 2 * x.b - x.v, 0); $('dl').textContent = `Дельта дня ${dl >= 0 ? '+' : ''}${dl.toFixed(1)}`; $('dl').style.color = dl >= 0 ? C.buy : C.sell; }
@@ -688,7 +707,7 @@
     const b = e.target.closest('button'); if (!b) return;
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     tf = +b.dataset.tf; fpCache.clear(); profDisp.clear();
-    view.bw = Math.max(7, Math.min(14, plotW() / 55));
+    view.bw = Math.max(5, Math.min(14, plotW() / 55));
     rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
@@ -707,21 +726,19 @@
   $('symsw').textContent = BTC ? 'XAU' : 'BTC';
   $('symsw').onclick = () => { localStorage.setItem('monvy-vol-sym', BTC ? 'xau' : 'btc'); const u = new URL(location.href); u.searchParams.delete('s'); location.href = u; };
   if (BTC) {
-    $('shift').style.display = 'none';
     $('mt-help').textContent = 'BTCUSDT · Binance';
   } else {
     const lang = window.MonvyLang?.lang;
-    if (lang === 'en') $('mt-help').textContent = 'Candles and volume use Binance PAXGUSDT. Open XAU for a separate XAUUSD chart.';
-    if (lang === 'tr') $('mt-help').textContent = 'Mumlar ve hacim Binance PAXGUSDT verileridir. XAUUSD grafiğini XAU ile açın.';
+    if (lang === 'en') $('mt-help').textContent = 'Candles and volume use Binance PAXGUSDT. XAUUSD is a separate reference price.';
+    if (lang === 'tr') $('mt-help').textContent = 'Mumlar ve hacim Binance PAXGUSDT verileridir. XAUUSD ayrı bir referans fiyatıdır.';
     $('flow-src').textContent = 'Binance · USDT';
     $('mt-volume').hidden = false;
     window.MonvyQuote?.subscribe(q => {
 
       $('sym').textContent = 'PAXGUSDT · Volume';
-      $('px').textContent = q.value;
-      $('mt-volume').textContent = 'XAUUSD · ' + q.src + ' · ' + q.status;
+      $('mt-volume').textContent = q.symbol + ' ' + q.value + ' · ' + q.src + ' · ' + q.status;
       $('mt-volume').dataset.feed = q.kind;
-      $('px').title = q.title;
+      $('mt-volume').title = q.title;
       req();
     });
     window.MonvyQuote?.active(true);
@@ -730,20 +747,48 @@
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
 
   // ---------- старт ----------
-  let ws = null, wsBack = 1000;
+  let ws = null, wsBack = 1000, lastLive = 0, recovering = false, gapFrom = null;
+  async function recover() {
+    if (recovering || document.hidden || !m1.length) return;
+    recovering = true;
+    try {
+      const before = m1.at(-1), pending = gapFrom, age = Date.now() - (pending ?? before.t);
+      if (age >= 998 * M1) await loadM1();
+      else {
+        const limit = Math.max(3, Math.ceil(age / M1) + 2);
+        const tail = await getJSON(`${REST}/klines?symbol=${SYM}&interval=1m&limit=${limit}`);
+        if (!Array.isArray(tail) || !tail.length) return;
+        const byTime = new Map(m1.map(x => [x.t, x]));
+        for (const k of tail) {
+          const b = kbar(k), live = byTime.get(b.t);
+          if (!live || b.v > live.v || b.t < before.t) byTime.set(b.t, b);
+        }
+        m1 = [...byTime.values()].sort((a,b) => a.t-b.t);
+      }
+      if (pending === gapFrom) gapFrom = null;
+      fpCache.clear(); profDisp.clear();
+      rebuild(true);
+      setPx(m1.at(-1).c);
+    } catch { /* Retry after reconnect or when the stream goes quiet. */ }
+    finally { recovering = false; }
+  }
   function connect() {
     try { ws = new WebSocket(`${WS}${SYM.toLowerCase()}@aggTrade/${SYM.toLowerCase()}@kline_1m`); } catch (e) { return; }
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data).data || {};
+      if (m.e === 'aggTrade' || m.e === 'kline') lastLive = Date.now();
       if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p, q: +m.q, buy: !m.m, a: m.a });
       else if (m.e === 'kline') onKline(m.k);
     };
-    ws.onopen = () => { wsBack = 1000; };
+    ws.onopen = () => { wsBack = 1000; if (m1.length) recover(); };
     ws.onclose = () => { setTimeout(connect, wsBack); wsBack = Math.min(30000, wsBack * 2); };
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && m1.length && Date.now() - m1[m1.length - 1].t > 3 * M1) init(true);
+    if (document.visibilityState === 'visible') recover();
   });
+  setInterval(() => {
+    if (gapFrom !== null || Date.now() - lastLive > 15000) recover();
+  }, 15000);
   // Объём дня к норме: сумма 1h-объёмов с 00:00 UTC до начала текущего часа / среднее то же за 20 прошлых дней
   async function relVol() {
     try {
@@ -765,7 +810,7 @@
     try {
       if (!again) { connect(); relVol(); setInterval(relVol, 600000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
-      await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(7, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
+      await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
       req();
     } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
   }

@@ -74,12 +74,14 @@ window.MonvyQuote = (() => {
   function derivStop() { clearTimeout(wsRetry); if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} ws = null; } wsAt = 0; }
   function derivStart(id) {
     if (typeof WebSocket === 'undefined' || ws) return;
-    try { ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'); } catch { ws = null; return; }
+    try { ws = new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public'); } catch { ws = null; return; }
     const sock = ws;
-    sock.onopen = () => sock.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
+    sock.onopen = () => sock === ws && sock.send(JSON.stringify({ ticks: 'frxXAUUSD', subscribe: 1 }));
     sock.onmessage = m => {
       if (id !== epoch) return;
       let j; try { j = JSON.parse(m.data); } catch { return; }
+      if (j?.error) { sock.close(); return; }
+      if (!j?.tick || (j.tick.symbol && j.tick.symbol !== 'frxXAUUSD')) return;
       const price = +(j.tick && j.tick.quote), at = +(j.tick && j.tick.epoch) * 1000;
       if (sock !== ws || !Number.isFinite(price) || !(price > 0) || !(at > Date.now()-10000) || at > Date.now()+5000 || (quote?.src === 'Deriv' && at < quote.tickAt)) return;
       wsAt = Date.now();
@@ -98,13 +100,14 @@ window.MonvyQuote = (() => {
     try {
       const r = await fetch('https://api.gold-api.com/price/XAU', { cache: 'no-store', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(6000) });
       const j = r.ok ? await r.json() : null, price = +(j && j.price);
+      if ((j?.symbol && j.symbol !== 'XAU') || (j?.currency && j.currency !== 'USD')) return;
       const at = Date.parse(j?.updatedAt);
       if (id !== epoch || fresh() || !Number.isFinite(price) || !(price > 0) ||
-          !Number.isFinite(at) || at > Date.now()+5000 || Date.now()-at >= 30000 ||
+          !Number.isFinite(at) || at > Date.now()+5000 || Date.now()-at >= 45000 ||
           (quote && at < quote.tickAt)) return;
       quote = fromPrice('Gold API', price, at);
       clearTimeout(expiry);
-      expiry = setTimeout(() => publish('stale', labels[2]), at+30000-Date.now());
+      expiry = setTimeout(() => publish('stale', labels[2]), at+45000-Date.now());
       publish('live');
     } catch { /* предыдущее значение истекает по таймеру */ }
   }
@@ -180,11 +183,15 @@ window.MonvyQuote = (() => {
     if (!bot) {
       derivStart(epoch);
       const id = epoch;
+      let nextGold = 0;
       async function fallback() {
         if (id !== epoch) return;
-        if (!fresh()) await goldApi(id);
-        if (id === epoch && !quote && !fresh()) publish('missing', labels[0]);
-        if (id === epoch) retry = setTimeout(fallback, 5000);
+        if (!fresh() && Date.now() >= nextGold) {
+          nextGold = Date.now() + 30000;
+          await goldApi(id);
+        }
+        if (id === epoch && !quote && !fresh() && state.kind === 'waiting') publish('missing', labels[0]);
+        if (id === epoch) retry = setTimeout(fallback, 2000);
       }
       fallback();
       return;
@@ -211,42 +218,3 @@ window.MonvyQuote = (() => {
     get state() { return state; },
   };
 })();
-
-// Independent OHLC from one feed. Never splice spot ticks into futures or PAXG.
-document.addEventListener('DOMContentLoaded', () => {
-  const button = document.querySelector('[data-gold-view]');
-  if (!button) return;
-  button.addEventListener('click', () => {
-    const dlg = document.createElement('dialog');
-    dlg.setAttribute('aria-label','XAUUSD');
-    dlg.style.cssText = 'background:#0b0f14;color:#e3eaf1;border:1px solid #293849;border-radius:12px;width:min(96vw,980px);max-width:96vw;padding:12px;box-sizing:border-box;margin:auto;font:13px system-ui';
-    dlg.innerHTML = '<header style="display:flex;align-items:center;gap:8px"><strong>XAUUSD</strong><select aria-label="Интервал" style="border:1px solid #344556;border-radius:6px;color:white;background:#172230;padding:7px"></select><button style="margin-left:auto;background:#243648;border:0;border-radius:7px;color:white;padding:8px 12px">Закрыть</button></header><div style="padding:10px 0;color:#7ce6ce"></div><section style="height:55dvh;min-height:180px"></section><footer style="color:#a1b2c5;padding-top:8px;font-size:12px">Только полученные котировки. Первая свеча может быть неполной. Время UTC.</footer>';
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    const host=dlg.querySelector('section'), label=dlg.querySelector('div'), sel=dlg.querySelector('select');
-    for (const n of [1,5,15,60,240,1440]) sel.add(new Option(n<60?n+'m':n===1440?'1d':n/60+'h',String(n)));
-    sel.value='5';
-    dlg.querySelector('button').onclick=()=>dlg.close();
-    dlg.addEventListener('close',()=>dlg.remove(),{once:true});
-    if (!window.LightweightCharts) { label.textContent='Библиотека графика недоступна. Повторите позже.';return; }
-    const graph=LightweightCharts.createChart(host,{autoSize:true,layout:{background:{type:'solid',color:'#0b0f14'},textColor:'#b9cadb'},grid:{vertLines:{color:'#17212c'},horzLines:{color:'#17212c'}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:3,barSpacing:12}});
-    const cs=graph.addCandlestickSeries({upColor:'#16b99a',downColor:'#f34c60',wickUpColor:'#16b99a',wickDownColor:'#f34c60',borderVisible:false});
-    let key='';
-    function paint(q) {
-      label.textContent=[q.value,q.src,q.status].join(' · ');
-      if (!q.live) { cs.setData([]); key=''; return; }
-      const ms=Number(sel.value)*60000;
-      const rows=window.MonvyQuote.history(ms).filter(b=>b.symbol===q.symbol && b.source===q.src)
-        .map(b=>({time:b.t/1000,open:b.open,high:b.high,low:b.low,close:b.close}));
-      const next=[q.symbol,q.src,ms,q.live.digits].join('/');
-      if (next!==key) {
-        key=next;
-        cs.applyOptions({priceFormat:{type:'price',precision:q.live.digits,minMove:10**-q.live.digits}});
-        cs.setData(rows);graph.timeScale().scrollToRealTime();
-      } else if (rows.length) cs.update(rows[rows.length-1]);
-    }
-    const stop=window.MonvyQuote.subscribe(paint);
-    sel.onchange=()=>paint(window.MonvyQuote.state);
-    dlg.addEventListener('close',()=>{stop();graph.remove();},{once:true});
-  });
-});

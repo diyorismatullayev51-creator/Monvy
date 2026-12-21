@@ -248,7 +248,7 @@ window.MyChart = (() => {
       setVolume(); setEma(); setVwap(); loadDraw();
       chart.priceScale('right').applyOptions({ autoScale: true });
       setTimeout(fitPanes, 0);
-      const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / (host.clientWidth < 550 ? 8 : 16)));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
+      const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
       chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
       emit();
       onStatus('ready');
@@ -290,11 +290,17 @@ window.MyChart = (() => {
     polling = true;
     const my = token;
     try {
-      const limit = Math.min(1000, Math.ceil((Date.now() - last.t) / TF_MS[tf]) + 2);
+      const count = Math.ceil((Date.now() - last.t) / TF_MS[tf]) + 2;
+      if (count > 1000) { await load(sym, tf); return; }
+      const limit = Math.max(2, count);
       const kl = await getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=${limit}`, 8000);
       if (my !== token || !Array.isArray(kl)) return;
       let changed = false;
-      kl.map(toBar).forEach(b => { changed = applyBar(b) || changed; });
+      const newest = data[data.length - 1];
+      kl.map(toBar).forEach(b => {
+        if (b.t === newest.t && (b.vol < newest.vol || b.n < newest.n)) return;
+        changed = applyBar(b) || changed;
+      });
       if (changed) { emit(); redraw(); }
       lastPoll = Date.now();
       if (!ws || ws.readyState !== 1) onStatus('poll');
@@ -388,6 +394,9 @@ window.MyChart = (() => {
       if (m.e === 'aggTrade') { tick(+m.p, m.T); return; }
       const k = m.k;
       if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
+      // Recover missed intervals from this instrument before appending a later bar.
+      const last = data[data.length - 1];
+      if (last && k.t > last.t + TF_MS[tf]) { poll(); return; }
       if (applyBar({ t: k.t, time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, vol: +k.v, buy: +k.V, n: +k.n })) { emit(); redraw(); }
     };
     sock.onclose = () => {
@@ -550,7 +559,7 @@ window.MyChart = (() => {
 
   function emit() {
     const last = data[data.length - 1];
-    if (last) onTick({ price: last.close, change: day24 ? (last.close - day24) / day24 * 100 : 0 });
+    if (last) onTick({ symbol: sym, price: last.close, change: day24 ? (last.close - day24) / day24 * 100 : 0 });
   }
 
   // ── Объём под свечами ──────────────────────
