@@ -147,9 +147,9 @@ async function main() {
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
   if (!sameSig && !quiet) journal.events.push(ev);
   // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
-  // Сканер сетапов с графика (золото 1m, BTC, ETH) выключен 17.12: на истории за 6 месяцев он не дал стабильного плюса.
-  // Бот торгует только золото 15m и 5m (signal.js). Чтобы включить сканер снова — MONVY_CHART=1.
-  if (!dayDone && !closed && process.env.MONVY_CHART === '1') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs.filter(e => e.sym === 'XAUUSD')); }
+  // Идеи с графика золота 1m идут в демо-журнал как сделки (виртуально, без ордеров), чтобы видеть их итог.
+  // На истории стабильного плюса не было. Выключить: переменная MONVY_CHART=0.
+  if (!dayDone && !closed && process.env.MONVY_CHART !== '0') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs.filter(e => e.sym === 'XAUUSD')); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
   // CVD-дивергенция по золоту 1h (экспериментальная, демо). Выключить на сервере: MONVY_CVD=0
   if (!dayDone && !closed && process.env.MONVY_CVD !== '0') try { const cv = await cvdScan(journal); cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
