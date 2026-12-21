@@ -1,122 +1,72 @@
 //@version=6
-// Monvy · CVD-дивергенции. Та же логика, что на графике сайта и в боте (золото 1h).
-// Поглощение: CVD делает новый экстремум, цена нет → разворот против движения.
-// Истощение: цена делает новый экстремум, CVD нет.
-// Метка ставится на свинг и появляется через F свечей после него (нужно подтверждение фракталом).
-// Предварительная метка («возм.») появляется на 2 свечи раньше, но может исчезнуть.
-indicator("Monvy · CVD-дивергенции", shorttitle="Monvy CVD", overlay=true, max_labels_count=300, max_lines_count=300)
+// Monvy · CVD-дивергенция («поглощение») — то же правило, что у бота (agent/cvdsig.js).
+// Свинг-максимум, где CVD выше прошлого свинга, а цена ниже → SELL. Свинг-минимум, где CVD ниже, а цена выше → BUY.
+// Вход по закрытию свечи, подтвердившей свинг; стоп за свингом ±0.2; тейк 2R; стоп от 1.5 до 18.
+// Дельта приблизительная: TradingView не даёт покупки/продажи, поэтому берётся объём младших свечей (рост — покупка, падение — продажа).
+indicator("Monvy CVD-дивергенция", overlay = true, max_labels_count = 500, max_lines_count = 500)
 
-F        = input.int(3, "Фрактал: свечей с каждой стороны", minval=1, maxval=10)
-GAP      = input.int(60, "Прошлый свинг не дальше, свечей", minval=5)
-showAbs  = input.bool(true, "Поглощение (CVD новый экстремум, цена нет)")
-showExh  = input.bool(true, "Истощение (цена новый экстремум, CVD нет)")
-showPre  = input.bool(true, "Предварительные метки (за 2 свечи до подтверждения, могут исчезнуть)")
-showPlan = input.bool(true, "Рисовать вход / стоп / тейк по поглощению")
-buf      = input.float(0.2, "Отступ стопа за свингом (в цене)", step=0.05)
-rr       = input.float(2.0, "Тейк в R", step=0.5)
-maxRisk  = input.float(0.0, "Макс. стоп в цене (0 = без ограничения; для золота 1h бот берёт 18)", step=1.0)
+F    = input.int(3, "Свинг: свечей с каждой стороны", minval = 1)
+GAP  = input.int(60, "Макс. свечей до прошлого свинга", minval = 1)
+RR   = input.float(2.0, "Тейк, R", minval = 0.5, step = 0.5)
+CAP  = input.float(18.0, "Макс. стоп, $")
+MINS = input.float(1.5, "Мин. стоп, $")
+LTF  = input.timeframe("1", "Младший ТФ для дельты")
 
-// Дельта свечи = сумма по минутным свечам: объём со знаком (close − open). Для графиков до 1 минуты берём саму свечу.
-ltf = timeframe.in_seconds() > 60 ? "1" : timeframe.period
-float bd = nz(array.sum(request.security_lower_tf(syminfo.tickerid, ltf, close > open ? volume : close < open ? -volume : 0.0)))
+barDelta() =>
+    close > open ? volume : close < open ? -volume : 0.0
+
+parts = request.security_lower_tf(syminfo.tickerid, LTF, barDelta())
+d = array.size(parts) > 0 ? array.sum(parts) : 0.0
 var float cvd = 0.0
-cvd += bd
+cvd += d
 
 ph = ta.pivothigh(high, F, F)
 pl = ta.pivotlow(low, F, F)
 
-var float hP = na
-var float hC = na
-var int   hI = na
-var float lP = na
-var float lC = na
-var int   lI = na
+var float hPrice = na
+var float hCvd = na
+var int hBar = na
+var float lPrice = na
+var float lCvd = na
+var int lBar = na
 
-bool absSell = false
-bool absBuy  = false
+drawTrade(bool isBuy, float entry, float stop) =>
+    risk = math.abs(entry - stop)
+    tp = isBuy ? entry + risk * RR : entry - risk * RR
+    line.new(bar_index, stop, bar_index + 12, stop, color = color.red, width = 2)
+    line.new(bar_index, entry, bar_index + 12, entry, color = color.gray, style = line.style_dashed)
+    line.new(bar_index, tp, bar_index + 12, tp, color = color.green, width = 2)
+    txt = (isBuy ? "CVD BUY" : "CVD SELL") + "\nвход " + str.tostring(entry, format.mintick) + "\nстоп " + str.tostring(stop, format.mintick) + "\nтейк " + str.tostring(tp, format.mintick)
+    label.new(bar_index, isBuy ? low : high, txt, color = isBuy ? color.new(color.green, 20) : color.new(color.red, 20), textcolor = color.white, style = isBuy ? label.style_label_up : label.style_label_down, size = size.small)
 
-// Предварительная метка: после вершины прошла 1 закрытая свеча и расхождение CVD уже видно, но фрактал не подтверждён.
-// Вход по ней не делаем: сделка по подтверждению. Метка исчезает, если цена обновила экстремум или подтверждение пришло.
-ph1 = ta.pivothigh(high, F, 1)
-pl1 = ta.pivotlow(low, F, 1)
-var label preH = na
-var float preHP = na
-var int   preHI = na
-var label preL = na
-var float preLP = na
-var int   preLI = na
-if not na(preH) and (high > preHP or bar_index - preHI >= F)
-    label.delete(preH)
-    preH := na
-if not na(preL) and (low < preLP or bar_index - preLI >= F)
-    label.delete(preL)
-    preL := na
-if showPre and not na(ph1) and not na(hI) and na(preH)
-    p1 = bar_index - 1
-    if p1 > hI and p1 - hI <= GAP
-        a1 = cvd[1] > hC and ph1 < hP
-        e1 = ph1 > hP and cvd[1] < hC
-        if (a1 and showAbs) or (e1 and showExh)
-            preH := label.new(p1, ph1, "возм. " + (a1 ? "CVD погл." : "CVD истощ."), xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.gray, 85), style=label.style_label_down, textcolor=color.new(a1 ? color.red : color.orange, 30), size=size.small)
-            preHP := ph1
-            preHI := p1
-if showPre and not na(pl1) and not na(lI) and na(preL)
-    p1 = bar_index - 1
-    if p1 > lI and p1 - lI <= GAP
-        a1 = cvd[1] < lC and pl1 > lP
-        e1 = pl1 < lP and cvd[1] > lC
-        if (a1 and showAbs) or (e1 and showExh)
-            preL := label.new(p1, pl1, "возм. " + (a1 ? "CVD погл." : "CVD истощ."), xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.gray, 85), style=label.style_label_up, textcolor=color.new(a1 ? color.green : color.orange, 30), size=size.small)
-            preLP := pl1
-            preLI := p1
+buySig = false
+sellSig = false
 
 if not na(ph)
-    pIdx = bar_index - F
+    p = bar_index - F
     c = cvd[F]
-    if not na(hI) and pIdx - hI <= GAP
-        isAbs = c > hC and ph < hP
-        isExh = ph > hP and c < hC
-        if isAbs and showAbs
-            label.new(pIdx, ph, "CVD погл.", xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.red, 75), style=label.style_label_down, textcolor=color.red, size=size.small)
-            stopP = ph + buf
-            risk = stopP - close
-            if risk > 0 and (maxRisk == 0 or risk <= maxRisk)
-                absSell := true
-                if showPlan
-                    tp = close - rr * risk
-                    line.new(bar_index, close, bar_index + 20, close, color=color.gray, style=line.style_dashed)
-                    line.new(bar_index, stopP, bar_index + 20, stopP, color=color.red)
-                    line.new(bar_index, tp, bar_index + 20, tp, color=color.green)
-        if isExh and showExh
-            label.new(pIdx, ph, "CVD истощ.", xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.orange, 75), style=label.style_label_down, textcolor=color.orange, size=size.small)
-    hP := ph
-    hC := c
-    hI := pIdx
+    if not na(hPrice) and p - hBar <= GAP and c > hCvd and ph < hPrice
+        stop = ph + 0.2
+        risk = stop - close
+        if risk >= MINS and risk <= CAP
+            sellSig := true
+            drawTrade(false, close, stop)
+    hPrice := ph
+    hCvd := c
+    hBar := p
 
 if not na(pl)
-    pIdx = bar_index - F
+    p = bar_index - F
     c = cvd[F]
-    if not na(lI) and pIdx - lI <= GAP
-        isAbs = c < lC and pl > lP
-        isExh = pl < lP and c > lC
-        if isAbs and showAbs
-            label.new(pIdx, pl, "CVD погл.", xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.green, 75), style=label.style_label_up, textcolor=color.green, size=size.small)
-            stopP = pl - buf
-            risk = close - stopP
-            if risk > 0 and (maxRisk == 0 or risk <= maxRisk)
-                absBuy := true
-                if showPlan
-                    tp = close + rr * risk
-                    line.new(bar_index, close, bar_index + 20, close, color=color.gray, style=line.style_dashed)
-                    line.new(bar_index, stopP, bar_index + 20, stopP, color=color.red)
-                    line.new(bar_index, tp, bar_index + 20, tp, color=color.green)
-        if isExh and showExh
-            label.new(pIdx, pl, "CVD истощ.", xloc=xloc.bar_index, yloc=yloc.price, color=color.new(color.orange, 75), style=label.style_label_up, textcolor=color.orange, size=size.small)
-    lP := pl
-    lC := c
-    lI := pIdx
+    if not na(lPrice) and p - lBar <= GAP and c < lCvd and pl > lPrice
+        stop = pl - 0.2
+        risk = close - stop
+        if risk >= MINS and risk <= CAP
+            buySig := true
+            drawTrade(true, close, stop)
+    lPrice := pl
+    lCvd := c
+    lBar := p
 
-plotshape(absSell, "Вход SELL", shape.triangledown, location.abovebar, color.red, size=size.tiny)
-plotshape(absBuy,  "Вход BUY",  shape.triangleup,   location.belowbar, color.green, size=size.tiny)
-alertcondition(absSell, "Monvy CVD: SELL (поглощение)", "Поглощение CVD: вход SELL по закрытию свечи")
-alertcondition(absBuy,  "Monvy CVD: BUY (поглощение)",  "Поглощение CVD: вход BUY по закрытию свечи")
+alertcondition(buySig, "CVD BUY", "Monvy CVD BUY {{ticker}} {{close}}")
+alertcondition(sellSig, "CVD SELL", "Monvy CVD SELL {{ticker}} {{close}}")
