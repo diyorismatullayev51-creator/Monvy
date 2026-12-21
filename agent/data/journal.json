@@ -2780,6 +2780,44 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "chart-xau-1m-1797852960000",
+      "at": "2026-12-21T11:36:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance",
+      "head": "SHORT · R:R 3.78 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3625.56,
+        "stop": 3626.18,
+        "target": 3623.23,
+        "rr": 3.78,
+        "inZone": false,
+        "lot": 0.02,
+        "stopPips": 6,
+        "targetPips": 23
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "cancel",
+        "closedAt": 1797853020000
+      }
+    },
+    {
+      "at": "2026-12-21T11:39:58.215Z",
+      "src": "binance",
+      "head": "Сетап шорта есть, но стоп за экстремумом слишком широкий — пропускаем",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ]
 }
