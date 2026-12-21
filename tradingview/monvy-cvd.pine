@@ -2,6 +2,7 @@
 // Monvy · CVD-дивергенции. Та же логика, что на графике сайта и в боте (золото 1h).
 // Поглощение: CVD делает новый экстремум, цена нет → разворот против движения.
 // Истощение: цена делает новый экстремум, CVD нет.
+// На форекс-графике (XAUUSD) объём для CVD берётся с BINANCE:PAXGUSDT — см. настройку ниже.
 // Метка ставится на свинг и появляется через F свечей после него (нужно подтверждение фракталом).
 // Предварительная метка («возм.») появляется на 2 свечи раньше, но может исчезнуть.
 indicator("Monvy · CVD-дивергенции", shorttitle="Monvy CVD", overlay=true, max_labels_count=300, max_lines_count=300)
@@ -16,9 +17,14 @@ buf      = input.float(0.2, "Отступ стопа за свингом (в ц�
 rr       = input.float(2.0, "Тейк в R", step=0.5)
 maxRisk  = input.float(0.0, "Макс. стоп в цене (0 = без ограничения; для золота 1h бот берёт 18)", step=1.0)
 
+// У форекса (FOREX.COM, OANDA, Exness) нет настоящего объёма — только тиковый. Поэтому объём для CVD по умолчанию
+// берётся с Binance PAXGUSDT (токен золота, тот же источник, что у бота), а свинги, вход и стоп — с цен вашего графика.
+useVol = input.bool(true, "Объём для CVD брать с другого инструмента (для форекса)")
+volSym = input.symbol("BINANCE:PAXGUSDT", "Инструмент для объёма")
+volTicker = useVol ? volSym : syminfo.tickerid
 // Дельта свечи = сумма по минутным свечам: объём со знаком (close − open). Для графиков до 1 минуты берём саму свечу.
 ltf = timeframe.in_seconds() > 60 ? "1" : timeframe.period
-float bd = nz(array.sum(request.security_lower_tf(syminfo.tickerid, ltf, close > open ? volume : close < open ? -volume : 0.0)))
+float bd = nz(array.sum(request.security_lower_tf(volTicker, ltf, close > open ? volume : close < open ? -volume : 0.0)))
 var float cvd = 0.0
 cvd += bd
 
