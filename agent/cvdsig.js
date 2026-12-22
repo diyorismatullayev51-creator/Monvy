@@ -37,12 +37,15 @@ function find(b) {
 async function cvdScan(journal, tf = '1h') {
   const mine = journal.events.filter(e => e.origin === 'cvd' && e.trade && (e.tf || '1h') === tf);
   if (mine.some(e => !e.result || !FINAL.has(e.result.res))) return [];
+  // 1h главный: пока открыта сделка CVD 1h, сигналы 15m против неё пропускаем (бэктест: 15m −339 → −160 $, вместе −48 → +130 $)
+  const lead = tf === '1h' ? [] : journal.events.filter(e => e.origin === 'cvd' && e.trade && (e.tf || '1h') === '1h' && (!e.result || !FINAL.has(e.result.res)));
   const all = (await candles(tf, { limit: 400 }, 'binance')).bars;
   all.pop();                                                                   // последняя свеча не закрыта
   const added = [];
   for (const s of find(all).filter(x => x.i >= all.length - BACK)) {
     const at = all[s.i].t + MS[tf], side = s.side > 0 ? 'BUY' : 'SELL', rd = x => +x.toFixed(2);
     if (mine.concat(added).some(e => e.trade.side === side && Math.abs(e.trade.entry - s.entry) < 0.01)) continue;
+    if (lead.some(e => e.trade.side !== side)) { console.log(`CVD ${tf}: ${side} пропущен — против открытой сделки CVD 1h`); continue; }
     const target = s.entry + s.side * s.risk * RR;
     added.push({
       id: `cvd-xau-${tf}-${at}`, at: new Date(at).toISOString(), sym: 'XAUUSD', origin: 'cvd', tf, src: 'binance',
