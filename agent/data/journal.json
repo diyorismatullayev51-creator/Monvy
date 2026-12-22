@@ -2990,6 +2990,34 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "chart-xau-1m-1797898500000",
+      "at": "2026-12-22T00:15:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance",
+      "head": "SHORT · R:R 1.04 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3606.45,
+        "stop": 3611.72,
+        "target": 3600.95,
+        "rr": 1.04,
+        "inZone": false,
+        "lot": 0.01,
+        "stopPips": 53,
+        "targetPips": 55
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797898560000
+      }
     }
   ]
 }
