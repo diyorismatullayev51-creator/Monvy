@@ -152,7 +152,8 @@ async function main() {
   if (!dayDone && !closed && process.env.MONVY_CHART !== '0') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs.filter(e => e.sym === 'XAUUSD')); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
   // CVD-дивергенция по золоту 1h (экспериментальная, демо). Выключить на сервере: MONVY_CVD=0
-  if (!dayDone && !closed && process.env.MONVY_CVD !== '0') try { const c1 = await cvdScan(journal, '1h'); journal.events.push(...c1); const c15 = await cvdScan(journal, '15m'); journal.events.push(...c15); const cv = [...c1, ...c15]; cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
+  if (!closed && process.env.MONVY_CVD !== '0')   // у CVD свой лимит дня 50 $ (cvdsig.js), общий лимит бота его не останавливает
+   try { const c1 = await cvdScan(journal, '1h'); journal.events.push(...c1); const c15 = await cvdScan(journal, '15m'); journal.events.push(...c15); const cv = [...c1, ...c15]; cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
   catch (e) { console.log('CVD-дивергенция не проверена:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   journal.events = journal.events.slice(-500);
