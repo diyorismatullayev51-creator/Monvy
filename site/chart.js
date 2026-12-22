@@ -104,12 +104,16 @@ window.MyChart = (() => {
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
       // Автомасштаб захватывает стоп и тейк идеи — сделка сразу видна целиком, как позиция в TradingView.
+      // И открытую сделку бота (вход / стоп / тейк), иначе её линии могут оказаться за краем экрана.
       autoscaleInfoProvider: base => {
         const r = base(), t = show.ict && ict && ict.trade;
-        if (!r || !t) return r;
-        const lo = Math.min(t.stop, t.target), hi = Math.max(t.stop, t.target);
-        r.priceRange.minValue = Math.min(r.priceRange.minValue, lo);
-        r.priceRange.maxValue = Math.max(r.priceRange.maxValue, hi);
+        if (!r) return r;
+        const lv = [];
+        if (t) lv.push(t.stop, t.target);
+        if (pos && isGold()) lv.push(pos.entry + posOff, pos.stop + posOff, pos.target + posOff);
+        if (!lv.length) return r;
+        r.priceRange.minValue = Math.min(r.priceRange.minValue, ...lv);
+        r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...lv);
         return r;
       },
     });
@@ -1544,7 +1548,11 @@ window.MyChart = (() => {
     else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; } catch (e) { /* оставляем прошлый сдвиг */ }
     drawPos();
   }
-  function setPosition(p) { pos = p; syncPos(); }
+  function setPosition(p) {
+    const changed = JSON.stringify(p || null) !== JSON.stringify(pos || null);
+    pos = p; syncPos();
+    if (changed && pos && chart) chart.priceScale('right').applyOptions({ autoScale: true });   // новая сделка — показать её целиком
+  }
   setInterval(() => { if (pos) syncPos(); }, 15000);
 
   // Кнопка «Футпринт»: приблизить график так, чтобы цифры по ценам стали видны; повторное нажатие — вернуть обзор.
