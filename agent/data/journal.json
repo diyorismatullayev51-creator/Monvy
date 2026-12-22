@@ -3015,8 +3015,36 @@
         "why": "сделка с графика сайта"
       },
       "result": {
-        "res": "open",
-        "fillAt": 1797898560000
+        "res": "tp",
+        "closedAt": 1797899820000,
+        "fillAt": 1797898560000,
+        "pips": 55,
+        "r": 1.04,
+        "move": 5.5
+      }
+    },
+    {
+      "at": "2026-12-22T00:38:14.891Z",
+      "src": "binance",
+      "head": "SHORT · R:R 1.51 · ждём отката в зону",
+      "trade": {
+        "side": "SELL",
+        "rr": 1.51,
+        "inZone": false,
+        "entry": 3605.69,
+        "stop": 3611.87,
+        "target": 3596.38,
+        "entryFromPrice": 45,
+        "stopPips": 62,
+        "targetPips": 93,
+        "lot": 0.01
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      },
+      "result": {
+        "res": "wait"
       }
     }
   ]
