@@ -3920,6 +3920,30 @@
         "res": "open",
         "fillAt": 1798044060000
       }
+    },
+    {
+      "at": "2026-12-23T16:47:51.574Z",
+      "src": "binance",
+      "head": "SHORT · R:R 2.05 · ждём отката в зону",
+      "trade": {
+        "side": "SELL",
+        "rr": 2.05,
+        "inZone": false,
+        "entry": 3570.6,
+        "stop": 3576.25,
+        "target": 3559.04,
+        "entryFromPrice": 14,
+        "stopPips": 57,
+        "targetPips": 116,
+        "lot": 0.01
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      },
+      "result": {
+        "res": "wait"
+      }
     }
   ]
 }
