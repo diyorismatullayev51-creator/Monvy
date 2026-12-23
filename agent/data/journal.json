@@ -3690,6 +3690,71 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "cvd-xau-1h-1798005600000",
+      "at": "2026-12-23T06:00:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "cvd",
+      "tf": "1h",
+      "src": "binance",
+      "head": "SHORT · R:R 2.00 · CVD-дивергенция (1h)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3579.93,
+        "stop": 3597.34,
+        "target": 3545.11,
+        "rr": 2,
+        "inZone": true,
+        "lot": 0.01,
+        "stopPips": 174,
+        "targetPips": 348
+      },
+      "action": {
+        "done": false,
+        "why": "CVD-дивергенция, демо"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1798005600000
+      }
+    },
+    {
+      "id": "chart-xau-1m-1798007040000",
+      "at": "2026-12-23T06:24:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "chart",
+      "tf": "1m",
+      "src": "binance",
+      "head": "SHORT · R:R 1.35 · сделка с графика (1m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3575.96,
+        "stop": 3582.54,
+        "target": 3567.05,
+        "rr": 1.35,
+        "inZone": false,
+        "lot": 0.01,
+        "stopPips": 66,
+        "targetPips": 89
+      },
+      "action": {
+        "done": false,
+        "why": "сделка с графика сайта"
+      },
+      "result": {
+        "res": "wait"
+      }
+    },
+    {
+      "at": "2026-12-23T06:29:43.195Z",
+      "src": "binance",
+      "head": "Сетап шорта есть, но стоп за экстремумом слишком широкий — пропускаем",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ]
 }
