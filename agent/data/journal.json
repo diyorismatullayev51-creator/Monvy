@@ -3715,9 +3715,12 @@
         "why": "CVD-дивергенция, демо"
       },
       "result": {
-        "res": "open",
+        "res": "be",
+        "closedAt": 1798045500000,
         "fillAt": 1798005600000,
-        "be": true
+        "pips": 0,
+        "r": 0,
+        "move": 0
       }
     },
     {
