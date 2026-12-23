@@ -3541,6 +3541,59 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "cvd-xau-15m-1797984900000",
+      "at": "2026-12-23T00:15:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "cvd",
+      "tf": "15m",
+      "src": "binance",
+      "head": "SHORT · R:R 2.00 · CVD-дивергенция (15m)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3590.72,
+        "stop": 3594.17,
+        "target": 3583.82,
+        "rr": 2,
+        "inZone": true,
+        "lot": 0.01,
+        "stopPips": 34,
+        "targetPips": 69
+      },
+      "action": {
+        "done": false,
+        "why": "CVD-дивергенция, демо"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797984900000,
+        "be": true
+      }
+    },
+    {
+      "at": "2026-12-23T00:29:37.566Z",
+      "src": "binance",
+      "head": "SHORT · R:R 2.09 · ждём отката в зону",
+      "trade": {
+        "side": "SELL",
+        "rr": 2.09,
+        "inZone": false,
+        "entry": 3586.81,
+        "stop": 3594.19,
+        "target": 3571.36,
+        "entryFromPrice": 4,
+        "stopPips": 74,
+        "targetPips": 154,
+        "lot": 0.01
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      },
+      "result": {
+        "res": "wait"
+      }
     }
   ]
 }
