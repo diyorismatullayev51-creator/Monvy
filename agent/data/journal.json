@@ -3566,9 +3566,12 @@
         "why": "CVD-дивергенция, демо"
       },
       "result": {
-        "res": "open",
+        "res": "be",
+        "closedAt": 1797987000000,
         "fillAt": 1797984900000,
-        "be": true
+        "pips": 0,
+        "r": 0,
+        "move": 0
       }
     },
     {
@@ -3592,7 +3595,37 @@
         "why": "только сигнал: торговля выключена"
       },
       "result": {
-        "res": "wait"
+        "res": "sl",
+        "closedAt": 1797987600000,
+        "fillAt": 1797985800000,
+        "pips": -74,
+        "r": -1,
+        "move": -7.380000000000109
+      }
+    },
+    {
+      "at": "2026-12-23T01:29:34.589Z",
+      "src": "binance",
+      "head": "SHORT · R:R 1.37 · цена в зоне входа",
+      "trade": {
+        "side": "SELL",
+        "rr": 1.37,
+        "inZone": true,
+        "entry": 3584.97,
+        "stop": 3594.92,
+        "target": 3571.36,
+        "entryFromPrice": 0,
+        "stopPips": 99,
+        "targetPips": 136,
+        "lot": 0.01
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1797989374589
       }
     }
   ]
