@@ -23,6 +23,7 @@ const { scan, print } = require('./signal.js');
 const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js');
 const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
+const { h4Run } = require('./h4sig.js');
 const { marketClosed } = require('./market.js');
 const { newsScan } = require('./news.js');
 const { fxQuote } = require('./fxquote.js');
@@ -151,11 +152,15 @@ async function main() {
   // На истории стабильного плюса не было. Выключить: переменная MONVY_CHART=0.
   if (!dayDone && !closed && process.env.MONVY_CHART !== '0') try { const cs = await chartScan(journal); cs.forEach(e => console.log(`График: ${e.sym} ${e.tf} ${e.head}`)); journal.events.push(...cs.filter(e => e.sym === 'XAUUSD')); }
   catch (e) { console.log('Сетапы с графика не проверены:', e.message); }
-  // CVD-дивергенция по золоту 1h (экспериментальная, демо). Выключить на сервере: MONVY_CVD=0
-  if (!dayDone && !closed && process.env.MONVY_CVD !== '0') try { const cv = [...await cvdScan(journal, '1h'), ...await cvdScan(journal, '15m')]; cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
+  // CVD-дивергенция по золоту 1h (экспериментальная, демо). 15m выключен 25.12: на истории около нуля или в минусе. Выключить на сервере: MONVY_CVD=0
+  if (!dayDone && !closed && process.env.MONVY_CVD !== '0') try { const cv = await cvdScan(journal, '1h'); cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
   catch (e) { console.log('CVD-дивергенция не проверена:', e.message); }
+  // Пробой 20 и CVD по тренду на 4h (демо, h4sig.js): свои стоп и выход, цель дня их не останавливает. Выключить: MONVY_H4=0
+  if (process.env.MONVY_H4 !== '0') try { (await h4Run(journal)).forEach(e => console.log(`4h: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target || 'по каналу'}`)); }
+  catch (e) { console.log('Стратегии 4h не проверены:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  journal.events = journal.events.slice(-500);
+  const tail = journal.events.length - 500;                       // открытые сделки 4h могут жить неделями — не теряем их
+  journal.events = journal.events.filter((e, i) => i >= tail || (e.h4 && e.result && e.result.res === 'open'));
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
   try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }
   const cd = closeDay(journal);                                   // цель дня взята — снимаем неисполненные лимитки
