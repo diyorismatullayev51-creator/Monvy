@@ -33,7 +33,8 @@ async function bars(from, to, src, tf = '5m') {
 function judge(ev, bs, now) {
   const t = ev.trade, d = t.side === 'BUY' ? 1 : -1, at = Date.parse(ev.at);
   let filled = !!t.inZone, fillAt = filled ? at : null, be = false;
-  const beMove = BE_R * Math.abs(t.entry - t.stop);                          // сколько цене пройти в плюс, чтобы стоп ушёл на вход (1.5R)
+  // сколько цене пройти в плюс, чтобы стоп ушёл на вход: 1.5R, а если у сделки задан beUsd (CVD) — столько $ прибыли
+  const beMove = +t.beUsd ? +t.beUsd / ((CONTRACT[ev.sym] || 100) * lotOf(ev)) : BE_R * Math.abs(t.entry - t.stop);
   for (const x of bs) {
     if (x.t < at || marketClosed(x.t)) continue;
     if (!filled) {
