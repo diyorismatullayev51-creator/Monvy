@@ -1539,7 +1539,7 @@ window.MyChart = (() => {
   function drawPos() {
     posLines.forEach(l => { try { candles.removePriceLine(l); } catch (e) {} }); posLines = [];
     if (!pos || !candles || !data.length || !isGold()) return;
-    const tag = `Бот${pos.h4 ? ' 4h' : ''} ${pos.side}${pos.wait ? ' · ждёт' : ''}`, sh = Math.abs(posOff) >= 1 ? ` ${posOff > 0 ? '+' : '−'}${Math.abs(posOff).toFixed(0)}$` : '';
+    const tag = `Бот${pos.h4 ? ' ' + (pos.tf || '4h') : ''} ${pos.side}${pos.wait ? ' · ждёт' : ''}`, sh = Math.abs(posOff) >= 1 ? ` ${posOff > 0 ? '+' : '−'}${Math.abs(posOff).toFixed(0)}$` : '';
     [[pos.entry, '#60a5fa', `${tag} вход${sh}`], [pos.stop, '#ef4444', `${tag} SL`], [pos.target, '#22c55e', `${tag} TP`]].filter(([v]) => v > 0).forEach(([v, color, title]) =>
       posLines.push(candles.createPriceLine({ price: v + posOff, color, lineWidth: 2, lineStyle: 2, lineVisible: true, axisLabelVisible: true, title })));
   }

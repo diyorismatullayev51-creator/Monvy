@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=17"></script>
+<script src="i18n.js?v=18"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -1039,10 +1039,11 @@ body,body::before{background:#000}
           <div class="kpis2" id="st-kpi"><div><small>Винрейт</small><b>—</b></div><div><small>Сделок</small><b>—</b></div><div><small>Доходность</small><b>—</b></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
         </div>
         <div class="card strat on" id="h4-card">
-          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 15h7V9h5V4h4"/></svg><b>Золото 4h: пробой и CVD</b><span class="tag2 dim">демо</span></div>
+          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 15h7V9h5V4h4"/></svg><b>Золото: 4h и EMA 1h</b><span class="tag2 dim">демо</span></div>
           <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
           <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
-          <p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p>
+          <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
+          <p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p>
         </div>
         <div class="card strat on" id="cvd-card">
           <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><b>CVD-дивергенция (1h)</b><span class="tag2 dim">эксперимент</span><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
@@ -1183,7 +1184,7 @@ body,body::before{background:#000}
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
-<script src="chart.js?v=49"></script>
+<script src="chart.js?v=50"></script>
 <script src="anim3d.js?v=2"></script>
 <script>document.querySelectorAll('canvas[data-anim]').forEach(c => MonvyAnim.mount(c, c.dataset.anim));</script>
 <script src="bot.js?v=1"></script>
@@ -1745,13 +1746,13 @@ body,body::before{background:#000}
   }
   const tz = at => new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const safeTrade = t => t && { side: t.side === 'BUY' ? 'BUY' : 'SELL', entry: +t.entry, stop: +t.stop, target: +t.target, stopPips: +t.stopPips, targetPips: +t.targetPips, rr: +t.rr };
-  const tpTxt = t => t.target ? fmt(t.target) : 'по каналу';   // у пробоя 4h фиксированного тейка нет
+  const tpTxt = t => t.target ? fmt(t.target) : 'по сигналу';   // у пробоя 4h и EMA 1h фиксированного тейка нет
   const etl = t => `<div class="etl"><div><small>Вход</small><b>${fmt(t.entry)}</b></div><div><small>TP</small><b>${tpTxt(t)}</b></div><div><small>SL</small><b>${fmt(t.stop)}</b></div></div>`;
   const COIN = { xau: ['Au', '#f5c542'], btc: ['₿', '#f7931a'], eth: ['Ξ', '#627eea'], nas: ['N', '#4f8cff'] };
   // Инструменты в журнале: бот — золото; сделки с графика сайта могут быть и BTC/ETH. c — размер контракта (Exness): $ = путь цены × c × лот
   const SYMS = { XAUUSD: { id: 'xau', c: 100, bn: 'PAXGUSDT' }, BTCUSD: { id: 'btc', c: 1, bn: 'BTCUSDT' }, ETHUSD: { id: 'eth', c: 1, bn: 'ETHUSDT' } };
   const symOf = e => (e && SYMS[e.sym] ? e.sym : 'XAUUSD');
-  const chartTag = e => e && e.origin === 'brk' ? '<span class="ctag">Пробой</span><span class="ctag">4h</span>' : e && e.origin === 'cvd' ? '<span class="ctag">CVD</span><span class="ctag">' + (e.tf || '1h') + '</span>' : e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
+  const chartTag = e => e && e.origin === 'ema' ? '<span class="ctag">EMA</span><span class="ctag">1h</span>' : e && e.origin === 'brk' ? '<span class="ctag">Пробой</span><span class="ctag">4h</span>' : e && e.origin === 'cvd' ? '<span class="ctag">CVD</span><span class="ctag">' + (e.tf || '1h') + '</span>' : e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
   const when = at => { const d = new Date(at), t = d.toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
     const day = x => x.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' });
     return day(d) === day(new Date()) ? `Сегодня, ${t}` : `${d.toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit' })}, ${t}`; };
@@ -1763,7 +1764,7 @@ body,body::before{background:#000}
   let cvdWin = []; try { cvdWin = JSON.parse(localStorage.getItem('monvy-cvd-off') || '[]'); } catch (e) { /* приватный режим */ }
   const cvdOff = () => cvdWin.length > 0 && cvdWin[cvdWin.length - 1][1] === null;
   const inWin = (w, e) => { const t = Date.parse(e.at); return w.some(([a, b]) => t >= a && (b === null || t < b)); };
-  const ictHidden = e => e.origin === 'brk' ? false : e.origin === 'cvd' ? inWin(cvdWin, e) : inWin(ictWin, e);
+  const ictHidden = e => e.origin === 'brk' || e.origin === 'ema' ? false : e.origin === 'cvd' ? inWin(cvdWin, e) : inWin(ictWin, e);
   const saveIct = () => { try { localStorage.setItem('monvy-ict-off', JSON.stringify(ictWin)); } catch (e) {} };
   function paintIct() {
     const b = $('ict-tgl'); if (!b) return; const off = ictOff();
@@ -1865,7 +1866,7 @@ body,body::before{background:#000}
   function resLine(r, e) {
     if (!r) return '<p class="sres">Итог считается…</p>';
     if (r.manual) return r.res === 'cancel' ? '<p class="sres man">Ордер отменён вручную</p>' : `<p class="sres man">Закрыто вручную по ${fmt(r.px)} · ${usdS(money(e))}</p>`;
-    if (r.why === 'channel') return `<p class="sres ${r.res === 'tp' ? 'tp' : 'sl'}">Выход по каналу · ${usdS(money(e))} · ${+r.r > 0 ? '+' : '−'}${Math.abs(+r.r).toFixed(2)}R</p>`;
+    if (r.why === 'signal' || r.why === 'channel') return `<p class="sres ${r.res === 'tp' ? 'tp' : 'sl'}">Выход по сигналу · ${usdS(money(e))} · ${+r.r > 0 ? '+' : '−'}${Math.abs(+r.r).toFixed(2)}R</p>`;
     const gold = symOf(e) === 'XAUUSD', v = (r.res === 'tp' || r.res === 'sl') ? usdS(money(e)) : '';
     const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], be: ['be', 'Б/У — стоп был на входе · 0 $'], open: ['', 'В сделке — ждём TP или SL'],
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
@@ -1886,7 +1887,7 @@ body,body::before{background:#000}
     const t = safeTrade(ev.trade), a = ev.action || {};
     if (!t) return `<div class="scard"><div class="top"><b>XAUUSD</b><small>${escH(tz(ev.at))}</small></div><p>${escH(ev.head || 'Сигнала нет')}</p></div>`;
     return `<div class="scard"><div class="top"><b>${symOf(ev)}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}<small>${escH(tz(ev.at))}</small></div>` +
-      (t.entry ? etl(t) : '') + `<p>${t.stopPips ? `стоп ${t.stopPips}п · ${t.target ? `тейк ${t.targetPips}п` : 'выход по каналу'} · ` : ''}${t.target ? `R:R ${t.rr} · ` : ''}${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}</p></div>`;
+      (t.entry ? etl(t) : '') + `<p>${t.stopPips ? `стоп ${t.stopPips}п · ${t.target ? `тейк ${t.targetPips}п` : 'выход по сигналу'} · ` : ''}${t.target ? `R:R ${t.rr} · ` : ''}${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}</p></div>`;
   }
   function counts(ev) {
     const sig = ev.filter(e => e.trade), done = ev.filter(e => e.action && e.action.done);
@@ -1933,7 +1934,7 @@ body,body::before{background:#000}
   function syncChartPos(ev) {
     const live = ev.filter(x => x.trade && +x.trade.entry && symOf(x) === 'XAUUSD' && ['open', 'wait'].includes((x.result && x.result.res) || 'wait'));
     const e = live.find(x => !x.h4) || live[0];   // сделка 4h может жить неделями — короткие сделки важнее
-    chartPos = e ? { side: e.trade.side, entry: +e.trade.entry, stop: +e.trade.stop, target: +e.trade.target, h4: !!e.h4, wait: !(e.result && e.result.res === 'open') } : null;
+    chartPos = e ? { side: e.trade.side, entry: +e.trade.entry, stop: +e.trade.stop, target: +e.trade.target, h4: !!e.h4, tf: e.h4 ? (e.tf === '1h' ? '1h' : '4h') : '', wait: !(e.result && e.result.res === 'open') } : null;
     if (window.MyChart && MyChart.setPosition) MyChart.setPosition(view === 'team' ? null : chartPos);
     // Точки входа и выхода бота: вход зелёный, выход красный только по стопу (тейк и безубыток — зелёные)
     chartTr = ev.filter(x => x.trade && symOf(x) === 'XAUUSD' && x.origin !== 'chart' && x.result && x.result.fillAt)

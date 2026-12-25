@@ -155,9 +155,9 @@ async function main() {
   // CVD-дивергенция по золоту 1h (экспериментальная, демо). 15m выключен 25.12: на истории около нуля или в минусе. Выключить на сервере: MONVY_CVD=0
   if (!dayDone && !closed && process.env.MONVY_CVD !== '0') try { const cv = await cvdScan(journal, '1h'); cv.forEach(e => console.log(`CVD: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); journal.events.push(...cv); }
   catch (e) { console.log('CVD-дивергенция не проверена:', e.message); }
-  // Пробой 20 и CVD по тренду на 4h (демо, h4sig.js): свои стоп и выход, цель дня их не останавливает. Выключить: MONVY_H4=0
-  if (process.env.MONVY_H4 !== '0') try { (await h4Run(journal)).forEach(e => console.log(`4h: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target || 'по каналу'}`)); }
-  catch (e) { console.log('Стратегии 4h не проверены:', e.message); }
+  // Пробой 20 и CVD по тренду на 4h, EMA 20/100 на 1h (демо, h4sig.js): свои стоп и выход, цель дня их не останавливает. Выключить: MONVY_H4=0
+  if (process.env.MONVY_H4 !== '0') try { (await h4Run(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target || 'по сигналу'}`)); }
+  catch (e) { console.log('Стратегии 4h и EMA 1h не проверены:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const tail = journal.events.length - 500;                       // открытые сделки 4h могут жить неделями — не теряем их
   journal.events = journal.events.filter((e, i) => i >= tail || (e.h4 && e.result && e.result.res === 'open'));
