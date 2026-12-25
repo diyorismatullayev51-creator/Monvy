@@ -55,7 +55,7 @@ function judge(ev, bs, now) {
 
 // Обновляет ev.result у сигналов журнала. Ошибка сети — не страшно: досчитаем в следующий запуск.
 async function settle(journal, now = Date.now()) {
-  const ev = journal.events.filter(e => e.trade && +e.trade.entry && now - Date.parse(e.at) < KEEP);
+  const ev = journal.events.filter(e => e.trade && !e.h4 && +e.trade.entry && now - Date.parse(e.at) < KEEP);
   const todo = ev.filter(e => !e.result || !FINAL.has(e.result.res));
   if (!todo.length) return;
   // Сделки с графика 1m проверяем по свечам 1m (за последние 2 дня), остальные — по 5m
@@ -76,12 +76,12 @@ async function settle(journal, now = Date.now()) {
   }
 }
 
-// Закрытый итог дня (по Ташкенту) в $ при лоте 0.04 — для цели дня
+// Закрытый итог дня (по Ташкенту) в $ при лоте 0.04 — для цели дня. Сделки 4h (h4sig.js) не входят: у них свои правила.
 function dayPnl(journal, now = Date.now()) {
   const k = dayKey(now);
   return journal.events.reduce((a, e) => {
     const r = e.result;
-    return r && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && dayKey(r.closedAt) === k ? a + usdOf(e, (r.res === 'sl' ? -1 : 1) * Math.abs(+r.move || 0)) : a;
+    return r && !e.h4 && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && dayKey(r.closedAt) === k ? a + usdOf(e, (r.res === 'sl' ? -1 : 1) * Math.abs(+r.move || 0)) : a;
   }, 0);
 }
 
