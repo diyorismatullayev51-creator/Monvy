@@ -1,13 +1,16 @@
 /* Monvy · Volume — чистый график AMT + поток ордеров на canvas.
-   Данные: Binance PAXGUSDT (свечи 1m с объёмом покупок по рынку + каждая сделка aggTrade).
+   Данные: Deriv XAUUSD (тики) и Binance BTCUSDT / ETHUSDT (свечи 1m с объёмом покупок по рынку + каждая сделка aggTrade).
    Рисуем: свечи, растущую зону стоимости дня (VAH/VAL) и POC, профиль покупок/продаж,
    пузыри крупных сделок, поглощение, футпринт (цифры) при приближении. */
 (() => {
   'use strict';
-  const BTC = (new URLSearchParams(location.search).get('s') || localStorage.getItem('monvy-vol-sym')) === 'btc';
-  try { localStorage.setItem('monvy-vol-sym', BTC ? 'btc' : 'xau'); } catch (e) {}
-  const MKT_CLOSED = (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return !BTC && ((w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23)); })();
-  const SYM = BTC ? 'BTCUSDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
+  let pair = new URLSearchParams(location.search).get('s');
+  try { pair ||= localStorage.getItem('monvy-pair') || localStorage.getItem('monvy-vol-sym'); } catch {}
+  if (!['btc','eth','xau'].includes(pair)) pair = 'xau';
+  const cryptoPair = pair !== 'xau';
+  try { localStorage.setItem('monvy-vol-sym', pair); localStorage.setItem('monvy-pair', pair); } catch {}
+  const MKT_CLOSED = (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return !cryptoPair && ((w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23)); })();
+  const SYM = cryptoPair ? pair.toUpperCase()+'USDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
   const C = { bg: '#0b0c10', grid: 'rgba(255,255,255,.045)', txt: '#6b6d77', ink: '#eceef2', up: '#c9ccd3', dn: '#6d717c',
     buy: '#4cc3e6', sell: '#ec4d82', buyM: 'rgba(76,195,230,.32)', sellM: 'rgba(236,77,130,.32)', poc: '#e8c547', abs: '#8b6cff',
     va: 'rgba(255,255,255,.055)', vaEdge: 'rgba(220,222,228,.55)' };
@@ -102,7 +105,7 @@
       else g.push({ T: x.T, p: x.p, q: x.q, pq: x.p * x.q, buy: x.buy, born: 0 });
     }
     const qs = g.map(x => x.q).sort((a, b) => a - b);
-    bubThr = qs.length > 50 ? Math.max(qs[Math.floor(qs.length * (BTC ? 0.997 : 0.985))], 0.05) : Infinity;
+    bubThr = qs.length > 50 ? Math.max(qs[Math.floor(qs.length * (cryptoPair ? 0.997 : 0.985))], 0.05) : Infinity;
     bubbles = g.filter(x => x.q >= bubThr);
   }
   function addTrade(x) {
@@ -542,7 +545,7 @@
       const inVA = d && (r + .5) * step <= d.vah && (r + .5) * step >= d.val;
       const strongB = o.b >= 1.8 * o.s && o.b > pr.mx * 0.25, strongS = o.s >= 1.8 * o.b && o.s > pr.mx * 0.25;
       const hgt = Math.max(1, rh - (rh > 3 ? 1 : 0));
-      if (!BTC) {
+      if (!cryptoPair) {
         ctx.fillStyle = inVA ? '#aab0be' : '#626875';
         ctx.fillRect(x0+2, y, (pw-4)*s.s/pr.mx, hgt);
         return;
@@ -571,9 +574,9 @@
   function setPx(p) {
     prevPx = lastPx; lastPx = p;
     const el = $('px'); el.textContent = fmt(p);
-    if (BTC && prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
+    if (cryptoPair && prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
     const d = m1.length ? m1.filter(x => Math.floor(x.t / DAY) === Math.floor(m1[m1.length - 1].t / DAY)) : [];
-    if (!BTC) $('dl').textContent = 'Тиков · ' + m1.reduce((n,b)=>n+b.v,0);
+    if (!cryptoPair) $('dl').textContent = 'Тиков · ' + m1.reduce((n,b)=>n+b.v,0);
     else if (d.length) { const dl = d.reduce((s, x) => s + 2 * x.b - x.v, 0); $('dl').textContent = `Дельта дня ${dl >= 0 ? '+' : ''}${dl.toFixed(1)}`; $('dl').style.color = dl >= 0 ? C.buy : C.sell; }
     req();
   }
@@ -595,7 +598,7 @@
     // плавная живая свеча: последняя свеча доезжает до новой цены, а не прыгает
     const lb = bars[bars.length - 1];
     if (lb) {
-      if (!BTC || !la || la.t !== lb.t) la = { t: lb.t, c: lb.c, h: lb.h, l: lb.l };
+      if (!cryptoPair || !la || la.t !== lb.t) la = { t: lb.t, c: lb.c, h: lb.h, l: lb.l };
       else {
         const k = 1 - Math.pow(0.7, dt / 16), eps = Math.abs(lb.c) * 1e-6;
         la.c += (lb.c - la.c) * k; la.h += (lb.h - la.h) * k; la.l += (lb.l - la.l) * k;
@@ -713,7 +716,7 @@
     const b = e.target.closest('button'); if (!b) return;
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     tf = +b.dataset.tf; fpCache.clear(); profDisp.clear();
-    view.bw = BTC ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4)));
+    view.bw = cryptoPair ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4)));
     rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
@@ -728,11 +731,12 @@
     req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
-  $('sym').textContent = (BTC ? 'BTCUSDT' : 'XAUUSD') + ' \u00b7 Volume';
-  $('symsw').textContent = BTC ? 'XAU' : 'BTC';
-  $('symsw').onclick = () => { localStorage.setItem('monvy-vol-sym', BTC ? 'xau' : 'btc'); const u = new URL(location.href); u.searchParams.delete('s'); location.href = u; };
-  if (BTC) {
-    $('mt-help').textContent = 'BTCUSDT · Binance';
+  $('sym').textContent = (cryptoPair ? pair.toUpperCase()+'USDT' : 'XAUUSD') + ' \u00b7 Volume';
+  const nextPair = {xau:'btc',btc:'eth',eth:'xau'}[pair];
+  $('symsw').textContent = nextPair.toUpperCase();
+  $('symsw').onclick = () => { const u = new URL(location.href); u.searchParams.set('s',nextPair); location.href = u; };
+  if (cryptoPair) {
+    $('mt-help').textContent = SYM+' · Binance';
   } else {
     $('flow-src').textContent = 'Deriv · USD';
     $('mt-volume').hidden = false;
@@ -750,7 +754,7 @@
   // ---------- старт ----------
   let ws = null, wsBack = 1000, lastLive = 0, recovering = false, gapFrom = null;
   async function recover() {
-    if (!BTC || recovering || document.hidden || !m1.length) return;
+    if (!cryptoPair || recovering || document.hidden || !m1.length) return;
     recovering = true;
     try {
       const before = m1.at(-1), pending = gapFrom, age = Date.now() - (pending ?? before.t);
@@ -808,7 +812,7 @@
     } catch (e) {}
   }
   async function init(again) {
-    if (!BTC) {
+    if (!cryptoPair) {
       GoldFeed.subscribe(q=>{
         $('mt-volume').textContent = q.status;
         $('mt-volume').dataset.feed = q.kind;
