@@ -50,7 +50,7 @@ fetch('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   const esc = x => String(x ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const f = (v, p = 1) => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(p), c = v => v > 0 ? 'p' : v < 0 ? 'm' : '';
-  const S = d.strategies.slice().sort((a, b) => (b.avgR ?? -9) - (a.avgR ?? -9));
+  const S = d.strategies.filter(s => !/Monvy агент/.test(s.name)).sort((a, b) => (b.avgR ?? -9) - (a.avgR ?? -9));
   const best = S.find(s => s.id === d.best);
   const COL = ['#4cc3e6', '#e8c547', '#8b6cff', '#ec4d82', '#4fd1a5', '#f59e0b'];
   document.getElementById('csub').textContent = `с ${d.start} · одна сделка за раз · посчитано ${d.made.slice(0, 10)}`;
@@ -71,7 +71,7 @@ fetch('https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/
     <div class="lg">${S.map((s, i) => `<span><span style="color:${COL[i % COL.length]}">━</span> ${esc(s.name)} · ${esc(s.market)}</span>`).join('')}</div></div>
   <div class="card"><h2>По годам, R</h2><div style="overflow-x:auto"><table><tr><th>стратегия</th>${[...new Set(S.flatMap(s => Object.keys(s.years)))].sort().map(y => `<th>${y}</th>`).join('')}</tr>
     ${S.map(s => `<tr><td>${esc(s.name)} · ${esc(s.market)}</td>${[...new Set(S.flatMap(x => Object.keys(x.years)))].sort().map(y => { const v = s.years[y]; return `<td class="${v ? c(v.totalR) : ''}">${v ? f(v.totalR) : '—'}</td>`; }).join('')}</tr>`).join('')}</table></div>
-    <p class="note">«Лучшая» — наибольший средний результат на сделку среди стратегий с 30+ сделками и PF выше 1. Monvy агент здесь проверен по его правилам (EMA, RSI, MACD, ATR): спор агентов и решение Claude на истории повторить нельзя, поэтому живой результат будет отличаться. У ICT таймфрейм 15m, у CVD 1h, у агента 4H, поэтому сделок у них разное число.</p></div>`;
+    <p class="note">«Лучшая» — наибольший средний результат на сделку среди стратегий с 30+ сделками и PF выше 1. У ICT таймфрейм 15m, у CVD 1h, поэтому сделок у них разное число.</p></div>`;
 }).catch(e => { document.getElementById('csub').textContent = 'сравнение ещё не посчитано: запустите «Monvy backtest all strategies» в GitHub Actions'; });
 </script>
 <script>
