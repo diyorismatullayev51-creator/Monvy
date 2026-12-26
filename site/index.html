@@ -235,10 +235,6 @@ body.fs-on{overflow:hidden}
 .sig p{grid-column:1/-1;margin:0;color:var(--mute);font-size:13px}
 .sig-empty{margin:0;padding:16px;color:var(--mute);font-size:14px}
 /* Раздел «Главная»: верхние вкладки и карточки */
-.segtop{display:flex;gap:2px;margin:12px auto 0;max-width:760px;width:calc(100% - 20px);padding:4px;border:1px solid var(--line2);border-radius:16px;background:var(--panel)}
-.segtop[hidden]{display:none}
-.segtop a{flex:1;height:38px;display:grid;place-items:center;border-radius:12px;color:var(--mute);font-weight:600;font-size:14px}
-.segtop a.on{background:var(--grad);color:var(--on);box-shadow:0 0 16px rgba(139,92,246,.45)}
 .mcards{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
 .mcard{flex:0 0 150px;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);text-align:left}
 .mcard b{display:block;font-size:13px}
@@ -656,9 +652,8 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
 .kv span{color:var(--mute)}
 .kv b,.kv div>:last-child{font-weight:600}
 /* Сегменты и вкладки: одинаковая форма; выбранное — фиолетовый акцент */
-.segtop,.view,.tabs,.seg{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px}
-.segtop a,.view button,.tabs button,.seg button,.ovtf button,.chips2 button{color:var(--mute);font-weight:600;transition:background .15s,color .15s}
-.segtop a.on{background:var(--grad);color:#fff;box-shadow:0 6px 18px -6px rgba(124,58,237,.7)}
+.view,.tabs,.seg{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px}
+.view button,.tabs button,.seg button,.ovtf button,.chips2 button{color:var(--mute);font-weight:600;transition:background .15s,color .15s}
 .view button[aria-selected=true],.tabs button[aria-selected=true]{background:var(--acc-bg);color:#fff;box-shadow:0 0 0 1px var(--acc-line) inset}
 .tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#fff}
 .seg button[aria-pressed=true],.ovtf button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px -4px rgba(124,58,237,.8)}
@@ -717,7 +712,6 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
   .tabbar a.on{color:#fff;background:var(--acc-bg)}
   .tabbar a.on svg{filter:none;color:var(--rose)}
   .hwrap{padding:14px 12px 24px}
-  .segtop{width:calc(100% - 24px)}
   .head .tabs button{height:34px !important;border-radius:10px}
   .head .view button{height:32px}
   .ptitle h3{font-size:20px}
@@ -764,7 +758,7 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 /* ══ Полностью чёрная тема: только цвета фона, функции не меняются ══ */
 :root{--bg:#000;--panel:#000;--panel2:#0d0d10}
 body,body::before{background:#000}
-.side,.card,.scard,.mcard,.bkpi div,.segtop{background:#000!important}
+.side,.card,.scard,.mcard,.bkpi div{background:#000!important}
 .bar,.tabbar{background:rgba(0,0,0,.86)!important}
 .idea,.fs,.vpb,.auto,.vsel{background:rgba(0,0,0,.92)!important}
 #mt-card small,#mt-chart small{display:block;color:var(--mute);font:500 11px/1.35 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -879,10 +873,6 @@ body,body::before{background:#000}
       <div class="sessions" id="sessions"></div>
       <div class="clock mono" id="clock">--:--:-- UTC</div>
     </header>
-
-    <div class="segtop" id="segtop" hidden>
-      <a href="#home" data-page="home">Обзор</a><a href="#signals" data-page="signals">Сигналы</a><a href="#bot" data-page="bot">Бот</a><a href="#strategies" data-page="strategies">Стратегии</a>
-    </div>
 
     <section class="page" id="page-chart">
       <div class="work solo">
@@ -2135,11 +2125,9 @@ body,body::before{background:#000}
   function route() {
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
-    const group = ['home', 'signals', 'bot', 'strategies'];
-    document.querySelectorAll('#nav a, #segtop a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
     document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id || (a.dataset.page === 'home' && (page.id === 'strategies'))));
     $('crumb').textContent = page.name;
-    $('segtop').hidden = !group.includes(page.id);
     const isChart = page.id === 'chart', isBot = page.id === 'bot';
     if (!isChart) setFull(false);
     ['home', 'chart', 'signals', 'bot', 'strategies', 'stats', 'settings'].forEach(id => { $('page-' + id).hidden = page.id !== id; });
