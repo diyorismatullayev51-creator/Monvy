@@ -231,6 +231,28 @@ window.MyChart = (() => {
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
   const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
 
+  let unsubscribeGold;
+  const gold = () => sym === 'XAUUSD';
+  function streamGold(my) {
+    let generation = GoldFeed.state.generation, seen = 0, prior = null;
+    unsubscribeGold = GoldFeed.subscribe(q => {
+      if (my !== token || !gold()) return;
+      onStatus(q.kind);
+      if (generation !== q.generation) {
+        const wasLoaded = generation > 0;
+        generation = q.generation;
+        if (wasLoaded && q.last && q.last*1000 >= data.at(-1).t + TF_MS[tf]) { load(sym, tf); return; }
+      }
+      if (!q.last || q.last < seen || (q.last === seen && prior === q.value) || !data.length || q.kind !== 'live') return;
+      prior = q.value;
+      seen = q.last;
+      const t = Math.floor(seen*1000 / TF_MS[tf])*TF_MS[tf], p = Number(q.value), old = data.at(-1);
+      if (t < old.t) return;
+      const bar = t === old.t ? {...old, close:p, high:Math.max(old.high,p), low:Math.min(old.low,p)}
+        : toBar([t,p,p,p,p,0,0,0,0,0]);
+      if (applyBar(bar)) { emit(); redraw(); }
+    });
+  }
   async function load(symbol, interval) {
     if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
     sym = symbol; tf = interval; wsFails = 0;
@@ -240,7 +262,7 @@ window.MyChart = (() => {
     clearAll();
     onStatus('load');
     try {
-      const [kl, day] = await Promise.all([
+      const [kl, day] = gold() ? [await GoldFeed.candles(tf,1000),{}] : await Promise.all([
         getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`, ms),
         getJson(`${rest(sym)}/ticker/24hr?symbol=${sym}`, ms),
       ]);
@@ -258,7 +280,7 @@ window.MyChart = (() => {
       emit();
       onStatus('ready');
       if (show.ict) analyze();
-      connect(my);
+      if (gold()) streamGold(my); else connect(my);
     } catch (e) {
       if (my !== token) return;
       if (FALLBACK[sym]) { markBad(); onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
@@ -290,6 +312,7 @@ window.MyChart = (() => {
   // поток не открывается совсем. Тогда раз в 3 с догружаем последние свечи обычным запросом.
   let lastMsg = 0, lastPoll = 0, polling = false;
   async function poll() {
+    if (gold()) return;
     const last = data[data.length - 1];
     if (polling || !last || !sym || document.hidden) return;
     polling = true;
@@ -384,6 +407,7 @@ window.MyChart = (() => {
   });
 
   function connect(my) {
+    if (gold()) return;
     if (my !== token) return;
     const s = sym.toLowerCase();
     let opened = false;
@@ -429,6 +453,7 @@ window.MyChart = (() => {
   }
 
   async function ensureFootprint(from, to) {
+    if (gold()) return;
     const need = [];
     for (let i = Math.max(from, to - 40); i <= to; i++) {
       const t = data[i].t;
@@ -558,6 +583,7 @@ window.MyChart = (() => {
   }
 
   function stop() {
+    unsubscribeGold?.(); unsubscribeGold = null; clearTimeout(vpTimer);
     clearTimeout(retry);
     if (ws) { ws.onclose = null; ws.close(); ws = null; }
   }
@@ -672,6 +698,7 @@ window.MyChart = (() => {
     finally { dayBusy = false; }
   }
   function drawDay(right, from, to) {
+    if (gold()) return;
     if (!show.day || !data.length) return;
     ensureDay();
     const last = data[data.length - 1], today = dayOf(last.t);
@@ -904,7 +931,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${isGold() ? sym : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · Binance <i class="lgdot"></i>${/^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${isGold() ? sym : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · ${gold() ? "Deriv" : "Binance"} <i class="lgdot"></i>${!gold() && /^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
@@ -955,6 +982,7 @@ window.MyChart = (() => {
     }, 300);
   }
   function drawProfile(from, to, right) {
+    if (gold()) return;
     const h = host.clientHeight;
     if (!show.vp || to <= from) return;
     ensureVp(from, to);
@@ -1132,7 +1160,7 @@ window.MyChart = (() => {
   async function bars(symbol, interval, limit) {
     const key = symbol + '|' + interval, c = htfCache.get(key);
     if (c && Date.now() - c.at < 60e3) return c.bars;
-    const kl = await getJson(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+    const kl = symbol === "XAUUSD" ? await GoldFeed.candles(interval,limit) : await getJson(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
     if (!Array.isArray(kl)) throw new Error('bad data');
     const out = kl.map(toBar);
     htfCache.set(key, { at: Date.now(), bars: out });
@@ -1206,6 +1234,7 @@ window.MyChart = (() => {
 
   // CVD к ICT-идее: куда шла дельта последних закрытых свечей — в сторону сделки или против. Только подсказка, на сигнал бота не влияет.
   function addCvdCheck(r) {
+    if (gold()) return r;
     const dir = r && (r.trade ? r.trade.dir : (r.bias && r.bias.dir));
     if (!r || !dir || !cvd.length || data.length < 12) return r;
     const N = tf === '1m' ? 5 : tf === '5m' ? 3 : 2, i = data.length - 2;     // data[n−1] ещё не закрыта

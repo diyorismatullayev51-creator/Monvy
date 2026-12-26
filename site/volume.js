@@ -542,6 +542,11 @@
       const inVA = d && (r + .5) * step <= d.vah && (r + .5) * step >= d.val;
       const strongB = o.b >= 1.8 * o.s && o.b > pr.mx * 0.25, strongS = o.s >= 1.8 * o.b && o.s > pr.mx * 0.25;
       const hgt = Math.max(1, rh - (rh > 3 ? 1 : 0));
+      if (!BTC) {
+        ctx.fillStyle = inVA ? '#aab0be' : '#626875';
+        ctx.fillRect(x0+2, y, (pw-4)*s.s/pr.mx, hgt);
+        return;
+      }
       ctx.fillStyle = strongS ? C.sell : inVA ? 'rgba(236,77,130,.45)' : 'rgba(236,77,130,.25)';
       ctx.fillRect(cx - half * (s.s / pr.mx), y, half * (s.s / pr.mx), hgt);
       ctx.fillStyle = strongB ? C.buy : inVA ? 'rgba(76,195,230,.45)' : 'rgba(76,195,230,.25)';
@@ -568,7 +573,8 @@
     const el = $('px'); el.textContent = fmt(p);
     if (BTC && prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
     const d = m1.length ? m1.filter(x => Math.floor(x.t / DAY) === Math.floor(m1[m1.length - 1].t / DAY)) : [];
-    if (d.length) { const dl = d.reduce((s, x) => s + 2 * x.b - x.v, 0); $('dl').textContent = `Дельта дня ${dl >= 0 ? '+' : ''}${dl.toFixed(1)}`; $('dl').style.color = dl >= 0 ? C.buy : C.sell; }
+    if (!BTC) $('dl').textContent = 'Тиков · ' + m1.reduce((n,b)=>n+b.v,0);
+    else if (d.length) { const dl = d.reduce((s, x) => s + 2 * x.b - x.v, 0); $('dl').textContent = `Дельта дня ${dl >= 0 ? '+' : ''}${dl.toFixed(1)}`; $('dl').style.color = dl >= 0 ? C.buy : C.sell; }
     req();
   }
 
@@ -707,7 +713,7 @@
     const b = e.target.closest('button'); if (!b) return;
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     tf = +b.dataset.tf; fpCache.clear(); profDisp.clear();
-    view.bw = Math.max(5, Math.min(14, plotW() / 55));
+    view.bw = BTC ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4)));
     rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
@@ -728,20 +734,15 @@
   if (BTC) {
     $('mt-help').textContent = 'BTCUSDT · Binance';
   } else {
-    const lang = window.MonvyLang?.lang;
-    if (lang === 'en') $('mt-help').textContent = 'Candles and volume use Binance PAXGUSDT. XAUUSD is a separate reference price.';
-    if (lang === 'tr') $('mt-help').textContent = 'Mumlar ve hacim Binance PAXGUSDT verileridir. XAUUSD ayrı bir referans fiyatıdır.';
-    $('flow-src').textContent = 'Binance · USDT';
+    $('flow-src').textContent = 'Deriv · USD';
     $('mt-volume').hidden = false;
-    window.MonvyQuote?.subscribe(q => {
-
-      $('sym').textContent = 'PAXGUSDT · Volume';
-      $('mt-volume').textContent = q.symbol + ' ' + q.value + ' · ' + q.src + ' · ' + q.status;
-      $('mt-volume').dataset.feed = q.kind;
-      $('mt-volume').title = q.title;
-      req();
-    });
-    window.MonvyQuote?.active(true);
+    $('st').textContent = 'XAUUSD · Deriv…';
+    document.querySelectorAll('#sheet p:not(#mt-help)').forEach(p=>p.hidden=true);
+    $('mt-help').textContent = 'Deriv XAUUSD. Объём — число тиков за доступный период. Профиль и зона стоимости рассчитаны по этим тикам, VWAP взвешен по числу тиков. Первая свеча может быть неполной. Данные о сделках и стороне агрессора отсутствуют.';
+    for (const k of ['bub','abs','imb','fp']) {
+      show[k] = false;
+      document.querySelector('[data-k="'+k+'"]').style.display='none';
+    }
   }
   $('sx').onclick = () => $('sheet').classList.remove('on');
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
@@ -749,7 +750,7 @@
   // ---------- старт ----------
   let ws = null, wsBack = 1000, lastLive = 0, recovering = false, gapFrom = null;
   async function recover() {
-    if (recovering || document.hidden || !m1.length) return;
+    if (!BTC || recovering || document.hidden || !m1.length) return;
     recovering = true;
     try {
       const before = m1.at(-1), pending = gapFrom, age = Date.now() - (pending ?? before.t);
@@ -807,6 +808,25 @@
     } catch (e) {}
   }
   async function init(again) {
+    if (!BTC) {
+      GoldFeed.subscribe(q=>{
+        $('mt-volume').textContent = q.status;
+        $('mt-volume').dataset.feed = q.kind;
+        const rows = GoldFeed.minutes();
+        if (!rows.length) { $('st').textContent = q.status; return; }
+        const keep = m1.length > 0 && rows[0].t <= m1.at(-1).t, anchor = bars[Math.floor(view.right)]?.t;
+        m1 = rows;
+        profDisp.clear();
+        rebuild(keep);
+        if (!keep) { view.bw = Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4))); yInit=false; }
+        else if (anchor) {
+          const index = bars.findIndex(x=>x.t===anchor);
+          if (index>=0) view.right=index+view.right%1;
+        }
+        setPx(m1.at(-1).c);
+      });
+      return;
+    }
     try {
       if (!again) { connect(); relVol(); setInterval(relVol, 600000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
