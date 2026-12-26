@@ -1,0 +1,15 @@
+.mp,#mp-help{padding:14px;color:var(--ink);font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+.mp summary{cursor:pointer;font-size:16px;font-weight:650}
+.mp button,button.mp,.mp select,.mp input{border:1px solid var(--line2);border-radius:11px;background:var(--panel);color:var(--ink);padding:9px;margin:4px 4px 4px 0;max-width:100%;font-size:16px}
+.mp p,.mp small{color:var(--mute);margin:8px 0;white-space:pre-line}
+#mp-rows>div,#mp-notes p{border-top:1px solid var(--line2);padding:8px 0;white-space:pre-line}
+#mp-rows [aria-pressed=true],#mp-stars button{color:#e6b751}
+#mp-stars{padding:0}
+#mp-stars:empty,.mp-news:empty{display:none}
+.mp-news{color:#f4c572;background:#302718;padding:6px 12px;border-radius:10px;font-size:13px}
+#mp-help{margin:auto;width:min(92vw,600px);max-height:80dvh;background:var(--panel);border:1px solid var(--line2);border-radius:16px}
+#mp-help::backdrop{background:#000a}
+#mp-form label,#mp-form input,#mp-notes button{display:block}
+#mp-form input{width:100%;min-width:0;box-sizing:border-box}
+#sg-online{max-width:48%;white-space:normal}
+#sg-filter[hidden]{display:none!important}

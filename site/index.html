@@ -315,18 +315,6 @@ body.home .sessions,body.home .clock{display:none}
 .nwr .dot.High{background:#ef4444}.nwr .dot.Medium{background:#f59e0b}.nwr .dot.Low,.nwr .dot.Holiday{background:#64748b}
 .nwr small{display:block;color:#9aa6b2;font-size:11px;margin-top:2px}.nwr.past{opacity:.45}.nwr.gold .cu{color:#fbbf24}
 .nwn{font-size:11px;color:#9aa6b2;margin:8px 0 0}
-.ovc{padding:12px 12px 6px}
-.ovhead{display:flex;align-items:center;gap:14px}
-.ovhead a{display:grid;place-items:center;color:var(--ink)}
-.ovhead svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ovsel{position:relative;display:flex;align-items:center;gap:4px;margin-right:auto}
-.ovsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:600 18px/1 "Inter Tight",sans-serif;padding-right:22px}
-.ovsel select option{background:var(--panel)}
-.ovsel svg{position:absolute;right:0;pointer-events:none;width:18px;height:18px}
-.ovtf{display:flex;justify-content:space-between;margin:10px 0 4px}
-.ovtf button{padding:4px 10px;border-radius:8px;color:var(--mute);font-size:13px;font-weight:600}
-.ovtf button.on{background:#5b21b6;color:#fff;box-shadow:0 0 0 1px #8b5cf6 inset}
-.ovlw{height:250px}
 .mcard{flex:0 0 31.5%;min-width:116px;background:linear-gradient(180deg,rgba(34,211,238,.07),rgba(14,18,23,.6))}
 .mcard .pr{font:600 15px/1.3 "Inter Tight",sans-serif}
 .sgstat{padding:12px 6px 6px}
@@ -647,7 +635,7 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
 .statrow div+div,.kpis2 div+div,.etl div+div,.irow span+span{border-color:var(--line)}
 /* Отступы: единый ритм 16 / 12 / 8 */
 .hwrap{gap:14px;padding:18px 16px 28px}
-.aisig,.strat,.setcard,.ovc{padding:16px}
+.aisig,.strat,.setcard{padding:16px}
 .scard{padding:14px 40px 14px 16px}
 .kv div{padding:13px 16px}
 .kv span{color:var(--mute)}
@@ -785,6 +773,7 @@ body,body::before{background:#000}
 #legend{right:80px;width:fit-content;max-width:calc(100% - 88px);background:#080b10db;border-radius:5px;padding:3px 5px;flex-wrap:wrap}
 @media(max-width:540px){#legend,#legend .lgt{font-size:10px}#legend span{white-space:normal}}
 </style>
+<link rel="stylesheet" href="market-plus.css?v=1">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -879,7 +868,7 @@ body,body::before{background:#000}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <a class="tbrand" href="#home"><svg class="mlogo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="none" stroke="url(#mg)" stroke-width="3"/><path d="M8 23V11l5 8 3-6 3 6 5-8v12" fill="none" stroke="url(#mg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Monvy</b></a>
-      <a class="botpill" href="#bot" aria-label="Бот активен" title="Бот активен"><i></i></a>
+      <a class="botpill" href="#bot" aria-label="Статус агента" title="Статус агента"><i></i></a>
       <a class="bell" href="#signals" aria-label="Сигналы"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
       <b id="crumb" hidden>График</b>
       <div class="sessions" id="sessions"></div>
@@ -887,6 +876,7 @@ body,body::before{background:#000}
     </header>
 
     <section class="page" id="page-chart">
+      <div class="mp-news" role="status"></div>
       <div class="work solo">
         <div class="col">
           <div class="card" id="chart-card">
@@ -951,7 +941,7 @@ body,body::before{background:#000}
       <div class="hwrap">
         <div class="card hero">
           <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,92,246,.12)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
-          <div><h2><span class="dot-live"></span> Бот активен</h2><p id="ab-sub">Проверяет золото каждые 5 минут (пн–пт) и ищет точки входа.</p></div>
+          <div><h2 id="mp-status">Проверка…</h2><p id="ab-sub">Плановая проверка каждые 5 минут по будням.</p></div>
         </div>
         <div class="card kv" id="ab-kv"></div>
       </div>
@@ -960,24 +950,21 @@ body,body::before{background:#000}
     <section class="page" id="page-home" hidden>
       <div class="hwrap">
         <div class="mcards" id="mkts">
-          <button class="mcard" id="mt-card" data-go="xau"><b id="mt-gold">XAUUSD</b><span class="pr" id="mt-card-bid">—</span><small id="mt-card-time">MT5</small><span class="trail" id="mt-trail"></span></button>
+          <button class="mcard" id="mt-card" data-go="xau"><b id="mt-gold">XAUUSD</b><span class="pr" id="mt-card-bid">—</span><small id="mt-card-time">Deriv</small><span class="trail" id="mt-trail"></span></button>
         </div>
+        <div id="mp-stars" class="mp"></div>
+        <div class="mp-news" role="status"></div>
+        <details id="mp-scan" class="card mp"><summary>Сканер рынка · M5 → H4</summary>
+          <p>EMA 9/21 и закрытие. Пробой диапазона 10 свечей M5 при совпадении четырёх направлений. Время закрытия M5 по часам устройства. Аналитика без ордеров.</p>
+          <button id="mp-refresh">Обновить</button><div id="mp-rows"></div>
+        </details>
         <div class="card nwc" id="nw-card">
-          <div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
+          <label><input id="mp-filter" type="checkbox"> Только CPI, NFP и ФРС (USD)</label><div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
           <div class="nwf" id="nw-f"><button data-k="High" class="on">Высокая</button><button data-k="Medium">Средняя</button><button data-k="all">Все</button><span></span><button data-d="day" class="on">Сегодня</button><button data-d="week">Неделя</button></div>
           <div class="nwl" id="nw-l"><p class="sig-empty">Загружаю…</p></div>
           <p class="nwn">Время — твоё местное. Календарь обновляет бот раз в 30 минут.</p>
         </div>
-        <div class="card ovc" id="ov-card" hidden>
-          <div class="ovhead">
-            <label class="ovsel"><select id="ov-sym" aria-label="Инструмент"><option value="xau">XAUUSD</option><option value="btc">BTCUSD</option><option value="eth">ETHUSD</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label>
-            <a href="#chart" aria-label="Полный график"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/></svg></a>
-            <a href="#settings" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
-            <a href="#chart" id="ov-full" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></a>
-          </div>
-          <div class="ovtf" id="ov-tf"><button data-tf="1m">1M</button><button data-tf="5m">5M</button><button data-tf="15m" class="on">15M</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button></div>
-          <div class="ovlw" id="ov-lw"></div>
-        </div>
+        <p class="hsub">XAUUSD · Deriv, тиковый объём. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
         <div class="card aisig" id="ov-sig">
           <div class="aihead"><b>⚡ Торговый сигнал (AI)</b><span class="pill" id="ov-when">—</span></div>
           <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
@@ -989,8 +976,9 @@ body,body::before{background:#000}
 
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
-        <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">● Онлайн</span></div>
-        <div class="chips2" id="sg-filter"><button aria-pressed="true" data-f="all">Все</button><button aria-pressed="false" data-f="xau">XAUUSD</button><button aria-pressed="false" data-f="btc">BTCUSD</button><button aria-pressed="false" data-f="eth">ETHUSD</button><button aria-pressed="false" data-f="nas">NAS100</button></div>
+        <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">Проверка…</span></div>
+        <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT</p>
+        <div class="chips2" id="sg-filter" hidden></div>
         <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="be">Б/У</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
@@ -1004,14 +992,12 @@ body,body::before{background:#000}
           <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Smart Trend (AI)</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
           <p class="btnote" id="ict-state"></p>
           <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
-          <div class="strt" data-strat="ict,chart"></div>
         </div>
         <div class="card strat on" id="h4-card">
           <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 15h7V9h5V4h4"/></svg><b>Золото: 4h и EMA 1h</b><span class="tag2 dim">демо</span></div>
           <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
           <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
           <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
-          <div class="strt" data-strat="brk,cvd4h,ema"></div>
           <p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p>
         </div>
         <div class="card strat on" id="cvd-card">
@@ -1019,7 +1005,6 @@ body,body::before{background:#000}
           <p class="btnote" id="cvd-state"></p>
           <p>Золото 1h: CVD делает новый экстремум, а цена нет («поглощение») — вход против движения, стоп за свингом (до 18 $), тейк 2R, лот 0.01. Только демо-счёт.</p>
           <p>15m выключен 25.12: на истории результат около нуля или в минусе. Старые сделки 15m остались в статистике.</p>
-          <div class="strt" data-strat="cvd1h,cvd15m"></div>
           <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
         </div>
         <a class="card strat vstrat" href="volume.html">
@@ -1032,6 +1017,20 @@ body,body::before{background:#000}
     <section class="page" id="page-stats" hidden>
       <div class="hwrap">
         <h3 class="htitle">Статистика агента</h3>
+        <details class="card mp" id="mp-stats"><summary>Просадка и сравнение</summary>
+          <p>Демо с 16 декабря · золото по PAXGUSDT. Закрытые сделки, без спреда. Сессии по входу, UTC. При отсутствии времени исполнения используется время сигнала.</p>
+          <select id="mp-group" aria-label="Группировка"><option value="strategy">Стратегия</option><option value="pair">Пара</option><option value="session">Сессия</option></select>
+          <div id="mp-report">Ждём журнал агента</div></details>
+        <details class="card mp"><summary>Мой журнал</summary><p>Хранится только в этом браузере, отдельно от демо.</p>
+          <form id="mp-form">
+            <label>Когда <input name="when" type="datetime-local" required></label>
+            <label>Пара <input name="pair" required maxlength="20"></label>
+            <label>Стратегия <input name="strategy" required maxlength="50"></label>
+            <label>Причина входа <input name="reason" required maxlength="250"></label>
+            <label>Ошибки <input name="mistake" maxlength="250"></label>
+            <label>Результат, $ <input name="pnl" type="number" step="0.01" required></label>
+            <button>Записать</button>
+          </form><div id="mp-notes"></div></details>
         <div class="card statrow" id="stat-kpi"></div>
         <p class="hsub">Все стратегии вместе, демо-счёт с 16 декабря, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — на Главной.</p>
         <h3 class="htitle">История</h3>
@@ -1059,6 +1058,11 @@ body,body::before{background:#000}
         </div>
         <p class="hsub">Облачный агент торгует по своим настройкам: стоп за экстремумом (не шире 150п), тейк — ближайшая ликвидность не меньше 1R, только демо. Поменять их — напиши мне.</p>
 
+        <button class="card mp" id="mp-help-open">Справка · Как работает бот</button>
+      </div>
+    </section>
+
+    <dialog id="mp-help"><button class="mp" id="mp-close">Закрыть ×</button>
         <h3 class="htitle" id="howto">Как работает бот</h3>
         <p class="hsub">Что бот знает и по каким правилам решает. Всё ниже — ровно то, что записано в его коде.</p>
         <div class="card how">
@@ -1097,7 +1101,7 @@ body,body::before{background:#000}
           </details>
           <details>
             <summary>Откуда цены и как часто проверяет</summary>
-            <p>Цены — PAXG на Binance (токен, 1 PAXG = 1 унция золота). Цена почти как XAUUSD у брокера; расстояния до стопа и тейка бот передаёт в пипсах, поэтому разница цен не мешает.</p>
+            <p>График ICT и Volume для XAUUSD используют Deriv. Объём показывает число тиков. Демо агента использует PAXGUSDT на Binance. Это отдельные котировки.</p>
             <p>Проверка — каждые 5 минут, пн–пт, по закрытым свечам 15m и 5m. Итог сохраняется, и сайт показывает его в карточке бота и в сигналах.</p>
             <p>В MT5 бот откроет сделку сам, только когда будет подключён MetaApi. Сейчас он даёт сигналы, а результат считается на демо-счёте сайта.</p>
           </details>
@@ -1117,9 +1121,7 @@ body,body::before{background:#000}
             <p>Это авто-анализ по правилам, не совет. Решение и риск — ваши.</p>
           </details>
         </div>
-      </div>
-    </section>
-
+    </dialog>
     <section class="page" id="page-other" hidden>
       <div class="empty">
         <h2 id="other-title">Раздел</h2>
@@ -1133,7 +1135,8 @@ body,body::before{background:#000}
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
-<script src="deriv-gold.js?v=2"></script>
+<script src="deriv-gold.js?v=3"></script>
+<script src="market-plus.js?v=1"></script>
 <script src="chart.js?v=51"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -1485,7 +1488,7 @@ body,body::before{background:#000}
   let view = 'own';
   $('view').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b && b.dataset.v === 'vol') { location.href = 'volume.html'; return; }
+    if (b && b.dataset.v === 'vol') { if (!['xau','btc','eth'].includes(current.id)) return alert('Volume доступен для XAUUSD, BTCUSDT и ETHUSDT'); location.href = 'volume.html?s=' + current.id; return; }
     if (b && b.dataset.v === 'bt') { location.href = 'backtest.html'; return; }
     if (!b || b.dataset.v === view) return;
     view = b.dataset.v;
@@ -1497,8 +1500,9 @@ body,body::before{background:#000}
   async function loadAgent() {
     try {
       const r = await fetch(AGENT_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
-      if (r.ok) agentLast = await r.json();
-    } catch (e) { /* агент ещё ничего не писал или нет сети */ }
+      agentLast = r.ok ? await r.json() : null;
+    } catch (e) { agentLast = null; }
+    MarketPlus.status(agentLast?.at);
     showAgent();
     if (journal) renderSignals();
   }
@@ -1528,8 +1532,8 @@ body,body::before{background:#000}
   // ── Главная: рынки (Binance) и сигналы агента ──
   const MK = [
     { id: 'xau', sym: 'PAXGUSDT', name: 'XAUUSD', sub: 'Золото / USD', ic: 'Au', bg: '#f5c542' },
-    { id: 'btc', sym: 'BTCUSDT',  name: 'BTCUSD', sub: 'Bitcoin / USD', ic: '₿', bg: '#f7931a' },
-    { id: 'eth', sym: 'ETHUSDT',  name: 'ETHUSD', sub: 'Ethereum / USD', ic: 'Ξ', bg: '#8c9eff' },
+    { id: 'btc', sym: 'BTCUSDT',  name: 'BTCUSDT', sub: 'Bitcoin / USDT', ic: '₿', bg: '#f7931a' },
+    { id: 'eth', sym: 'ETHUSDT',  name: 'ETHUSDT', sub: 'Ethereum / USDT', ic: 'Ξ', bg: '#8c9eff' },
   ];
   const spark = (vals, up) => {
     const lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
@@ -1586,16 +1590,18 @@ body,body::before{background:#000}
     const rows = await Promise.all(MK.filter(m => m.id !== 'xau').map(async m => {
       try {
         const [t, k] = await Promise.all([
-          fetch(`${api}/ticker/24hr?symbol=${m.sym}`).then(r => r.json()),
-          fetch(`${api}/klines?symbol=${m.sym}&interval=1h&limit=24`).then(r => r.json()),
+          fetch(`${api}/ticker/24hr?symbol=${m.sym}`, {signal:AbortSignal.timeout(8000)}).then(r => r.json()),
+          fetch(`${api}/klines?symbol=${m.sym}&interval=1h&limit=24`, {signal:AbortSignal.timeout(8000)}).then(r => r.json()),
         ]);
+        if (!(+t.lastPrice > 0) || !Number.isFinite(+t.priceChangePercent)) throw Error();
         const ch = +t.priceChangePercent, up = ch >= 0;
         return `<button class="mcard" data-go="${m.id}"><b>${m.name}</b><span class="pr">${fmt(+t.lastPrice)}</span>` +
           `<span class="ch ${up ? 'up' : 'down'}">${up ? '+' : ''}${ch.toFixed(2)}%</span>${Array.isArray(k) ? spark(k.map(x => +x[4]), up) : ''}</button>`;
-      } catch (e) { return ''; }
+      } catch (e) { return `<button class="mcard" data-go="${m.id}"><b>${m.name}</b><span class="pr">—</span><span class="ch"></span></button>`; }
     }));
     $('mkts').querySelectorAll('[data-go]:not(#mt-card)').forEach(card => card.remove());
     $('mkts').insertAdjacentHTML('beforeend', rows.join(''));
+    MarketPlus.paint();
   }
   $('mkts').addEventListener('click', e => {
     const b = e.target.closest('[data-go]');
@@ -1613,8 +1619,9 @@ body,body::before{background:#000}
     const box = $('nw-l'); if (!nwData) return;
     const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const from = d0.getTime(), to = from + (nwSpan === 'day' ? 1 : 7) * 864e5;
-    const all = nwData.items, nx = all.find(x => x.imp === 'High' && x.t > now);
+    const all = $("mp-filter").checked ? nwData.items.filter(MarketPlus.major) : nwData.items, nx = all.find(x => x.imp === 'High' && x.t > now);
     $('nw-next').textContent = nx ? `🔴 ${nx.cur} · через ${Math.max(0, Math.round((nx.t - now) / 6e4)) >= 60 ? Math.floor((nx.t - now) / 36e5) + ' ч ' + Math.round(((nx.t - now) % 36e5) / 6e4) + ' мин' : Math.round((nx.t - now) / 6e4) + ' мин'}` : 'красных новостей нет';
+    MarketPlus.news(nwData);
     const list = all.filter(x => x.t >= from && x.t < to && (nwImp === 'all' || x.imp === nwImp || (nwImp === 'Medium' && x.imp === 'High')));
     if (!list.length) { box.innerHTML = '<p class="sig-empty">Нет событий по этому фильтру.</p>'; return; }
     let day = '', h = '';
@@ -1627,52 +1634,14 @@ body,body::before{background:#000}
     box.innerHTML = h;
   }
   async function nwLoad() {
-    try { const j = await fetch(NEWS_URL + '?t=' + Math.floor(Date.now() / 6e4)).then(r => r.ok ? r.json() : Promise.reject(r.status)); nwData = j; nwRender(); }
-    catch (e) { if (!nwData) $('nw-l').innerHTML = '<p class="sig-empty">Календарь ещё не загружен — бот положит его при следующем запуске.</p>'; }
+    try { const j = await fetch(NEWS_URL + '?t=' + Math.floor(Date.now() / 6e4)).then(r => r.ok ? r.json() : Promise.reject(r.status)); if (!Array.isArray(j.items)) throw Error(); nwData = j; nwRender(); }
+    catch (e) { nwData=null; MarketPlus.news(null); $('nw-l').innerHTML = '<p class="sig-empty">Календарь недоступен.</p>'; }
   }
   $('nw-f').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.k) { nwImp = b.dataset.k; } else { nwSpan = b.dataset.d; }
     $('nw-f').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k ? x.dataset.k === nwImp : x.dataset.d === nwSpan)); nwRender(); });
-  setInterval(() => { if (!document.hidden && !$('page-home').hidden) nwLoad(); }, 300000);
+  setInterval(() => { if (!document.hidden && (!$('page-home').hidden || !$('page-chart').hidden)) nwLoad(); }, 300000);
 
-  // ── Обзор: мини-график (Binance spot, как карточки рынков)
-  let ovChart = null, ovC, ovV, ovTf = '15m', ovTok = 0;
-  const OVTZ = -new Date().getTimezoneOffset() * 60;
-  function ovMount() {
-    if (ovChart || !window.LightweightCharts) return !!ovChart;
-    ovChart = LightweightCharts.createChart($('ov-lw'), {
-      autoSize: true, handleScroll: false, handleScale: false,
-      layout: { background: { color: 'transparent' }, textColor: '#9aa6b2', fontSize: 11, attributionLogo: false },
-      grid: { vertLines: { color: 'rgba(255,255,255,.04)' }, horzLines: { color: 'rgba(255,255,255,.04)' } },
-      rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true },
-      crosshair: { mode: 0 },
-    });
-    ovC = ovChart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
-    ovV = ovChart.addHistogramSeries({ priceScaleId: 'v', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
-    ovChart.priceScale('v').applyOptions({ scaleMargins: { top: .8, bottom: 0 } });
-    ovC.priceScale().applyOptions({ scaleMargins: { top: .08, bottom: .24 } });
-    return true;
-  }
-  async function ovLoad(fit) {
-    if ($('ov-card').hidden || !ovMount() || $('page-home').hidden) return;
-    const tok = ++ovTok, m = MK.find(x => x.id === $('ov-sym').value);
-    try {
-      const k = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${m.sym}&interval=${ovTf}&limit=60`).then(r => r.json());
-      if (tok !== ovTok || !Array.isArray(k)) return;
-      ovC.setData(k.map(x => ({ time: x[0] / 1000 + OVTZ, open: +x[1], high: +x[2], low: +x[3], close: +x[4] })));
-      ovV.setData(k.map(x => ({ time: x[0] / 1000 + OVTZ, value: +x[5], color: +x[4] >= +x[1] ? 'rgba(34,197,94,.55)' : 'rgba(239,68,68,.55)' })));
-      if (fit) ovChart.timeScale().fitContent();
-    } catch (e) { /* нет сети — попробуем в следующий раз */ }
-  }
-  $('ov-tf').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    ovTf = b.dataset.tf; $('ov-tf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ovLoad(true);
-  });
-  $('ov-sym').addEventListener('change', () => ovLoad(true));
-  $('ov-full').addEventListener('click', () => { wantFull = true; });
-  const ovGo = () => { const id = $('ov-sym').value, t = tabs.querySelector(`[data-id="${id}"]`); if (t && id !== current.id) t.click(); };
-  $('page-home').querySelectorAll('.ovhead a[href="#chart"]').forEach(a => a.addEventListener('click', ovGo));
-  setInterval(() => { if (!document.hidden) ovLoad(false); }, 5000);
   // Текущая цена золота (PAXG) для плавающего P&L активных сделок на странице сигналов
   let sgPx = {};
   async function sgPrice() {
@@ -1763,7 +1732,7 @@ body,body::before{background:#000}
   function sigCard2(ev) {
     const t = safeTrade(ev.trade), sy = symOf(ev), id = SYMS[sy].id, [ic, bg] = COIN[id];
     const btn = closeBtn(ev);
-    return (btn ? '<div class="scbox">' : '') + `<a class="scard${btn ? ' hasbtn' : ''}" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${sy}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
+    return (btn ? '<div class="scbox">' : '') + `<a class="scard${btn ? ' hasbtn' : ''}" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${displayPair(sy)}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
       `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${tpTxt(t)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result, ev)}<small class="slot">лот ${lotE(ev)}</small>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>` + (btn ? btn + '</div>' : '');
   }
   // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
@@ -1799,7 +1768,7 @@ body,body::before{background:#000}
   function sigCard(ev) {
     const t = safeTrade(ev.trade), a = ev.action || {};
     if (!t) return `<div class="scard"><div class="top"><b>XAUUSD</b><small>${escH(tz(ev.at))}</small></div><p>${escH(ev.head || 'Сигнала нет')}</p></div>`;
-    return `<div class="scard"><div class="top"><b>${symOf(ev)}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}<small>${escH(tz(ev.at))}</small></div>` +
+    return `<div class="scard"><div class="top"><b>${displayPair(symOf(ev))}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}<small>${escH(tz(ev.at))}</small></div>` +
       (t.entry ? etl(t) : '') + `<p>${t.stopPips ? `стоп ${t.stopPips}п · ${t.target ? `тейк ${t.targetPips}п` : 'выход по сигналу'} · ` : ''}${t.target ? `R:R ${t.rr} · ` : ''}${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}</p></div>`;
   }
   function counts(ev) {
@@ -1812,18 +1781,17 @@ body,body::before{background:#000}
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   const STRATS = [['ict', 'ICT 15m и 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
   const stratOf = e => { const k = !e.origin ? 'ict' : e.origin === 'cvd' ? 'cvd' + (e.tf || '1h') : e.origin; return STRATS.some(x => x[0] === k) ? k : 'other'; };
-  let sigFilter = 'all';
   $('sig-list').addEventListener('click', e => {
     const cb = e.target.closest('[data-close]');
     if (cb) {
       e.preventDefault(); e.stopPropagation();
       const k = cb.dataset.close, ev = (journal && journal.events || []).find(x => ekey(x) === k); if (!ev) return;
       const sy = symOf(ev), t = safeTrade(ev.trade);
-      if (cb.dataset.wait) { if (!confirm(`Отменить ордер ${sy} ${t.side} по ${fmt(t.entry)}?`)) return; manClosed[k] = { at: Date.now(), wait: true }; }
+      if (cb.dataset.wait) { if (!confirm(`Отменить ордер ${displayPair(sy)} ${t.side} по ${fmt(t.entry)}?`)) return; manClosed[k] = { at: Date.now(), wait: true }; }
       else {
         const px = sgPx[SYMS[sy].bn]; if (!px) { alert('Нет текущей цены — подожди пару секунд и нажми ещё раз.'); return; }
         const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * lotE(ev);
-        if (!confirm(`Закрыть ${sy} ${t.side} по ${fmt(px)}? Итог: ${usdS(v)}`)) return;
+        if (!confirm(`Закрыть ${displayPair(sy)} ${t.side} по ${fmt(px)}? Итог: ${usdS(v)}`)) return;
         manClosed[k] = { at: Date.now(), px };
       }
       saveClosed(); renderSignals(); return;
@@ -1831,13 +1799,12 @@ body,body::before{background:#000}
     const a = e.target.closest('[data-go]'), t = a && tabs.querySelector(`[data-id="${a.dataset.go}"]`);
     if (t && a.dataset.go !== current.id) t.click();
   });
-  $('sg-filter').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    sigFilter = b.dataset.f;
-    $('sg-filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    renderSignals();
-  });
-  let sigStatus = 'all';
+  let sigStatus = 'all', sigPair = 'all';
+  const displayPair = sy => sy === 'XAUUSD' ? sy : SYMS[sy].bn;
+  $('sg-filter').onclick = e => {
+    const b = e.target.closest('button');
+    if (b) { sigPair = b.dataset.pair; renderSignals(); }
+  };
   $('sg-status').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     sigStatus = b.dataset.s;
@@ -1861,7 +1828,17 @@ body,body::before{background:#000}
     const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
     syncChartPos(ev);
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
-    const list = ev.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup') && (sigFilter === 'all' || SYMS[symOf(e)].id === sigFilter));
+    MarketPlus.report(week.filter(e => e.trade && ['tp','sl','be'].includes(e.result?.res)).map(e => ({
+      strategy: STRATS.find(x=>x[0]===stratOf(e))?.[1] || 'Прочее', pair: SYMS[symOf(e)].bn, outcome: e.result.res,
+      start: +e.result.fillAt || Date.parse(e.at), end: +e.result.closedAt || Date.parse(e.at), pnl: money(e)
+    })));
+    const candidates = ev.filter(e => e.trade && +e.trade.entry && e.result?.res !== 'dup');
+    const available = [...new Set(candidates.map(symOf))];
+    if (available.length < 2 || !available.includes(sigPair)) sigPair = 'all';
+    $('sg-filter').hidden = available.length < 2;
+    $('sg-filter').innerHTML = ['all',...available].map(k =>
+      `<button data-pair="${k}" aria-pressed="${sigPair===k}">${k==='all'?'Все':displayPair(k)}</button>`).join('');
+    const list = candidates.filter(e=>sigPair==='all' || symOf(e)===sigPair);
     const os = outcomeStats(week), oa = os;
     // Сигналы по частям: активные (в сделке), ожидание входа, TP, SL, отменённые
     const rs = e => (e.result && e.result.res) || 'wait';
@@ -1876,7 +1853,7 @@ body,body::before{background:#000}
       if (sigStatus !== 'all') return g.slice(0, 50).map(sigCard2).join('') || `<p class="sig-empty">${name}: пока нет сделок.</p>`;
       return g.length ? `<h4 class="sggrp g-${k}">${name}<span>${g.length}</span></h4>` + g.slice(0, 30).map(sigCard2).join('') : '';
     }).join('') ||
-      `<p class="sig-empty">${sigFilter !== 'all' && sigFilter !== 'xau' ? 'Агент пока следит только за золотом (XAUUSD).' : 'Сигналов пока нет. Агент проверяет золото каждые 5 минут по будням и покажет здесь BUY/SELL, как только найдёт сетап.'}</p>`;
+      `<p class="sig-empty">Сигналов пока нет. Агент проверяет золото каждые 5 минут по будням и покажет здесь BUY/SELL, как только найдёт сетап.</p>`;
     { // Виртуальный демо-счёт: 100 $ + итог закрытых сделок (TP/SL) с 16.12 при лоте из Настроек (по умолчанию 0.04).
       const sig = week.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup'));
       const k = r => sig.filter(e => e.result && e.result.res === r).length;
@@ -1895,7 +1872,7 @@ body,body::before{background:#000}
         let pl = '';
         if (open && px && mktClosed()) pl = '<span class="pl">рынок закрыт</span>';
         else if (open && px) { const v = (px - t.entry) * d * SYMS[sy].c * lotE(e); pl = `<span class="pl ${v >= 0 ? 'up' : 'down'}">${usdS(v)}</span>`; }
-        return `<div class="row"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b>${sy}</b>${chartTag(e)}<small>${escH(tz(e.at))}</small>` +
+        return `<div class="row"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b>${displayPair(sy)}</b>${chartTag(e)}<small>${escH(tz(e.at))}</small>` +
           `<span class="st">${open ? 'В сделке' : 'Ждёт вход (лимит)'}</span>${pl}` +
           `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${tpTxt(t)}${px ? ' · ' + (mktClosed() ? 'PAXG (токен, золото закрыто) ' : 'сейчас ') + fmt(px) : ''}</span></div>`;
       }).join('') : '<p>Сейчас открытых сделок нет — бот ищет сетап.</p>');
@@ -1907,7 +1884,6 @@ body,body::before{background:#000}
     const strt = keys => '<small class="nm">Стратегия</small><small>Сделок</small><small>Винрейт</small><small>P&L</small>' + keys.map(k => { const o = outcomeStats(byS[k]), op = byS[k].filter(e => rs(e) === 'open').length;
       return `<span>${STRATS.find(x => x[0] === k)[1]}${op ? `<i>в сделке: ${op}</i>` : ''}</span><b>${o.n}</b><b>${o.win}</b><b class="${o.dol > 0 ? 'up' : o.dol < 0 ? 'down' : ''}">${o.usd}</b>`; }).join('');
     $('hm-strat').innerHTML = strt(STRATS.map(x => x[0]).filter(k => k !== 'other' || byS.other.length));
-    document.querySelectorAll('[data-strat]').forEach(el => { el.innerHTML = strt(el.dataset.strat.split(',')); });
     $('hm-open').innerHTML = $('sg-active').innerHTML.replace(/^<h4>.*?<\/h4>/, '');
     $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
@@ -2009,7 +1985,7 @@ body,body::before{background:#000}
   }
 
   // ── Вкладки пар ──────────────────────────
-  const QN = { xau: ['XAUUSD', '🥇'], btc: ['BTCUSD', '₿'], eth: ['ETHUSD', 'Ξ'], nas: ['NAS100', '📈'], dxy: ['DXY', '💵'], eur: ['EURUSD', '€'], gbp: ['GBPUSD', '£'], jpy: ['USDJPY', '¥'] };
+  const QN = { xau: ['XAUUSD', '🥇'], btc: ['BTCUSDT', '₿'], eth: ['ETHUSDT', 'Ξ'], nas: ['NAS100', '📈'], dxy: ['DXY', '💵'], eur: ['EURUSD', '€'], gbp: ['GBPUSD', '£'], jpy: ['USDJPY', '¥'] };
   $('q-sel').innerHTML = pairs.map(p => `<option value="${p.id}">${QN[p.id][0]}</option>`).join('');
   $('q-sel').addEventListener('change', () => { const b = $('tabs').querySelector(`[data-id="${$('q-sel').value}"]`); if (b) b.click(); });
   const tabs = $('tabs');
@@ -2051,7 +2027,7 @@ body,body::before{background:#000}
   setInterval(tick, 1000);
 
   // ── Разделы ──────────────────────────────
-  let ready = false, wantFull = false;
+  let ready = false;
   function route() {
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
@@ -2065,12 +2041,15 @@ body,body::before{background:#000}
     if (isChart && !ready) { drawSymbol(); ready = true; }
     document.body.classList.toggle('home', page.id !== 'chart');
     goldFeed();
-    if (page.id === 'home') { loadMarkets(); ovLoad(true); nwLoad(); }
+    MarketPlus.home(page.id === 'home');
+    if (isChart) nwLoad();
+    if (page.id === 'home') { loadMarkets(); nwLoad(); }
     if (page.id === 'settings') fillSets();
     loadJournal();
     window.scrollTo(0, 0);
-    if (isChart && wantFull) { wantFull = false; setFull(true); }
   }
+  $('mp-filter').onchange = nwRender;
+  MarketPlus.init(id => { tabs.querySelector('[data-id="'+id+'"]').click(); location.hash = '#chart'; });
   window.addEventListener('hashchange', route);
   route();
 }
