@@ -434,6 +434,7 @@ body.fs-on{position:fixed;inset:0;width:100%}
 .chart #tv{left:0}
 .chart .legend{left:52px}
 .legend .lgt{color:var(--ink);font:500 13px Inter,sans-serif}
+#chart-card.deriv:not(.streaming) .lgdot{background:#999;box-shadow:none}
 .lgdot{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
 .volpane .host{left:44px}
 .vtop{position:absolute;z-index:4;top:6px;left:6px;right:84px;display:flex;align-items:center;gap:8px;pointer-events:none}
@@ -1132,7 +1133,8 @@ body,body::before{background:#000}
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
-<script src="chart.js?v=50"></script>
+<script src="deriv-gold.js?v=2"></script>
+<script src="chart.js?v=51"></script>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
 {
@@ -1237,12 +1239,14 @@ body,body::before{background:#000}
   const fmt = n => n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const statusText = { load: 'Загрузка…', live: 'Live', off: 'Переподключаюсь…', poll: 'Live · опрос', ready: 'Готово', error: 'Нет данных от Binance' };
   let lwReady = false;
+  const chartSymbol = () => current.id === 'xau' && view === 'own' ? 'XAUUSD' : current.bn;
   function setStatus(st) {
+    $('chart-card').classList.toggle('streaming', st==='live');
     $('status').className = 'status ' + st;
-    $('status').lastElementChild.textContent = statusText[st];
+    $('status').lastElementChild.textContent = ({closed:'Рынок закрыт',stale:'Устарело',waiting:'Ожидание'})[st] || statusText[st];
     const w = $('wait'), shown = (st === 'load' || st === 'error') && view === 'own' && !!current.bn;
     w.hidden = !shown; w.classList.toggle('err', st === 'error');
-    if (shown) w.textContent = st === 'error' ? 'Не удалось получить данные Binance. Проверьте интернет и нажмите на пару ещё раз.' : 'Загружаю график…';
+    if (shown) w.textContent = st === 'error' ? 'Не удалось получить данные графика. Проверьте интернет и нажмите на пару ещё раз.' : 'Загружаю график…';
   }
   const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* ── Сделка для MT5: поправка цены, лот, звук ── */
@@ -1314,8 +1318,8 @@ body,body::before{background:#000}
     if (p) {
       m += `<b>Для MT5 (${spec.sym}):</b> ${t.dir > 0 ? 'Buy' : 'Sell'} ${p.lot ? p.lot.toFixed(2) + ' лота' : ''}<br>` +
         `Вход ${f(p.entry)} · Стоп ${f(p.stop)} · Тейк ${f(p.target)}<br>`;
-      m += p.off ? `<em>С поправкой ${sets.off[current.id].v >= 0 ? '+' : ''}${sets.off[current.id].v.toFixed(2)} к цене Binance (обновлена ${ago(sets.off[current.id].at)}).</em><br>`
-        : current.id === 'xau' ? `<em>Цены Binance (${src === 'PAXGUSDT' ? 'PAXG — может отличаться от MT5 на 10–20 $' : 'фьючерс XAUUSDT — обычно в пределах 1–2 $ от MT5'}). Для точности введите цену из MT5 в <a href="#settings">Настройках</a>.</em><br>` : '';
+      m += p.off ? `<em>С поправкой ${sets.off[current.id].v >= 0 ? '+' : ''}${sets.off[current.id].v.toFixed(2)} к цене графика (обновлена ${ago(sets.off[current.id].at)}).</em><br>`
+        : current.id === 'xau' ? '<em>Цена Deriv XAUUSD может отличаться от MT5.</em><br>' : '';
       const dd = x => spec.pip ? `${Math.round(x / spec.pip)} пипсов` : `${f(x)} $ по цене`;
       m += `Стоп ${dd(p.dist)}${p.lot ? ` (−${p.loss.toFixed(2)} $)` : ''} · Цель ${dd(p.reach)}${p.lot ? ` (+${p.gain.toFixed(2)} $)` : ''} · <b>R:R 1:${p.rr.toFixed(1)}</b><br>`;
       if (p.lot === 0) m += `<em>Риск ${num(sets.risk) || 1}% слишком мал для такого стопа: даже 0.01 лота рискует больше. Пропустите сделку или увеличьте риск.</em>`;
@@ -1454,7 +1458,7 @@ body,body::before{background:#000}
     tf = b.dataset.tf; save('monvy-tf', tf);
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (!(current.bn && view === 'own')) drawTv();
-    if (current.bn && lwReady) { src = current.bn; MyChart.load(current.bn, tf); }
+    if (current.bn && lwReady) { src = chartSymbol(); MyChart.load(src, tf); }
   });
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
@@ -1547,7 +1551,7 @@ body,body::before{background:#000}
         $('mt-card-bid').textContent = q.value;
         $('mt-card-time').textContent = q.src + ' · ' + q.status;
       } else {
-        $('mt-chart-time').textContent = q.symbol + ' ' + q.value + ' · ' + q.src + ' · ' + q.status;
+        if (view === 'own') $('mt-chart-time').textContent = q.src + ' · ' + q.status;
       }
     }
     const el = $('mt-trail');
@@ -1563,13 +1567,17 @@ body,body::before{background:#000}
       el.innerHTML = spark(goldTicks, q.live.bid >= goldTicks[0]);
     else el.textContent = 'Ask ' + q.live.ask.toFixed(q.live.digits);
   }
+  let releaseGold;
   function goldFeed() {
     const ownGold = !$('page-chart').hidden && current.id === 'xau' && view !== 'tv';
     $('mt-chart').hidden = !ownGold;
-    if (ownGold) $('q-px').textContent = window.MonvyQuote?.state.value || '—';
-    window.MonvyQuote?.active(!$('page-home').hidden || ownGold);
+    if (ownGold) $('q-px').textContent = window.GoldFeed.state.value || '—';
+    const needed = !$('page-home').hidden || (ownGold && view === 'own');
+    if (needed && !releaseGold) releaseGold = GoldFeed.subscribe(renderGold);
+    if (!needed && releaseGold) { releaseGold(); releaseGold = null; }
+    if (ownGold && view === 'own') renderGold(GoldFeed.state);
   }
-  window.MonvyQuote?.subscribe(renderGold);
+
   let mkAt = 0;
   async function loadMarkets() {
     if (Date.now() - mkAt < 30e3 && $('mkts').children.length > 1) return;
@@ -1946,6 +1954,7 @@ body,body::before{background:#000}
   // Панели «Объём» и «Дельта + CVD»: крестик закрывает, кнопка снизу возвращает
   const paneOn = k => load('monvy-pane-' + k) !== 'off';
   function paneShow(ana) {
+    if (chartSymbol() === 'XAUUSD') ana = false;
     const v = paneOn('vol'), d = paneOn('delta');
     $('volpane').hidden = !ana || !v; $('deltapane').hidden = !ana || !d;
     $('panebar').hidden = !ana || (v && d);
@@ -1966,6 +1975,7 @@ body,body::before{background:#000}
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
+    $('chart-card').classList.toggle('deriv', chartSymbol()==='XAUUSD');
     $('tools').hidden = false; $('vpb').hidden = !own; $('dayb').hidden = !own;
     $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
     paneShow(ana);
@@ -1974,17 +1984,21 @@ body,body::before{background:#000}
     goldFeed();
     $('q-name').textContent = current.label;
     $('q-sel').value = current.id; $('q-ic').textContent = QN[current.id][1];
-    $('q-src').textContent = own ? `${current.name} · Binance` : `${current.symbol} · TradingView`;
+    $('q-src').textContent = own ? chartSymbol() === 'XAUUSD' ? 'XAUUSD · Deriv' : `${current.name} · Binance` : `${current.symbol} · TradingView`;
     if (own) $('tv').innerHTML = ''; else drawTv();
     ['#tools .chip', '#dayb', '#vpb'].forEach(q => document.querySelectorAll(q).forEach(el => { el.hidden = el.id === 'vpb' || el.id === 'dayb' ? !own : false; }));
+    if (chartSymbol() === 'XAUUSD') {
+      document.querySelectorAll('#tools [data-ind]:not([data-ind=ict]), #dayb, #vpb').forEach(el=>el.hidden=true);
+    }
     $('fpb').hidden = true;   // футпринт — только на странице Volume
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
-      MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta'));
+      if (chartSymbol() === 'XAUUSD') MyChart.panes(false, false);
+      else { MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta')); }
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
-      const k = current.bn + '|' + tf;
-      if (!(keep && k === shownKey)) { $('mt-chart-bid').textContent = '—'; src = current.bn; MyChart.load(current.bn, tf); }
+      const k = chartSymbol() + '|' + tf;
+      if (!(keep && k === shownKey)) { $('mt-chart-bid').textContent = '—'; src = chartSymbol(); MyChart.load(src, tf); }
       shownKey = k;
     } else { shownKey = ''; if (lwReady) MyChart.pause(); }
   }
