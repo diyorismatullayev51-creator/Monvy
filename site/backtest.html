@@ -33,12 +33,54 @@ svg.eq{width:100%;height:170px;display:block}
 .best{background:rgba(76,195,230,.07)}.badge{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--up);color:#04161b;font-size:10.5px;font-weight:600;vertical-align:1px}
 .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mute);margin-top:6px}
 h3{font-size:15px;margin:18px 2px 0}
+#lab{font-size:14px;padding:15px;overflow-wrap:anywhere}
+#lab .lab-head,#lab label,#lab .lab-pair{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lab .lab-head b{font-size:18px}#lab .lab-head span{color:#c5b7ff}
+#lab p{color:#b3b3c2;margin:10px 0;line-height:1.5}
+#lab summary{cursor:pointer;padding:12px 0;font-weight:600}
+#lab details{border-top:1px solid #2a2932}
+#lab input,#lab button,#lab select{background:#1e1d27;color:#eee;border:1px solid #363441;border-radius:9px;min-height:40px;padding:6px;font:inherit;max-width:100%}
+#lab input[type=number]{width:90px}#lab label{margin:10px 0}
+#lab button{margin-bottom:12px;cursor:pointer}#lab-run{background:#6649cd!important}
+#lab .lab-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+#lab .lab-stats div{background:#17171e;border-radius:10px;padding:8px;font-size:12px;color:#b4b4c4}
+#lab .lab-stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums;color:white}
+#lab .lab-pair{font-size:13px;color:#b9b7c5}#lab .lab-pair b{font-size:14px;color:#eee}
+#lab .note,#lab-message{font-size:13px}#lab summary strong{float:right}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top"><a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
     <div><h1>Бэктест стратегий</h1><small id="csub">загрузка…</small></div></div>
+  <section class="card" id="lab" aria-label="Strategy Lab">
+    <div class="lab-head"><b>Strategy Lab</b><span>XAUUSD · M15</span></div>
+    <p id="lab-source">Загрузка расчёта…</p>
+    <label>Расходы на сделку, USD за унцию
+      <select id="lab-cost"><option>0.20</option><option selected>0.40</option><option>0.80</option><option>1.20</option></select>
+    </label>
+    <p class="note">Спред, комиссия и проскальзывание за вход и выход вместе. Это допущение. Выбор расходов заново запускает подбор или открывает готовый расчёт для этого сценария.</p>
+    <div id="lab-results"></div>
+    <p id="lab-message" role="status"></p>
+    <details><summary>Проверить свой CSV</summary>
+      <p>Свечи золота M15 по возрастанию, от 3 000 до 150 000 строк. Время открытия UTC в секундах Unix или ISO с Z. Столбцы time,open,high,low,close. Дробная часть через точку. Файл обрабатывается на устройстве.</p>
+      <input type="file" id="lab-file" accept=".csv,text/csv,text/plain">
+      <label>Свой расход, USD/унция <input id="lab-usd" type="number" min="0" max="100" step="0.01" value="0.40"></label>
+      <button id="lab-run" type="button">Рассчитать CSV</button>
+      <button id="lab-reset" type="button">Вернуть Deriv</button>
+    </details>
+    <details><summary>Условия стратегий и проверки</summary>
+      <p id="lab-dates"></p>
+      <p>London Breakout использует диапазон 06:00–08:00 по Лондону. NY Opening Range использует 09:30–10:00 по Нью-Йорку. Вход после первого закрытия вне полного диапазона за следующие два часа с учётом летнего времени.</p>
+      <p>Bollinger + RSI — возврат за границу двух стандартных отклонений от средней 20 прошлых свечей при RSI(14) ниже 35 или выше 65. EMA Pullback — касание EMA20 и закрытие по направлению тренда EMA20/50.</p>
+      <p>Supply &amp; Demand — первый возврат к последней встречной свече перед импульсом больше 1,5 ATR. Нужен отбой от зоны за 24 свечи в тот же день UTC.</p>
+      <p>Сигнал только после закрытия. Вход по открытию следующей смежной свечи. Одна позиция на стратегию, выход по стопу, цели, через 16 свечей или в конце периода. При одновременном касании сначала стоп. Разрыв за стоп исполняется по открытию. Перенос через ночь, своп и плавающий спред отдельно не моделируются.</p>
+      <p>База — стоп 1,5 ATR(14), цель 2R. Перебор стопов 1 / 1,5 / 2 ATR и целей 1,5 / 2 / 3R. Первые 60% делятся пополам. Нужно от 20 сделок и прибыль в каждой половине. Балл — итог в R минус максимальная просадка в R. Выбирается лучший из худших баллов двух половин. Для замены базы балл должен быть положительным, на следующих 20% нужны от 20 сделок, прибыль и балл выше базового. Последние 20% не участвуют в подборе.</p>
+      <p>1R — исходное расстояние до стопа без расходов. Просадка считается по закрытым сделкам. PF — сумма прибылей, делённая на сумму убытков по модулю. Стресс-тест удваивает расходы при тех же параметрах. Прошлый результат не гарантирует прибыль.</p>
+    </details>
+  </section>
+  <script src="strategy-lab.js?v=1"></script>
+  <script src="strategy-ui.js?v=1"></script>
   <div id="cmp"></div>
   <h3>Smart Trend (ICT): подробно</h3><small id="sub" style="margin-left:2px">загрузка…</small>
   <div id="out"></div>
