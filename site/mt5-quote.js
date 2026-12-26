@@ -112,7 +112,7 @@ window.MonvyQuote = (() => {
     } catch { /* предыдущее значение истекает по таймеру */ }
   }
 
-  // Same connection as site/bot.js. Never send X-Key to the public feed or follow redirects.
+  // Connection saved earlier in localStorage (monvy.bot). Never send X-Key to the public feed or follow redirects.
   function connection() {
     const c = JSON.parse(localStorage.getItem('monvy.bot') || 'null');
     if (c === null) return null;
