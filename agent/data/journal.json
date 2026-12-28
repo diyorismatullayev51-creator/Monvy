@@ -4517,8 +4517,48 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "h4-ema-1798423200000",
+      "at": "2026-12-28T02:00:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "ema",
+      "strat": "ema",
+      "h4": true,
+      "tf": "1h",
+      "src": "binance",
+      "head": "SHORT · EMA 20/100 (1h)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3595.19,
+        "stop": 3617.3,
+        "target": null,
+        "rr": 0,
+        "inZone": true,
+        "lot": 0.01,
+        "stopPips": 221,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "EMA 20/100 (1h), демо"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1798423200000
+      }
+    },
+    {
+      "at": "2026-12-28T02:29:37.591Z",
+      "src": "binance",
+      "head": "Сетап шорта есть, но стоп за экстремумом слишком широкий — пропускаем",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ],
   "h4": 1798416000000,
-  "h1": 1798419600000
+  "h1": 1798423200000
 }
