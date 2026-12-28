@@ -17,7 +17,8 @@ const ICT = require(path.join(__dirname, '..', 'site', 'ict.js'));
 const { candles, SRC_NAME } = require('./feed.js');
 const PIP = 0.1;
 const SL = +process.env.MONVY_SL || 0, TP1 = +process.env.MONVY_TP1 || 100, TP2 = +process.env.MONVY_TP2 || 150, MAXSL = +process.env.MONVY_MAXSL || 150;
-const FRAMES = [['15m', '4h', '4H'], ['5m', '4h', '4H']];   // рабочий ТФ, старший ТФ для тренда
+const FRAMES = [['15m', '4h', '4H']];   // рабочий ТФ, старший ТФ для тренда
+// 5m выключен 28.12.2026 (пользователь): на истории 2023–26 PF 1.11 и просадка 37R, у 15m — 1.37 и 11R. Вернуть: ['5m', '4h', '4H']
 
 const pips = x => Math.round(x / PIP);
 const f2 = x => x.toFixed(2);

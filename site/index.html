@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=20"></script>
+<script src="i18n.js?v=21"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -1069,7 +1069,7 @@ body,body::before{background:#000}
           <details open>
             <summary>Коротко</summary>
             <p>Бот ищет сделки по золоту (XAUUSD) и ведёт их на демо-счёте. Главная стратегия — ICT с фильтрами объёма.</p>
-            <p>Каждые 5 минут по будням он смотрит графики 15m и 5m. Если все условия совпали — даёт сигнал BUY или SELL со входом, стопом и тейком.</p>
+            <p>Каждые 5 минут по будням он смотрит график 15m. Если все условия совпали — даёт сигнал BUY или SELL со входом, стопом и тейком.</p>
             <p>Если хоть одно главное условие не выполнено — сделки нет. Бот не угадывает и не входит «на всякий случай».</p>
             <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h и EMA 1h. Идеи с графика 1m выключены 26.12: 19% винрейт, −33 $. Их правила — в «Стратегиях», результат каждой — на Главной. Сетапы BTC и ETH не торгуются.</p>
           </details>
@@ -1102,7 +1102,7 @@ body,body::before{background:#000}
           <details>
             <summary>Откуда цены и как часто проверяет</summary>
             <p>График ICT и Volume для XAUUSD используют Deriv. Объём показывает число тиков. Демо агента использует PAXGUSDT на Binance. Это отдельные котировки.</p>
-            <p>Проверка — каждые 5 минут, пн–пт, по закрытым свечам 15m и 5m. Итог сохраняется, и сайт показывает его в карточке бота и в сигналах.</p>
+            <p>Проверка — каждые 5 минут, пн–пт, по закрытым свечам 15m. Итог сохраняется, и сайт показывает его в карточке бота и в сигналах.</p>
             <p>В MT5 бот откроет сделку сам, только когда будет подключён MetaApi. Сейчас он даёт сигналы, а результат считается на демо-счёте сайта.</p>
           </details>
           <details>
@@ -1690,7 +1690,7 @@ body,body::before{background:#000}
   function paintIct() {
     const b = $('ict-tgl'); if (!b) return; const off = ictOff();
     b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
-    $('ict-state').textContent = off ? 'ICT выключен — новые сигналы не показываются и не считаются. Открытые сделки доводятся до TP/SL.' : 'ICT включён — бот ищет сетапы на золоте 15m и 5m.';
+    $('ict-state').textContent = off ? 'ICT выключен — новые сигналы не показываются и не считаются. Открытые сделки доводятся до TP/SL.' : 'ICT включён — бот ищет сетапы на золоте 15m.';
     document.querySelector('#page-strategies .card.strat').classList.toggle('on', !off);
   }
   function paintCvd() {
@@ -1779,7 +1779,7 @@ body,body::before{background:#000}
   const STAT_FROM = new Date('2026-12-16T00:00:00+05:00');
   const DEMO_START = 100;
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
-  const STRATS = [['ict', 'ICT 15m и 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
+  const STRATS = [['ict', 'ICT 15m и старые 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
   const stratOf = e => { const k = !e.origin ? 'ict' : e.origin === 'cvd' ? 'cvd' + (e.tf || '1h') : e.origin; return STRATS.some(x => x[0] === k) ? k : 'other'; };
   $('sig-list').addEventListener('click', e => {
     const cb = e.target.closest('[data-close]');
