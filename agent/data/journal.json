@@ -4960,8 +4960,48 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "id": "h4-brk-1798560000000",
+      "at": "2026-12-29T16:00:00.000Z",
+      "sym": "XAUUSD",
+      "origin": "brk",
+      "strat": "brk",
+      "h4": true,
+      "tf": "4h",
+      "src": "binance",
+      "head": "SHORT · Пробой 20 (4h)",
+      "trade": {
+        "side": "SELL",
+        "entry": 3546.01,
+        "stop": 3588.67,
+        "target": null,
+        "rr": 0,
+        "inZone": true,
+        "lot": 0.01,
+        "stopPips": 427,
+        "targetPips": 0
+      },
+      "action": {
+        "done": false,
+        "why": "Пробой 20 (4h), демо"
+      },
+      "result": {
+        "res": "open",
+        "fillAt": 1798560000000
+      }
+    },
+    {
+      "at": "2026-12-29T16:29:38.761Z",
+      "src": "binance",
+      "head": "Сетап шорта есть, но вход ниже POC — ждём цену дороже",
+      "trade": null,
+      "action": {
+        "done": false,
+        "why": "сигнала нет"
+      }
     }
   ],
-  "h4": 1798545600000,
-  "h1": 1798556400000
+  "h4": 1798560000000,
+  "h1": 1798560000000
 }
