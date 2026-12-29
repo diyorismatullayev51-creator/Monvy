@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:29:46.043Z",
+  "at": "2026-12-29T05:30:47.496Z",
   "symbol": "PAXGUSDT",
   "src": "binance",
   "settings": {
@@ -8,8 +8,8 @@
     "minRR": 1
   },
   "tf": "15m",
-  "price": 3586.11,
-  "head": "SHORT · R:R 1.49 · ждём отката в зону",
+  "price": 3584.82,
+  "head": "SHORT · R:R 1.50 · ждём отката в зону",
   "killzone": null,
   "bias": "структура вниз, цена ниже EMA 50, EMA 50 ниже 200",
   "checks": [
@@ -26,13 +26,13 @@
   ],
   "trade": {
     "side": "SELL",
-    "rr": 1.49,
+    "rr": 1.5,
     "inZone": false,
     "entry": 3588.6,
-    "stop": 3597.16,
+    "stop": 3597.14,
     "target": 3575.81,
-    "entryFromPrice": 25,
-    "stopPips": 86,
+    "entryFromPrice": 38,
+    "stopPips": 85,
     "targetPips": 128,
     "lot": 0.01
   },
