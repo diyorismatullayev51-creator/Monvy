@@ -4826,8 +4826,32 @@
         "done": false,
         "why": "сигнала нет"
       }
+    },
+    {
+      "at": "2026-12-29T05:00:47.105Z",
+      "src": "binance",
+      "head": "SHORT · R:R 1.49 · ждём отката в зону",
+      "trade": {
+        "side": "SELL",
+        "rr": 1.49,
+        "inZone": false,
+        "entry": 3588.6,
+        "stop": 3597.18,
+        "target": 3575.81,
+        "entryFromPrice": 35,
+        "stopPips": 86,
+        "targetPips": 128,
+        "lot": 0.01
+      },
+      "action": {
+        "done": false,
+        "why": "только сигнал: торговля выключена"
+      },
+      "result": {
+        "res": "wait"
+      }
     }
   ],
   "h4": 1798516800000,
-  "h1": 1798516800000
+  "h1": 1798520400000
 }
