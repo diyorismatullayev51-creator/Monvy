@@ -13,13 +13,16 @@ h1{font-size:16px;font-weight:650;margin:0;background:var(--card);border:1px sol
 svg{display:block}.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px;display:flex;flex-direction:column}
 main>*{width:100%;max-width:680px;margin-inline:auto;flex:none}
-#hero{text-align:center;margin-top:auto;padding-top:6px}#orb{width:min(46vw,24vh,210px);min-width:96px;margin:0 auto;overflow:visible}
-#hi{color:var(--link);font-weight:600;margin:10px 0 2px}h2{font-size:27px;line-height:1.2;margin:0 0 16px;letter-spacing:-.4px}
-.fl{animation:fl 5s ease-in-out infinite}.sp{transform-origin:100px 100px;animation:sp 9s linear infinite}.sp.b{animation-duration:13s;animation-direction:reverse}
-.bl{transform-origin:100px 100px;animation:bl 5.5s infinite}.busy .sp{animation-duration:2s}
-@keyframes fl{50%{transform:translateY(-7px)}}@keyframes sp{to{transform:rotate(360deg)}}@keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
-#private,#gate{margin-bottom:auto}#private{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding-bottom:14px}
-.pill{display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 17px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);font-weight:550;font-size:15px}.pill .i{color:var(--link)}
+#hero{text-align:center;margin-block:auto;padding:6px 0}#orb{width:min(66vw,42vh,290px);min-width:120px;margin:0 auto;overflow:visible}
+h2{font-size:27px;line-height:1.2;margin:18px 0 16px;letter-spacing:-.4px}
+.fl{animation:fl 5s ease-in-out infinite}.sh{opacity:.16;transform-origin:100px 140px;animation:sh 5s ease-in-out infinite}
+.st{fill:var(--bg);animation:st 8s cubic-bezier(.6,0,.3,1) infinite}.tr{animation:tr 8s cubic-bezier(.6,0,.3,1) infinite}.bl{transform-origin:100px 66px;animation:bl 6.5s infinite}.busy .st,.busy .tr{animation-duration:2.4s}
+@keyframes fl{0%,100%{transform:translateY(5px)}50%{transform:translateY(-9px)}}@keyframes sh{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.72);opacity:.09}}
+@keyframes st{0%,30%,100%{transform:translateX(0)}42%,72%{transform:translateX(-518px)}84%{transform:translateX(-259px)}}
+@keyframes tr{0%,30%,100%{transform:translateX(4px)}42%,72%{transform:translateX(-4px)}84%{transform:translateX(0)}}
+@keyframes bl{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.06)}}
+#hero:has(~#gate:not([hidden])){margin-bottom:0}#gate{margin-bottom:auto}
+.pill{display:flex;align-items:center;gap:9px;min-height:46px;margin:auto;padding:10px 17px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);font-weight:550;font-size:15px}
 #gate{padding-bottom:16px}#login,#ask{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:6px 6px 6px 18px;box-shadow:var(--sh)}
 #login:focus-within,#ask:focus-within{border-color:var(--link)}input:not([type=checkbox]){flex:1;width:100%;border:0;outline:0;background:none;font-size:16px;padding:8px 0}
 .go{background:var(--blue);color:#fff;border-radius:23px;height:46px;padding:0 18px;font-weight:600;flex:none}.go.round{border:0;padding:0}
@@ -31,25 +34,20 @@ article .when{display:block;color:var(--dim);font-size:13px}pre{white-space:pre-
 .dots{display:flex;gap:5px;padding:8px 0}.dots i{width:8px;height:8px;border-radius:50%;background:var(--link);animation:dt 1.1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes dt{0%,60%,100%{opacity:.25}30%{opacity:1}}
 #lot{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:12px}#lot label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;border-bottom:1px solid var(--line)}#lot input{max-width:110px;text-align:right}#lot output{display:block;font-weight:650;font-size:17px;margin-top:10px}
 footer{flex:none;padding:6px 14px 10px;width:100%;max-width:708px;margin-inline:auto}#status{color:var(--warn);font-size:14px;text-align:center}footer small{display:block;text-align:center;color:var(--dim);font-size:12px;margin-top:7px}
-.talk #hero{display:none}.talk #private{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin:auto auto 0;padding:4px 0 10px;order:9;scrollbar-width:none}.talk .pill{flex:none;min-height:44px;padding:8px 14px;font-size:14px;box-shadow:none}
+.talk #hero{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <header><button class="round" hidden id="exit" aria-label="Выйти"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/></svg></button><span id="sp0"></span><h1>Monvy AI</h1><button class="round" hidden id="fresh" aria-label="Новый чат"><svg class="i" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M10 14l.6-3L18 3.6a1.7 1.7 0 0 1 2.4 2.4L13 13.4z"/></svg></button><span id="sp1"></span></header>
 <main id="main">
-<div id="hero"><svg id="orb" viewBox="0 0 200 210" aria-hidden="true"><defs><radialGradient id="g" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#eaf0ff"/><stop offset=".3" stop-color="#94b0ff"/><stop offset=".72" stop-color="#4a74f0"/><stop offset="1" stop-color="#2444b4"/></radialGradient></defs>
-<ellipse cx="100" cy="196" rx="44" ry="6" fill="#4a5fa8" opacity=".2"/><g class="fl"><g fill="none" stroke="#7d97e8" stroke-width="1.6" opacity=".6"><ellipse cx="100" cy="100" rx="94" ry="34" transform="rotate(24 100 100)"/><ellipse cx="100" cy="100" rx="94" ry="34" transform="rotate(-24 100 100)"/></g>
-<circle cx="100" cy="100" r="62" fill="url(#g)"/><ellipse cx="78" cy="62" rx="15" ry="8" fill="#fff" opacity=".6" transform="rotate(-32 78 62)"/>
-<g class="bl"><g transform="translate(100 104) scale(.062) translate(-966 -966)"><path fill="#0b1230" d="M177 966C400 760 700 591 966 591S1532 760 1755 966C1532 1172 1232 1340 966 1340S400 1172 177 966Z"/><path fill="#fff" d="M1264 722C1252 762 1250 806 1257 846C1262 878 1284 904 1318 915C1372 932 1430 947 1484 966L1277 1018L1187 1210C1198 1168 1200 1126 1193 1086C1187 1054 1168 1030 1136 1018C1082 1001 1020 985 966 966L1173 914Z"/></g></g>
-<g class="sp"><circle cx="100" cy="24" r="4" fill="#5d84ff"/></g><g class="sp b"><circle cx="172" cy="100" r="3" fill="#8da8ff"/></g></g></svg>
-<div id="hi"></div><h2 id="ttl">Войди в аналитика</h2></div>
+<div id="hero"><svg id="orb" viewBox="0 0 200 150" aria-hidden="true"><ellipse class="sh" cx="100" cy="140" rx="46" ry="4" fill="currentColor"/><g class="fl"><g class="tr"><g class="bl"><g transform="translate(100 66) scale(.108) translate(-966 -966)"><path fill="currentColor" d="M177 966C400 760 700 591 966 591S1532 760 1755 966C1532 1172 1232 1340 966 1340S400 1172 177 966Z"/><path class="st" d="M1264 722C1252 762 1250 806 1257 846C1262 878 1284 904 1318 915C1372 932 1430 947 1484 966L1277 1018L1187 1210C1198 1168 1200 1126 1193 1086C1187 1054 1168 1030 1136 1018C1082 1001 1020 985 966 966L1173 914Z"/></g></g></g></g></svg>
+<h2 id="ttl">Войди в аналитика</h2></div>
 <div id="log" aria-live="polite"></div>
 <form id="lot" hidden><label>Счёт, $<input id="bal" inputmode="decimal" placeholder="1000"></label><label>Риск, %<input id="risk" inputmode="decimal" value="1"></label><label>Стоп по золоту, $<input id="stop" inputmode="decimal" placeholder="10"></label><output id="res">Впиши счёт и стоп</output><small style="color:var(--dim)">Золото, 1 лот = 100 унций. Считается на телефоне, без ИИ.</small></form>
 <div id="gate"><form id="login"><input type="password" placeholder="Личный ключ" aria-label="Личный ключ" autocomplete="current-password" required id="secret"><button class="go">Войти</button></form>
 <label id="keep"><input type="checkbox" checked id="remember"> Запомнить на этом устройстве</label>
 <details id="new"><summary>Первый запуск: создать ключ</summary>
 <p>Ключ создаётся на твоём устройстве и никуда не отправляется. Сохрани его в «Пароли», затем добавь в Cloudflare как секрет OWNER_KEY.</p>
-<form id="make"><button class="pill" style="margin:auto">Создать и скопировать</button></form><input id="made" readonly hidden aria-label="Новый ключ"></details></div>
-<div id="private" hidden></div>
+<form id="make"><button class="pill">Создать и скопировать</button></form><input id="made" readonly hidden aria-label="Новый ключ"></details></div>
 </main>
 <footer><div role="status" id="status"></div>
 <form id="ask" hidden><input id="q" maxlength="600" placeholder="Спросите Monvy" aria-label="Вопрос" autocomplete="off" enterkeyhint="send" required><button class="go round" aria-label="Спросить"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
@@ -59,11 +57,6 @@ const el=id=>document.getElementById(id);
 const dark=matchMedia('(prefers-color-scheme:dark)');
 function paint(){document.documentElement.classList.toggle('dark',location.hash==='#dark'||location.hash!=='#light'&&dark.matches);}
 paint();addEventListener('hashchange',paint);dark.addEventListener('change',paint);
-const icon={chat:'M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.4A8 8 0 1 1 20 11.5z',calc:'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01',doc:'M6 3h8l4 4v14H6zM9 12h6M9 16h6',bars:'M7 4v3M7 15v5M5 7h4v8H5zM17 4v5M17 17v3M15 9h4v8h-4z'};
-for(const [t,i,f] of [['Почему движется золото?','chat'],['Рассчитать размер сделки','calc',calc],['Объясни RSI просто','chat'],['Разборы','doc',()=>run('')],['Сделки бота','bars'],['Риски BTC и ETH','chat']]){
- const b=document.createElement('button'),s=document.createElementNS('http://www.w3.org/2000/svg','svg'),q=document.createElementNS('http://www.w3.org/2000/svg','path');
- b.className='pill';b.type='button';s.setAttribute('class','i');s.setAttribute('viewBox','0 0 24 24');q.setAttribute('d',icon[i]);s.append(q);b.append(s,t);b.onclick=f||(()=>run(t));el('private').append(b);
-}
 function talk(on){document.body.classList.toggle('talk',on);}
 function down(){el('main').scrollTop=el('main').scrollHeight;}
 function calc(){el('lot').hidden=!el('lot').hidden;talk(!el('lot').hidden||!!el('log').children.length);down();}
@@ -81,12 +74,10 @@ const saved=()=>{try{return localStorage.getItem(store)||'';}catch{return '';}};
 const keep=s=>{try{s?localStorage.setItem(store,s):localStorage.removeItem(store);}catch{}};
 function lock(){
  session++;token='';previous='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
- el('private').hidden=el('exit').hidden=true;el('ask').hidden=el('fresh').hidden=el('lot').hidden=true;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=false;el('new').open=false;
- el('lot').reset();el('res').textContent='Впиши счёт, риск и стоп';el('hi').textContent='';el('ttl').textContent='Войди в аналитика';talk(false);document.body.classList.remove('busy');el('made').value='';el('made').hidden=true;el('log').replaceChildren();
+ el('exit').hidden=true;el('ask').hidden=el('fresh').hidden=el('lot').hidden=true;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=false;el('new').open=false;
+ el('lot').reset();el('res').textContent='Впиши счёт, риск и стоп';el('ttl').hidden=false;talk(false);document.body.classList.remove('busy');el('made').value='';el('made').hidden=true;el('log').replaceChildren();
 }
-function welcome(){
- const h=new Date().getHours();el('hi').textContent=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';el('ttl').textContent='Что посмотрим?';
-}
+function welcome(){el('ttl').hidden=true;}
 el('fresh').onclick=()=>{if(busy)return;previous='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();};
 el('exit').onclick=()=>{keep('');lock();};window.addEventListener('pagehide',lock);window.addEventListener('pageshow',enter);
 function add(t,me=false){
@@ -110,7 +101,7 @@ async function run(question){
  if(r.status===401||r.status===403){keep('');lock();el('status').textContent='Проверь личный ключ и настройку сервиса.';return;}
  if(!r.ok)throw Error();
  const j=await r.json();if(session!==rev)return;
- dots?.remove();el('private').hidden=el('exit').hidden=el('ask').hidden=el('fresh').hidden=false;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=true;if(login)keep(el('remember').checked?token:'');
+ dots?.remove();el('exit').hidden=el('ask').hidden=el('fresh').hidden=false;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=true;if(login)keep(el('remember').checked?token:'');
  el('status').textContent='';
  if(login)welcome();
  else if(question){show(j,false);previous=question;}
@@ -132,5 +123,7 @@ el('make').onsubmit=async e=>{
  try{await navigator.clipboard.writeText(key);el('status').textContent='Ключ скопирован. Никому его не показывай.';}
  catch{el('made').select();el('status').textContent='Скопируй ключ из поля. Никому его не показывай.';}
 };
-el('ask').onsubmit=e=>{e.preventDefault();const t=el('q').value.trim();if(t&&!busy){el('q').value='';run(t);}};
+el('ask').onsubmit=e=>{e.preventDefault();const t=el('q').value.trim();if(!t||busy)return;el('q').value='';
+ // Эти слова открывают разборы и расчёт лота без обращения к модели
+ if(/^разборы?$/i.test(t))run('');else if(/^(лот|размер сделки)$/i.test(t))calc();else run(t);};
 </script></html>`;
