@@ -281,6 +281,7 @@
     ["Назад", "Back", "Geri"],
     ["Ещё", "More", "Daha fazla"],
     ["Инструменты", "Tools", "Araçlar"],
+    ["Уменьшить график", "Make chart smaller", "Grafiği küçült"],
     ["График на весь экран", "Full-screen chart", "Tam ekran grafik"],
     ["Демо с # декабря по выбранному инструменту, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — в «Стратегиях»", "Demo since December # for the selected instrument, no spread. There are no real MT5 trades. Each strategy separately is in “Strategies”", "# Aralık’tan beri seçilen enstrüman için demo, spread yok. MT5’te gerçek işlem yok. Her strateji ayrı ayrı “Stratejiler” bölümünde"],
     ['Главная', 'Home', 'Ana sayfa'], ['Обзор', 'Overview', 'Genel bakış'], ['График', 'Chart', 'Grafik'],
