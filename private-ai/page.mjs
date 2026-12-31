@@ -12,6 +12,9 @@ article.me{background:#dbe9ff;margin-left:12%}pre{white-space:pre-wrap;overflow-
 <header><h2>Monvy · Аналитик</h2><button hidden id="exit">Выйти</button></header>
 <small>Gemma · Только чтение. Ответ может содержать ошибки.</small>
 <form id="login"><input type="password" placeholder="Личный ключ" aria-label="Личный ключ" autocomplete="off" required id="secret"><button>Войти</button></form>
+<details id="new"><summary>Первый запуск: создать ключ</summary>
+<p>Ключ создаётся на твоём устройстве и никуда не отправляется. Сохрани его в «Пароли», затем добавь в Cloudflare как секрет OWNER_KEY.</p>
+<form id="make"><button>Создать и скопировать</button></form><input id="made" readonly hidden aria-label="Новый ключ"></details>
 <div id="private" hidden>
 <nav><button id="reports">Разборы</button><button>Что по золоту?</button><button>Риски BTC и ETH</button><button>Сделки бота</button></nav>
 <div id="log" aria-live="polite"></div>
@@ -23,7 +26,7 @@ const el=id=>document.getElementById(id);
 let token='',previous='',busy=false,session=0;
 function lock(){
  session++;token='';previous='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
- el('private').hidden=el('exit').hidden=true;el('login').hidden=false;el('log').replaceChildren();
+ el('private').hidden=el('exit').hidden=true;el('login').hidden=el('new').hidden=false;el('new').open=false;el('made').value='';el('made').hidden=true;el('log').replaceChildren();
 }
 el('exit').onclick=lock;window.addEventListener('pagehide',lock);
 function add(t,me=false){
@@ -47,7 +50,7 @@ async function run(question){
  if(r.status===401||r.status===403){lock();el('status').textContent='Проверь личный ключ и настройку сервиса.';return;}
  if(!r.ok)throw Error();
  const j=await r.json();if(session!==rev)return;
- el('private').hidden=el('exit').hidden=false;el('login').hidden=true;
+ el('private').hidden=el('exit').hidden=false;el('login').hidden=el('new').hidden=true;
  el('status').textContent='';
  if(question){show(j,false);previous=question;}
  else{
@@ -59,6 +62,13 @@ async function run(question){
  finally{if(session===rev)busy=false;}
 }
 el('login').onsubmit=e=>{e.preventDefault();if(busy)return;token=el('secret').value.trim();el('secret').value='';run('');};
+el('make').onsubmit=async e=>{
+ e.preventDefault();
+ const key=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ el('made').value=key;el('made').hidden=false;
+ try{await navigator.clipboard.writeText(key);el('status').textContent='Ключ скопирован. Никому его не показывай.';}
+ catch{el('made').select();el('status').textContent='Скопируй ключ из поля. Никому его не показывай.';}
+};
 el('ask').onsubmit=e=>{e.preventDefault();const t=el('q').value.trim();if(t&&!busy){el('q').value='';run(t);}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>run(b.id==='reports'?'':b.textContent));
 </script></html>`;
