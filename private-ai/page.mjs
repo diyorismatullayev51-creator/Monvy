@@ -68,17 +68,17 @@ el('lot').oninput=()=>{
  const money=b*r/100,lot=Math.floor(money/(s*100)*100+1e-9)/100;
  el('res').textContent=lot<.01?'Меньше 0.01 лота. При 0.01 риск '+s.toFixed(2)+' $, это '+(s/b*100).toFixed(1)+'% счёта':'Лот '+lot.toFixed(2)+' · риск '+(lot*s*100).toFixed(2)+' $';
 };
-let token='',previous='',busy=false,session=0;
+let token='',previous='',answer='',busy=false,session=0;
 const store='monvy.owner.v1',good=s=>/^[a-f0-9]{64}$/.test(s);
 const saved=()=>{try{return localStorage.getItem(store)||'';}catch{return '';}};
 const keep=s=>{try{s?localStorage.setItem(store,s):localStorage.removeItem(store);}catch{}};
 function lock(){
- session++;token='';previous='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
+ session++;token='';previous=answer='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
  el('exit').hidden=true;el('ask').hidden=el('fresh').hidden=el('lot').hidden=true;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=false;el('new').open=false;
  el('lot').reset();el('res').textContent='Впиши счёт, риск и стоп';el('ttl').hidden=false;talk(false);document.body.classList.remove('busy');el('made').value='';el('made').hidden=true;el('log').replaceChildren();
 }
 function welcome(){el('ttl').hidden=true;}
-el('fresh').onclick=()=>{if(busy)return;previous='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();};
+el('fresh').onclick=()=>{if(busy)return;previous=answer='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();};
 el('exit').onclick=()=>{keep('');lock();};window.addEventListener('pagehide',lock);window.addEventListener('pageshow',enter);
 function add(t,me=false){
  const node=document.createElement('article');node.textContent=t;if(me)node.className='me';
@@ -90,13 +90,22 @@ function show(item,archive){
  s.textContent='Данные на момент ответа';p.textContent=JSON.stringify(item.data,null,2);
  d.append(s,p);a.append(d);
 }
+// Цены прямо с телефона: пригодятся, если биржа не пускает сервер
+const coin=s=>fetch('https://data-api.binance.vision/api/v3/aggTrades?limit=1&symbol='+s,{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).then(x=>({t:x[0].T,p:Number(x[0].p)})).catch(()=>null);
+const gold=()=>new Promise(done=>{
+ let ws;const end=v=>{clearTimeout(timer);done(v);try{ws.close();}catch{}},timer=setTimeout(()=>end(null),3500);
+ try{ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');ws.onopen=()=>ws.send(JSON.stringify({ticks:'frxXAUUSD',subscribe:1}));ws.onerror=()=>end(null);
+ ws.onmessage=e=>{try{const j=JSON.parse(e.data);end(j.tick?.symbol==='frxXAUUSD'?{t:j.tick.epoch*1000,p:j.tick.quote}:null);}catch{end(null);}};}catch{end(null);}
+});
+async function quotes(){const [XAUUSD,BTCUSDT,ETHUSDT]=await Promise.all([gold(),coin('BTCUSDT'),coin('ETHUSDT')]);return {XAUUSD,BTCUSDT,ETHUSDT};}
 async function run(question){
  if(busy)return;
  const login=!el('gate').hidden,rev=session;
  busy=true;document.body.classList.add('busy');el('status').textContent=login?'Вхожу…':'';
  let dots;if(!login){add(question||'Разборы',true);dots=document.createElement('div');dots.className='dots';dots.setAttribute('aria-label','Сверяю данные');dots.append(...[0,1,2].map(()=>document.createElement('i')));el('log').append(dots);down();}
  try{
- const r=await fetch(question?'/chat':'/reports',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({question,previous}),signal:AbortSignal.timeout(45000)});
+ const live=question?await quotes():null;if(session!==rev)return;
+ const r=await fetch(question?'/chat':'/reports',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({question,previous,reply:answer.slice(0,1200),quotes:live}),signal:AbortSignal.timeout(45000)});
  if(session!==rev)return;
  if(r.status===401||r.status===403){keep('');lock();el('status').textContent='Проверь личный ключ и настройку сервиса.';return;}
  if(!r.ok)throw Error();
@@ -104,7 +113,7 @@ async function run(question){
  dots?.remove();el('exit').hidden=el('ask').hidden=el('fresh').hidden=false;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=true;if(login)keep(el('remember').checked?token:'');
  el('status').textContent='';
  if(login)welcome();
- else if(question){show(j,false);previous=question;}
+ else if(question){show(j,false);previous=question;answer=j.text;}
  else{
  if(!j.reports.length)add('Пока нет разборов. Расписание — 09:00, 14:00, 20:00. Можно задать вопрос сейчас.');
  for(const item of j.reports.slice().reverse())show(item,true);
