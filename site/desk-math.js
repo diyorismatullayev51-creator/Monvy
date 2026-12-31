@@ -16,7 +16,8 @@
   }
   // Exactly 24 closed H1 bars ending at the last hour boundary.
   // Skip instruments with a weekend, a market break or missing history.
-  function heat(rows, now) {
+  function heat(rows, now, breaks=false) {
+    if (breaks) return tradedHeat(rows,now);
     const end = Math.floor(now/hour)*hour, bars = new Map();
     for (const [t,o,h,l,c] of rows) {
       if (t>=end || t<end-day || t%hour || ![o,h,l,c].every(x=>Number.isFinite(+x) && +x>0)
@@ -31,7 +32,23 @@
       returns.push(100*Math.log(c/last)); last=c;
     }
     const mean=returns.reduce((a,x)=>a+x,0)/24;
-    return {change:100*(last/start-1),vol:Math.sqrt(returns.reduce((a,x)=>a+(x-mean)**2,0)/24),end};
+    return {change:100*(last/start-1),vol:Math.sqrt(returns.reduce((a,x)=>a+(x-mean)**2,0)/24),end,start:end-day,gap:0};
+  }
+  // For markets with a daily break: the last 24 closed H1 candles that actually traded.
+  // Nothing is filled in: `gap` reports the hours without candles inside start–end.
+  function tradedHeat(rows, now) {
+    const closed=new Map();
+    for (const r of rows) if (+r[0]+hour<=now) closed.set(+r[0],r);
+    const bars=[...closed.values()].sort((a,b)=>a[0]-b[0]).slice(-24);
+    if (bars.length!==24 || now-bars[0][0]>10*day) return null;
+    const returns=[], first=+bars[0][1];
+    let last=first;
+    for (const [t,o,h,l,c] of bars) {
+      if (t%hour || ![o,h,l,c].every(x=>Number.isFinite(+x) && +x>0) || +h<Math.max(+c,+o) || +l>Math.min(+c,+o)) return null;
+      returns.push(100*Math.log(c/last)); last=+c;
+    }
+    const start=+bars[0][0], end=+bars[23][0]+hour, mean=returns.reduce((a,x)=>a+x,0)/24;
+    return {change:100*(last/first-1),vol:Math.sqrt(returns.reduce((a,x)=>a+(x-mean)**2,0)/24),end,start,gap:(end-start)/hour-24};
   }
   function relative(change, inverse) {
     return inverse ? 100*(1/(1+change/100)-1) : change;

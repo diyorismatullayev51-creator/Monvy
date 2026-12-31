@@ -6,6 +6,7 @@ window.MonvyDesk = (() => {
   const language=window.MonvyLang?.lang||'ru';
   const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const clock=t=>time.format(t);
+  const stampDay=t=>{const [,m,d]=M.tashDay(t).split('-');return d+'.'+m+' '+clock(t);};
   const usd=n=>(n>=.005?'+':'')+n.toFixed(2)+' $';
   const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
   function el(tag,text,cls) {
@@ -214,11 +215,12 @@ window.MonvyDesk = (() => {
           const rows=symbol?await GoldFeed.candles('1h',60,symbol):
             await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+name+'&interval=1h&limit=60',
               {signal:AbortSignal.timeout(10000)}).then(r=>r.json());
-          const r=M.heat(rows,batch);
-          if(!r) {set(cell.lastChild,'Нет 24 ч');continue;}
+          const breaks=id==='xau'||id==='nas', r=M.heat(rows,batch,breaks);
+          if(!r) {set(cell.lastChild,breaks?'Нет 24 свечей':'Нет 24 ч');continue;}
           cell.dataset.side=r.change>=0?'up':'down';
           cell.style.setProperty('--power',Math.min(.34,.05+Math.abs(r.change)*.055));
-          set(cell.lastChild,pct(r.change));cell.append(el('small','σ 1ч '+r.vol.toFixed(2)+'%'));
+          set(cell.lastChild,pct(r.change));cell.append(el('small','σ 1ч '+r.vol.toFixed(2)+'%'),
+            el('small',stampDay(r.start)+' – '+stampDay(r.end)+(r.gap?' · перерывы '+r.gap+' ч':''),'md-span'));
           if(['eur','gbp','jpy'].includes(id)){
             relative.push([id.toUpperCase(),M.relative(r.change,id==='jpy')]);
             strength.replaceChildren(...relative.sort((a,b)=>b[1]-a[1]).map(([k,v])=>el('b',k+' '+pct(v),v>=0?'md-up':'md-down')));

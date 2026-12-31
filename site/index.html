@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=23"></script>
+<script src="i18n.js?v=24"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -774,7 +774,7 @@ body,body::before{background:#000}
 @media(max-width:540px){#legend,#legend .lgt{font-size:10px}#legend span{white-space:normal}}
 </style>
 <link rel="stylesheet" href="market-plus.css?v=1">
-<link rel="stylesheet" href="desk.css?v=1">
+<link rel="stylesheet" href="desk.css?v=2">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -972,7 +972,7 @@ body,body::before{background:#000}
           <details id="md-heat"><summary>Карта рынка · 24 ч</summary>
             <div class="md-row"><small id="md-cutoff"></small><button id="md-refresh">Обновить</button></div>
             <div id="md-tiles"></div><h4>Сила валют к USD</h4><div id="md-relative"></div>
-            <small>Изменение за 24 закрытые свечи H1. σ — стандартное отклонение часовых логарифмических доходностей. Для JPY использована обратная пара. Пропуски не заполняются.</small>
+            <small>Изменение за 24 закрытые свечи H1, период указан на карточке (Ташкент). XAUUSD и NAS100: последние 24 торговые свечи, перерывы пропущены, разрыв цены после перерыва учтён. σ — стандартное отклонение доходностей между закрытиями. Для JPY использована обратная пара. Пропуски не заполняются.</small>
           </details>
         </div>
         <div id="mp-stars"  class="mp"></div>
@@ -1186,8 +1186,8 @@ body,body::before{background:#000}
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
 <script src="deriv-gold.js?v=3"></script>
-<script src="desk-math.js?v=1"></script>
-<script src="desk.js?v=1"></script>
+<script src="desk-math.js?v=2"></script>
+<script src="desk.js?v=2"></script>
 <script src="market-plus.js?v=2"></script>
 <script src="chart.js?v=52"></script>
 
@@ -1671,7 +1671,8 @@ body,body::before{background:#000}
 
 
   // ── Обзор: новости Forex Factory (копию календаря кладёт бот в ветку agent-data)
-  const NEWS_URL = 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/agent-data/agent/data/news.json';
+  // Календарь пишет отдельная задача (ветка news-data), копия бота — запасная. Берём ту, что новее.
+  const NEWS_URLS = ['news-data/news.json', 'agent-data/agent/data/news.json'].map(p => 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/' + p);
   let nwData = null, nwImp = 'High', nwSpan = 'day';
   function nwRender() {
     const box = $('nw-l'); if (!nwData) return;
@@ -1713,9 +1714,10 @@ body,body::before{background:#000}
     if(nwLocal) {nwRender();return;}
     const request=++nwRequest;
     try {
-      const j=await fetch(NEWS_URL+'?t='+Math.floor(Date.now()/6e4),{signal:AbortSignal.timeout(9000)}).then(r=>r.ok?r.json():Promise.reject());
+      const copies=await Promise.allSettled(NEWS_URLS.map(u=>fetch(u+'?t='+Math.floor(Date.now()/6e4),{signal:AbortSignal.timeout(9000)}).then(r=>r.ok?r.json():Promise.reject())));
       if(request!==nwRequest)return;
-      if(!Array.isArray(j.items)) throw Error();
+      const j=copies.map(c=>c.value).filter(x=>Array.isArray(x?.items)&&Date.parse(x.at)>0).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))[0];
+      if(!j) throw Error();
       j.items=j.items.filter(x=>x && Number.isFinite(x.t) && typeof x.title==='string' && /^[A-Z]{3}$/.test(x.cur)
         && ['High','Medium','Low','Holiday'].includes(x.imp)).sort((a,b)=>a.t-b.t);
       nwData=j;nwRender();
