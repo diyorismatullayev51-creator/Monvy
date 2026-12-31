@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=32"></script>
+<script src="i18n.js?v=33"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Monvy AI Bot</title>
@@ -777,7 +777,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=2">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=11">
+<link rel="stylesheet" href="skin.css?v=12">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -893,7 +893,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <div class="card" id="chart-card">
             <div class="head">
               <div class="quote"><div class="wheels"><div class="whl" id="whl-p" role="group" aria-label="Инструмент"></div><div class="whl" id="whl-t" role="group" aria-label="Таймфрейм"></div></div><span class="gico" id="ch-ic"></span><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="prow"><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><span id="ch-chg"></span></span><small id="q-src" hidden></small>
-                <i id="ch-dot"></i><button type="button" id="ch-star" aria-label="Добавить в Ваши рынки" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></svg></button><button type="button" id="ch-dots" aria-label="Ещё"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+                <i id="ch-dot"></i><button type="button" id="ch-star" aria-label="Добавить в Ваши рынки" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
                 <span id="mt-chart" hidden><span id="mt-chart-bid">—</span><small id="mt-chart-time">MT5</small></span></div>
               <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="ideas" aria-selected="false">Идеи</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
               <div class="tabs" role="tablist" id="tabs" hidden></div>
@@ -1195,6 +1195,9 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         <div class="card"><span class="cap"><span>Инструменты</span></span><div class="tiles">
           <a href="volume.html"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume</b></a><a href="backtest.html"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></i><b>Бэктест</b></a><a href="#ideas"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b>Идеи</b></a>
           <a href="#tools"><i class="tile t6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></i><b>Обзор рынка</b></a><a href="#stats"><i class="tile t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg></i><b>Статистика</b></a><a href="#strategies"><i class="tile t7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></i><b>Стратегии</b></a></div></div>
+        <div class="card"><span class="cap"><span>График BTC и ETH</span></span>
+          <div class="swr"><b>Профиль объёма</b><button type="button" class="tgl" data-press="vpb" role="switch" aria-label="Профиль объёма"></button></div>
+          <div class="swr"><b>Дневной профиль</b><button type="button" class="tgl" data-press="dayb" role="switch" aria-label="Дневной профиль"></button></div></div>
         <h2 class="cap out"><span>Расчёт сделки</span></h2>
         <p class="hsub">Риск, лот, стоп и тейк для расчёта сделки на графике. Хранятся только в этом браузере.</p>
         <div class="card setcard" id="set-host">
@@ -1220,10 +1223,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       </div>
     </section>
 
-    <dialog id="ch-more" class="sheet md" aria-label="Ещё"><div class="shh"><b>График</b><button type="button" class="shx" aria-label="Закрыть">×</button></div>
-      <div class="list"><button type="button" data-press="fs"><i class="tile t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></i><b>График на весь экран</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-press="ch-star" aria-pressed="false"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></svg></i><b class="no">Добавить в Ваши рынки</b><b class="yes">Убрать из Ваших рынков</b></button><button type="button" data-view="vol"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="ideas"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b>Идеи</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="bt"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></i><b>Бэктест</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <a href="#strategies"><i class="tile t7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></i><b>Стратегии</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><button type="button" data-md-tools="bell"><i class="tile t4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i><b>Оповещения о цене</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-md-tools="quotes"><i class="tile t6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg></i><b>Exness · цена из MT5</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-      <div class="press"><button type="button" data-press="vpb">Профиль объёма</button><button type="button" data-press="dayb">Дневной профиль</button></div></dialog>
     <dialog id="tv-trade" aria-labelledby="tvt-title">
       <div class="tvt-head"><b id="tvt-title"></b><button type="button" id="tvt-x" aria-label="Закрыть">×</button></div>
       <p id="tvt-sum"></p><p id="tvt-out"></p>
@@ -1309,7 +1308,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="desk-math.js?v=2"></script>
 <script src="desk.js?v=3"></script>
 <script src="market-plus.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script src="swipe.js?v=1"></script>
 <script src="chart.js?v=57"></script>
 <script src="trade-view.js?v=2"></script>
@@ -1394,7 +1393,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   function setBig(on) {
     $('chart-card').classList.toggle('big', on); $('ch-size').setAttribute('aria-pressed', on);
     const name = on ? 'Уменьшить график' : 'График на весь экран';
-    $('ch-size').setAttribute('aria-label', name); document.querySelector('#ch-more [data-press=fs] b').textContent = name;
+    $('ch-size').setAttribute('aria-label', name);
     window.scrollTo(0, 0);
   }
   $('ch-size').addEventListener('click', () => setBig(!$('chart-card').classList.contains('big')));
