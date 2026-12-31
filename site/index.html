@@ -777,7 +777,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=2">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=8">
+<link rel="stylesheet" href="skin.css?v=9">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -1310,7 +1310,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="market-plus.js?v=3"></script>
 <script src="app.js?v=3"></script>
 <script src="swipe.js?v=1"></script>
-<script src="chart.js?v=55"></script>
+<script src="chart.js?v=56"></script>
 <script src="trade-view.js?v=2"></script>
 <script src="why.js?v=1"></script>
 
@@ -1388,12 +1388,16 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); setFull(false); } });
   // График на весь экран (своим режимом: Safari на iPhone не даёт Fullscreen API для страниц)
   let fsY = 0;
+  const phone = matchMedia('(max-width:800px)');
+  function pageDrag() { if (lwReady) MyChart.pageScroll(phone.matches && !$('chart-card').classList.contains('full')); }
+  phone.addEventListener('change', pageDrag);
   function setFull(on) {
     if (on === $('chart-card').classList.contains('full')) return;
     if (on) fsY = window.scrollY;
     $('chart-card').classList.toggle('full', on);
     document.body.classList.toggle('fs-on', on);
     if (lwReady) MyChart.fullAxis(on);
+    pageDrag();
     if (!on) requestAnimationFrame(() => window.scrollTo(0, fsY));
     $('fs').setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'График на весь экран');
     window.dispatchEvent(new Event('resize'));
@@ -1587,7 +1591,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
     });
-    lwReady = true; if (chartPos && MyChart.setPosition) MyChart.setPosition(chartPos); if (MyChart.setTrades) MyChart.setTrades(chartTr);
+    lwReady = true; pageDrag(); if (chartPos && MyChart.setPosition) MyChart.setPosition(chartPos); if (MyChart.setTrades) MyChart.setTrades(chartTr);
     return true;
   }
   // Профиль объёма: включён по умолчанию, выбор запоминаем
