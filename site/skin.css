@@ -360,3 +360,42 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 ::view-transition-group(glide){overflow:clip}
 ::view-transition-old(glide),::view-transition-new(glide){height:100%;object-fit:none;object-position:0 0;animation-duration:.32s;animation-timing-function:ease}
 .mall{padding:14px;margin-top:8px}.mall>button{width:100%;min-height:44px}.mall .mvrow button{min-height:44px;white-space:nowrap}.mall p{margin:8px 0 0}.mall p:empty{display:none}
+/* Стекло, как в iOS: полупрозрачная заливка, светлая кромка сверху, мягкая тень.
+   Размытие фона — только у того, что лежит поверх содержимого: на каждой кнопке оно тормозило бы прокрутку. */
+:root{--glass:rgba(38,40,48,.56);--glass-line:rgba(255,255,255,.17);--pill:rgba(255,255,255,.13);
+  --gl:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.055));--gl-b:rgba(255,255,255,.13);
+  --gl-s:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.24);
+  --gl-t:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 60%)}
+:root.light{--glass:rgba(255,255,255,.6);--glass-line:rgba(255,255,255,.85);--pill:rgba(20,24,40,.09);
+  --gl:linear-gradient(180deg,rgba(255,255,255,.95),rgba(236,239,247,.72));--gl-b:rgba(20,28,60,.1);
+  --gl-s:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.6),0 3px 12px rgba(30,40,80,.1)}
+:is(.view,.tabs,.seg,.vpb,.fs,.gfs,.edit,.tg,.back,.help,.mchip:not(.add),.nwf button:not(.on),.chips2 button:not([aria-pressed=true]),.mall button,.mvrow button,.bar .bback,.bar .bell,.app>.bar #tfs,#ch-star,.pkb){
+  background:var(--gl);border:1px solid var(--gl-b);box-shadow:var(--gl-s)}
+:is(.edit,.mall button,.mvrow button){border-radius:999px}
+:is(#ch-size,#vsize,#auto,.tabbar,#whl-t){border:1px solid var(--glass-line)!important;box-shadow:var(--gl-s)}
+:is(#ch-size,#vsize,#auto){background:var(--glass)!important;-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
+:is(#ch-size,#vsize,#auto){border-radius:999px!important}
+@media (max-width:800px){
+  .tabbar{-webkit-backdrop-filter:saturate(190%) blur(26px);backdrop-filter:saturate(190%) blur(26px);box-shadow:var(--gl-s),0 12px 34px rgba(5,8,25,.28)}
+  .tabbar::before{box-shadow:inset 0 1px 0 var(--gl-b)}
+  .quote{border-radius:999px;border:1px solid var(--glass-line);box-shadow:var(--gl-s);background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
+  #whl-t{background:var(--gl);box-shadow:none}#whl-t::before{background:var(--gl-t),var(--rose2);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  #chart-card .head{background:linear-gradient(var(--bg) 35%,transparent)}
+}
+/* Нажатие: стекло слегка поджимается */
+:is(.edit,.mchip,.gfs,#ch-size,#vsize,#auto,.mall button,.mvrow button,.bback,.bell){transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+:is(.edit,.mchip,.gfs,#ch-size,#vsize,#auto,.mall button,.mvrow button,.bback,.bell):active{transform:scale(.95)}
+@media (prefers-reduced-transparency:reduce){:root{--glass:#1c1d22}:root.light{--glass:#fff}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(30,31,36,.94)}:root.light{--glass:rgba(255,255,255,.95)}}
+:is(.botpos button:not([aria-pressed=true]),.md-chart>button,.md-vol>button,#page-chart .md button:not(.md-exness),.tiles a,.mv-in button){background:var(--gl);border:1px solid var(--gl-b);box-shadow:var(--gl-s)}
+.botpos button{border-radius:999px;padding-inline:16px}
+.botpos button[aria-pressed=true]{background:var(--gl-t),var(--acc-bg);border-color:var(--acc-line);box-shadow:var(--gl-s)}
+button.md-exness,.mchip.add,.spill{border-radius:999px;background:var(--gl-t),var(--acc-bg);border:1px solid var(--gl-b);box-shadow:var(--gl-s)}
+:is(.big-btn,.idea-set button[type=submit],.chips2 button[aria-pressed=true],.nwf button.on,.view button[aria-selected=true],.tabs button[aria-selected=true]){background:var(--gl-t),var(--rose2);color:#fff;border:1px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(47,96,228,.28)}
+.big-btn,.idea-set button[type=submit]{border-radius:999px}
+:is(#md-clear,#md-refresh,#mp-refresh,.mp-form button,.md-periods button,.sgmove button,.sclose.sc-wait){background:var(--gl);border:1px solid var(--gl-b);box-shadow:var(--gl-s);border-radius:999px}
+/* Ряды с прокруткой вбок обрезали тень кнопок */
+.chips2,.botpos{padding-block:6px 14px;margin-block:-6px -10px}
+.pk[aria-pressed=true] .pkb{background:var(--gl-t),var(--rose2)!important;border-color:transparent!important}
+.vpb[aria-pressed=true]{background:var(--gl-t),var(--acc-bg)!important;border-color:var(--acc-line)!important}
+:root.light :is(button.md-exness,#page-chart .md button){color:#1f49bd!important}
