@@ -68,3 +68,9 @@ test('Owner key is created on the device in the format the service accepts',asyn
   const html=await (await worker.fetch(new Request(site),{})).text();
   assert.match(html,/crypto\.getRandomValues\(new Uint8Array\(32\)\)/);assert.ok(!/fetch\([^)]*made/.test(html));
 });
+test('Remembered key stays on the service address and logout deletes it',async()=>{
+  const html=await (await worker.fetch(new Request(site),{})).text();
+  assert.match(html,/el\('exit'\)\.onclick=\(\)=>\{keep\(''\);lock\(\);\}/);
+  const {readFile}=await import('node:fs/promises');
+  assert.ok(!(await readFile(new URL('../site/index.html',import.meta.url),'utf8')).includes('monvy.owner.v1'));
+});
