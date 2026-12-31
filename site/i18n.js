@@ -224,6 +224,7 @@
     ["Калькулятор", "Calculator", "Hesaplayıcı"],
     ["Ваши рынки", "Your markets", "Piyasalarınız"],
     ["Добавить рынки", "Add markets", "Piyasa ekle"],
+    ["Убрать из Ваших рынков", "Remove from Your markets", "Piyasalarınızdan çıkar"],
     ["Добавить в Ваши рынки", "Add to Your markets", "Piyasalarınıza ekle"],
     ["Свежие новости", "Latest news", "Son haberler"],
     ["Золото, серебро и форекс — Deriv, крипта — Binance. Цены могут отличаться от Exness", "Gold, silver and forex: Deriv. Crypto: Binance. Prices may differ from Exness", "Altın, gümüş ve forex: Deriv. Kripto: Binance. Fiyatlar Exness’ten farklı olabilir"],
