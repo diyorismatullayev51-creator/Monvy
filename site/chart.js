@@ -111,7 +111,7 @@ window.MyChart = (() => {
         const lv = [];
         if (t) lv.push(t.stop, t.target);
         // У сделок 4h стоп далеко: на мелких ТФ шкалу под них не растягиваем, иначе свечи сплющит
-        if (pos && isGold() && !(pos.h4 && ['1m', '5m', '15m'].includes(tf))) lv.push(...[pos.entry, pos.stop, pos.target].filter(v => v > 0).map(v => v + posOff));
+        if (pos && isGold() && (pos.full || !(pos.h4 && ['1m', '5m', '15m'].includes(tf)))) lv.push(...[pos.entry, pos.stop, pos.target].filter(v => v > 0).map(v => v + posOff));
         if (!lv.length) return r;
         r.priceRange.minValue = Math.min(r.priceRange.minValue, ...lv);
         r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...lv);
@@ -925,6 +925,7 @@ window.MyChart = (() => {
       if (!on) drawProfile(from, to, host.clientWidth - chart.priceScale('right').width());   // при футпринте профиль не нужен — цифры и так по ценам
       drawAnalysis(host.clientWidth - chart.priceScale('right').width());
       drawTeam(host.clientWidth - chart.priceScale('right').width());
+      drawPosBox(host.clientWidth - chart.priceScale('right').width());
       drawStrip(from, to);
       drawLegend();
       stats(from, to);
@@ -1493,7 +1494,7 @@ window.MyChart = (() => {
 
   // ── Открытая позиция бота: вход / стоп / тейк линиями на графике ──
   // Бот считает по PAXG; если график идёт по фьючерсу (≈ на 20 $ выше), уровни сдвигаются на текущую разницу цен.
-  let pos = null, posLines = [], posOff = 0;
+  let pos = null, posLines = [], posOff = 0, posReady = false;   // posReady — сдвиг цен уже известен, бокс не соврёт
   const isGold = () => /^(XAU|PAXG)/.test(sym || '');
   function drawPos() {
     posLines.forEach(l => { try { candles.removePriceLine(l); } catch (e) {} }); posLines = [];
@@ -1502,11 +1503,24 @@ window.MyChart = (() => {
     [[pos.entry, '#60a5fa', `${tag} вход${sh}`], [pos.stop, '#ef4444', `${tag} SL`], [pos.target, '#22c55e', `${tag} TP`]].filter(([v]) => v > 0).forEach(([v, color, title]) =>
       posLines.push(candles.createPriceLine({ price: v + posOff, color, lineWidth: 2, lineStyle: 2, lineVisible: true, axisLabelVisible: true, title })));
   }
+  // Боксы открытой сделки: красный вход → стоп, зелёный вход → тейк. Нет фиксированного тейка — зелёным текущая прибыль.
+  function drawPosBox(right) {
+    if (!pos || !posReady || pos.wait || !pos.fill || !data.length || !isGold()) return;
+    const ts = chart.timeScale(), Y = p => candles.priceToCoordinate(p + posOff), dir = pos.side === 'BUY' ? 1 : -1;
+    const now = data[data.length - 1].close - posOff, goal = pos.target > 0 ? pos.target : (now - pos.entry) * dir > 0 ? now : 0;
+    const x1 = Math.max(0, ts.logicalToCoordinate(Math.max(0, logicalOf(pos.fill))) ?? 0), x2 = Math.min(right, ts.logicalToCoordinate(data.length + 3) ?? right), ye = Y(pos.entry);
+    if (x2 <= x1 || ye === null) return;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, right, plotH()); ctx.clip();
+    const box = (p, c) => { const y = p > 0 ? Y(p) : null; if (y === null) return;
+      ctx.fillStyle = `rgba(${c},.16)`; ctx.fillRect(x1, Math.min(ye, y), x2 - x1, Math.abs(y - ye)); };   // края рисуют линии входа, SL и TP
+    box(pos.stop, (pos.stop - pos.entry) * dir > 0 ? '34,197,94' : '239,68,68'); box(goal, '34,197,94');   // стоп уже в плюсе — тоже зелёный
+    ctx.restore();
+  }
   async function syncPos() {
-    if (!pos || !candles || !data.length || !isGold()) { posOff = 0; return drawPos(); }
-    if (sym === 'PAXGUSDT') posOff = 0;
-    else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; } catch (e) { /* оставляем прошлый сдвиг */ }
-    drawPos();
+    if (!pos || !candles || !data.length || !isGold()) { posOff = 0; posReady = false; return drawPos(); }
+    if (sym === 'PAXGUSDT') { posOff = 0; posReady = true; }
+    else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; posReady = true; } catch (e) { /* оставляем прошлый сдвиг */ }
+    drawPos(); redraw();
   }
   function setPosition(p) {
     const changed = JSON.stringify(p || null) !== JSON.stringify(pos || null);
