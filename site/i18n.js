@@ -11,6 +11,9 @@
 
   // [русский, English, Türkçe]. # — любое число (порядок чисел сохраняется).
   const D = [
+    ["Белый фон", "White theme", "Beyaz tema"],
+    ["Чёрный фон", "Black theme", "Siyah tema"],
+    ["Фон", "Theme", "Tema"],
     // Доперевод: карта рынка, новости, сканер, журнал, статистика, Volume
     ["Бэктест", "Backtest", "Geriye dönük test"],
     ["Плановая проверка каждые 5 минут по будням.", "Scheduled check every 5 minutes on weekdays.", "Hafta içi her 5 dakikada bir planlı kontrol."],
@@ -115,7 +118,6 @@
     ['Журнал недоступен. Итоги не подтверждены.', 'Journal unavailable. Results unconfirmed.', 'Günlük kullanılamıyor. Sonuçlar doğrulanamadı.'],
     // Инструменты просмотра котировок, графика и отчётов
     ["Риск и лот", "Risk & lot", "Risk ve lot"],
-    ["Рисовать", "Draw", "Çiz"],
     ["Развернуть", "Expand", "Genişlet"],
     ["Сессии · Ташкент", "Sessions · Tashkent", "Seanslar · Taşkent"],
     ["Выходной", "Weekend", "Hafta sonu"],
@@ -187,12 +189,8 @@
     ["# закрытий · мин. # $ · макс. # $", "# closed · min. # $ · max. # $", "# kapanış · min. # $ · maks. # $"],
     ["Цвет показывает итог дня. Выберите дату для подробностей.", "Colour shows the daily result. Select a date for details.", "Renkler günün sonucunu gösterir. Ayrıntılar için tarih seçin."],
     ["Только выбранный инструмент. Общий баланс — в разделе «Все».", "Selected instrument only. Total balance is under All.", "Yalnızca seçili enstrüman. Toplam bakiye için Tümü'nü seçin."],
-    ["Выберите первую точку", "Select the first point", "İlk noktayı seçin"],
-    ["Выберите вторую точку", "Select the second point", "İkinci noktayı seçin"],
     ["До закрытия свечи", "Until candle closes", "Mum kapanışına kalan"],
-    ["Убрать последний рисунок", "Undo last drawing", "Son çizimi geri al"],
     ["Нет истории Binance · повтор через # с", "No Binance history · retry in # s", "Binance geçmişi yok · # sn sonra tekrar denenecek"],
-    ["Линия", "Line", "Çizgi"],
 
     // ── Навигация и общие ──
     ['Главная', 'Home', 'Ana sayfa'], ['Обзор', 'Overview', 'Genel bakış'], ['График', 'Chart', 'Grafik'],

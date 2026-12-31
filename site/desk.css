@@ -1,10 +1,10 @@
 /* All controls belong to the website. Keep original page geometry and colours. */
-.md,.md-exness,#md-next,#md-tip,.md-toast{--d-border:var(--line2,#303039);--d-accent:#bcafff;--d-text:var(--ink,#f5f5fb);--d-muted:var(--mute,#a1a1aa);color:var(--d-text);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.md,.md-exness,#md-next,.md-toast{--d-border:var(--line2,#303039);--d-accent:#bcafff;--d-text:var(--ink,#f5f5fb);--d-muted:var(--mute,#a1a1aa);color:var(--d-text);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .md,.md *,.md-exness{box-sizing:border-box}
 .md :is(button,input,select),button.md-exness{border:1px solid var(--d-border);background:#15151c;color:var(--d-text);padding:8px 11px;border-radius:11px;min-height:38px;font:inherit;cursor:pointer;max-width:100%;min-width:0;touch-action:manipulation}
 .md :is(input,select){font-size:16px;color-scheme:dark}
 .md :is(input,button,select,summary):focus-visible,button.md-exness:focus-visible{outline:2px solid #a78bfa;outline-offset:1px}
-.md [hidden],.md-exness[hidden],#md-tip:empty,.md-toast:empty,.md small:empty,#md-next:empty{display:none!important}
+.md [hidden],.md-exness[hidden],.md-toast:empty,.md small:empty,#md-next:empty{display:none!important}
 .md button:disabled{opacity:.48;cursor:default}
 .md button[aria-pressed=true],.md button:active,#md-days button[aria-pressed=true]{color:#e7e0ff;box-shadow:inset 0 0 0 1px #b6a3ff;background:#30254f}
 .md-home,.md-stats,#md-dialog{background:var(--panel,#101014);border:1px solid var(--d-border);border-radius:18px;min-width:0;padding:13px}
@@ -57,9 +57,6 @@ button.md-exness{display:block;white-space:pre-line;text-align:left;width:100%;f
 .md-chart small,.md-vol small{font-size:11px;margin:0 auto 0 0}
 .md-chart button,.md-vol button{min-height:34px;font-size:12px;padding:5px 9px}
 #md-time{min-width:42px;text-align:center;font-size:12px;color:#dbcfff}
-#md-tip{position:absolute;pointer-events:none;z-index:8;top:32px;left:12px;font-size:12px;padding:6px 10px;background:#30254f;border-radius:8px}
-#chart-card.md-draw.own #dtools:not([hidden]){display:flex!important;top:32px;bottom:12px;left:4px;width:40px;overflow:auto;background:rgba(18,18,24,.95);border:1px solid #333340;border-radius:12px;touch-action:pan-y!important;z-index:12}
-#chart-card.md-draw.own #dtools button{touch-action:pan-y}
 #chart-card.full .tools{touch-action:pan-x}
 #chart-card.full .tools button{touch-action:manipulation}
 #chart-card.full .fs{display:grid!important;position:sticky;right:0;background:var(--panel);z-index:8}
