@@ -285,14 +285,14 @@ window.MonvyApp = (() => {
     document.addEventListener('click', e => {
       const ev = e.target.closest('[data-ev]'); if (ev) { event = ev.dataset.ev; location.hash = '#event'; return; }
       const v = e.target.closest('[data-view]'); if (v) { $('ch-more').open && $('ch-more').close(); $('view').querySelector(`[data-v="${v.dataset.view}"]`).click(); return; }
-      const px = e.target.closest('[data-press]'); if (px) { $(px.dataset.press).click(); px.setAttribute('aria-pressed', $(px.dataset.press).getAttribute('aria-pressed')); return; }
+      const px = e.target.closest('[data-press]'); if (px) { if (px.dataset.press === 'fs') { $('ch-more').close(); $('fs').click(); return; } $(px.dataset.press).click(); px.setAttribute('aria-pressed', $(px.dataset.press).getAttribute('aria-pressed')); return; }
       if (e.target.closest('#ch-more a, #ch-more [data-md-tools]')) $('ch-more').close();
     });
     $('pk-cats').onclick = e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.cat; drawPick(); } };
     $('pk-list').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { toggle(b.dataset.pick); drawPick(); } };
     $('pk-q').oninput = drawPick;
     $('ch-star').onclick = () => { toggle(chartId); head(); };
-    $('ch-dots').onclick = () => { document.querySelectorAll('#ch-more [data-press]').forEach(b => { const s = $(b.dataset.press); b.hidden = s.hidden; b.setAttribute('aria-pressed', s.getAttribute('aria-pressed')); }); $('ch-more').showModal(); };
+    $('ch-dots').onclick = () => { document.querySelectorAll('#ch-more .press [data-press]').forEach(b => { const s = $(b.dataset.press); b.hidden = s.hidden; b.setAttribute('aria-pressed', s.getAttribute('aria-pressed')); }); $('ch-more').showModal(); };
     $('ch-more').onclick = e => { if (e.target === $('ch-more') || e.target.closest('.shx')) $('ch-more').close(); };
     $('pf-edit').onclick = () => { const f = $('pf-form'); f.hidden = !f.hidden; if (!f.hidden) { f.elements.n.value = name(); f.elements.n.focus(); } };
     $('pf-form').onsubmit = e => { e.preventDefault(); put('monvy-name', e.target.elements.n.value.trim().slice(0, 30)); e.target.hidden = true; person(); };
