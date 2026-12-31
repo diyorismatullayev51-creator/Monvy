@@ -359,3 +359,4 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:ease}
 ::view-transition-group(glide){overflow:clip}
 ::view-transition-old(glide),::view-transition-new(glide){height:100%;object-fit:none;object-position:0 0;animation-duration:.32s;animation-timing-function:ease}
+.mall{padding:14px;margin-top:8px}.mall>button{width:100%;min-height:44px}.mall .mvrow button{min-height:44px;white-space:nowrap}.mall p{margin:8px 0 0}.mall p:empty{display:none}
