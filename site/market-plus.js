@@ -191,21 +191,11 @@
   }
   let active=false, socket, retry, delay=1000, since=0;
   const quotes=new Map(), visible=()=>active && !document.hidden;
+  // Карточки рисует app.js; отсюда идут только цена, изменение и признак живого потока
   function paint() {
     for (const id of ['btc','eth']) {
-      const card=document.querySelector('#mkts [data-go="'+id+'"]');
-      if (!card) continue;
       const q=quotes.get(markets[id][0]);
-      const name=card.querySelector('b');
-      const live=q && Date.now()-q.E<15000;
-      name.textContent=markets[id][0]+(live?' •':'');
-      const ch=card.querySelector('.ch');
-      if (!live) {
-        ch.textContent=q?'Нет потока':'Снимок / нет связи'; ch.className='ch'; continue;
-      }
-      card.querySelector('.pr').textContent=(+q.c).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
-      ch.textContent=(+q.P>=0?'+':'')+(+q.P).toFixed(2)+'%';
-      ch.className='ch '+(+q.P>=0?'up':'down');
+      if (q) window.MonvyApp?.quote(id,{p:+q.c,ch:+q.P,at:q.E,live:Date.now()-q.E<15000});
     }
   }
   function stop() {

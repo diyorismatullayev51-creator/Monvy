@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=29"></script>
+<script src="i18n.js?v=30"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -777,7 +777,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=2">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=1">
+<link rel="stylesheet" href="skin.css?v=2">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -876,10 +876,12 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
+      <button class="bback" id="bback" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <a class="tbrand" href="#home"><svg class="mlogo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="none" stroke="url(#mg)" stroke-width="3"/><path d="M8 23V11l5 8 3-6 3 6 5-8v12" fill="none" stroke="url(#mg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Monvy</b></a>
       <a class="botpill" href="#bot" aria-label="Статус агента" title="Статус агента"><i></i></a>
-      <a class="bell" href="#signals" aria-label="Сигналы"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
-      <b id="crumb" hidden>График</b>
+      <a class="bell" href="#signals" aria-label="Журнал"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i id="bell-n" hidden></i></a>
+      <a class="bell gear" href="#settings" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.3-1.3L14 3h-4l-.3 2.5a7 7 0 0 0-2.3 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.3 1.3L10 21h4l.3-2.5a7 7 0 0 0 2.3-1.3l2.3 1 2-3.4-2-1.5a7 7 0 0 0 .1-1.3z"/></svg></a>
+      <b id="crumb"></b>
       <div class="sessions" id="sessions"></div>
       <div class="clock mono" id="clock">--:--:-- UTC</div>
     </header>
@@ -890,13 +892,14 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         <div class="col">
           <div class="card" id="chart-card">
             <div class="head">
-              <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small>
+              <div class="quote"><span class="gico" id="ch-ic"></span><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="prow"><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><span id="ch-chg"></span></span><small id="q-src" hidden></small>
+                <i id="ch-dot"></i><button type="button" id="ch-star" aria-label="Добавить в Ваши рынки" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></svg></button><button type="button" id="ch-dots" aria-label="Ещё"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
                 <span id="mt-chart" hidden><span id="mt-chart-bid">—</span><small id="mt-chart-time">MT5</small></span></div>
               <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="ideas" aria-selected="false">Идеи</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
               <div class="tabs" role="tablist" id="tabs" hidden></div>
             </div>
             <div class="tools" id="tools">
-              <div class="seg" id="tfs"></div>
+              
               <button class="chip" data-ind="ict" style="--c:#8b5cf6" aria-pressed="true"><i></i>Анализ AI</button>
               <button class="chip" data-ind="vol" style="--c:#8b5cf6" aria-pressed="true"><i></i>Объёмы</button>
               <button class="chip xtra" data-ind="vp" style="--c:#ff6b7f" aria-pressed="true"><i></i>Профиль</button>
@@ -910,20 +913,22 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
               </button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
-            <div class="md md-chart" id="md-controls">
-              <small id="md-source"></small>
-              <button data-md-tools="bell">Оповещения</button>
-            </div>
-            <button class="md-exness" data-scope="chart" data-md-tools="quotes" hidden>Exness · подключить MT5</button>
-            <div class="botpos" id="bot-pos" aria-label="Сделки бота" hidden></div>
-            <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
+              <div class="md rail" role="group" aria-label="Инструменты"><button type="button" data-view="vol" aria-label="Volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></button><button type="button" data-view="ideas" aria-label="Идеи"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button><button type="button" data-md-tools="bell" aria-label="Оповещения"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><a href="#bot" aria-label="ИИ-бот"><i class="orb"></i></a><button type="button" data-press="fs" aria-label="График на весь экран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
             </div>
+            <div class="seg" id="tfs"></div>
+            <div class="botpos" id="bot-pos" aria-label="Сделки бота" hidden></div>
+            <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
+            <div class="md md-chart" id="md-controls">
+              <small id="md-source"></small>
+              <button data-md-tools="bell">Оповещения</button>
+            </div>
+            <button class="md-exness" data-scope="chart" data-md-tools="quotes" hidden>Exness · подключить MT5</button>
             <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div><button class="pcl" data-pane="vol" aria-label="Закрыть панель объёма" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
             <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта + CVD</span></span><div class="vlegend mono" id="dlegend"></div><button class="pcl" data-pane="delta" aria-label="Закрыть панель дельты" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
             <div class="panebar" id="panebar" hidden><button class="pop" data-pane="vol" hidden>+ Объём</button><button class="pop" data-pane="delta" hidden>+ Дельта + CVD</button></div>
@@ -954,6 +959,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     <section class="page" id="page-ideas" hidden>
       <div class="work solo"><div class="col">
         <div class="view idv" id="view2" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="false">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="ideas" aria-selected="true">Идеи</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
+        <h1 class="htitle big">Идеи</h1>
         <p class="idnote">Что видят стратегии бота по золоту. Это не сделки: в баланс не идут.</p>
         <div id="ideas-now"></div>
         <p class="idnote" id="idea-src"></p>
@@ -962,38 +968,85 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 
     <section class="page" id="page-bot" hidden>
       <div class="hwrap">
+        <div class="hello"><h1 class="htitle big">ИИ-бот</h1><p>Сам следит за золотом, только демо-счёт</p></div>
         <div class="card hero">
           <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,92,246,.12)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
           <div><h2 id="mp-status">Проверка…</h2><p id="ab-sub">Плановая проверка каждые 5 минут по будням.</p></div>
         </div>
+        <div class="card botsay" id="ov-sig">
+            <div class="aihead"><b>Что видит бот</b><span class="pill" id="ov-when">—</span></div>
+            <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
+          </div>
+        <div class="card hmcard"><b class="hmt">Открытые сделки</b><div class="sgact" id="hm-open"><p>Загружаю…</p></div></div>
         <div class="card kv" id="ab-kv"></div>
       </div>
     </section>
 
     <section class="page" id="page-home" hidden>
       <div class="hwrap">
-        <h3 class="htitle big">Главная</h3>
-        <div class="card gcard">
+        <div class="hello"><h1 class="htitle big">Рынки</h1><p><span id="hi-t">Добрый день</span><span id="hi-n" data-noi18n></span></p></div>
+        <div class="mp-news" role="status"></div>
+        <div><div class="track" id="hero"></div><div class="dots" id="hero-d"></div></div>
+        <div class="quick md">
+          <button data-md-tools="lot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Калькулятор</span></button>
+          <a href="#signals"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Журнал</span></a>
+          <a href="#ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Идеи</span></a>
+        </div>
+        <h2 class="sect">Ваши рынки</h2>
+        <div><div class="track" id="bigs">
+          <div class="card gcard" data-big="xau" id="gold-slide">
           <button type="button" id="mt-card" data-go="xau" aria-label="Золото: открыть график">
-            <span class="ghead"><svg class="gico" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22"/><path d="M13 16h18l4 12H9z"/><path d="M16 19.5h12l1.8 5.5H14.2z"/></svg>
+            <span class="ghead"><svg class="gico g0" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22"/><path d="M13 16h18l4 12H9z"/><path d="M16 19.5h12l1.8 5.5H14.2z"/></svg>
               <span class="gname"><b>Золото</b><small id="mt-gold">XAUUSD</small></span>
               <svg class="gfs" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V5h4M19 9V5h-4M5 15v4h4M19 15v4h-4"/></svg></span>
             <span class="gprice"><span class="pr" id="mt-card-bid">—</span><span class="gch" id="g-ch" hidden></span></span>
             <span class="gline" id="g-line"></span>
             <small id="mt-card-time">Deriv</small><span class="trail" id="mt-trail"></span>
           </button>
-          <div class="gsay" id="ov-sig">
-            <div class="aihead"><b>Что видит бот</b><span class="pill" id="ov-when">—</span></div>
-            <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
-          </div>
-        </div>
-        <div class="quick md">
-          <button data-md-tools="lot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><span>Риск и лот</span></button>
-          <button data-md-tools="bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Оповещения</span></button>
-          <a href="#ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Идеи</span></a>
-        </div>
+          <div class="gsay" data-say="xau"></div></div>
+        </div><div class="dots" id="bigs-d"></div></div>
         <div class="mcards" id="mkts"></div>
-        <div class="card hmcard"><b class="hmt">Открытые сделки</b><div class="sgact" id="hm-open"><p>Загружаю…</p></div></div>
+        <a class="addm" href="#markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Добавить рынки</span></a>
+        <div class="srow"><h2 class="sect">Свежие новости</h2><a href="#news"><span>Все</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
+        <div id="deck-box"><div class="track" id="deck"></div><div class="dots" id="deck-d"></div></div>
+        <p class="hsub src">Золото, серебро и форекс — Deriv, крипта — Binance. Цены могут отличаться от Exness.</p>
+      </div>
+    </section>
+
+    <section class="page" id="page-markets" hidden>
+      <div class="hwrap">
+        <h1 class="htitle big">Выбор рынков</h1>
+        <div class="card pkh"><span class="ring" id="pk-ring"><b id="pk-n">3</b></span><span><b>Выбранные рынки</b><small id="pk-sub"></small></span></div>
+        <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><input id="pk-q" type="search" autocomplete="off" placeholder="Символ или название"></label>
+        <div class="chips2" id="pk-cats"></div>
+        <div id="pk-list"></div>
+        <a class="big-btn stick" href="#home">Готово</a>
+      </div>
+    </section>
+
+    <section class="page" id="page-news" hidden>
+      <div class="hwrap">
+        <h1 class="htitle big">Новости</h1>
+        <div class="card nwc" id="nw-card">
+          <label><input id="mp-filter" type="checkbox"> Только CPI, NFP и ФРС (USD)</label><div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
+          <div id="md-next"></div>
+          <div class="nwf" id="nw-f"><button data-k="High" class="on">Высокая</button><button data-k="Medium">Средняя</button><button data-k="all">Все</button><span></span><button data-d="day" class="on">Сегодня</button><button data-d="week">Неделя</button></div>
+          <div class="nwl" id="nw-l"><p class="sig-empty">Загружаю…</p></div>
+          <p class="nwn">Время Ташкента · <span id="md-stamp">ждём календарь</span></p>
+          <details class="md"><summary>Загрузить календарь на этой вкладке</summary>
+            <p>Если расписание устарело, сохраните <a target="_blank" rel="noopener noreferrer" href="https://nfs.faireconomy.media/ff_calendar_thisweek.json">JSON этой недели</a> и выберите файл. Данные останутся в браузере.</p>
+            <input id="md-import" aria-label="Календарь JSON" type="file" accept=".json,application/json">
+            <button id="md-clear">Вернуть календарь сайта</button><small id="md-file-msg" role="status"></small>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-event" hidden><div class="hwrap" id="ev-box"></div></section>
+
+    <section class="page" id="page-tools" hidden>
+      <div class="hwrap">
+        <h1 class="htitle big">Обзор рынка</h1>
         <div class="md md-home">
           <button class="md-exness" data-md-tools="quotes">Exness · подключить MT5</button>
           <details id="md-sessions"><summary>Сессии · Ташкент</summary>
@@ -1011,26 +1064,13 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p>EMA 9/21 и закрытие. Пробой диапазона 10 свечей M5 при совпадении четырёх направлений. Время закрытия M5 по часам устройства. Аналитика без ордеров.</p>
           <button id="mp-refresh">Обновить</button><div id="mp-rows"></div>
         </details>
-        <div class="card nwc" id="nw-card">
-          <label><input id="mp-filter" type="checkbox"> Только CPI, NFP и ФРС (USD)</label><div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
-          <div id="md-next"></div>
-          <div class="nwf" id="nw-f"><button data-k="High" class="on">Высокая</button><button data-k="Medium">Средняя</button><button data-k="all">Все</button><span></span><button data-d="day" class="on">Сегодня</button><button data-d="week">Неделя</button></div>
-          <div class="nwl" id="nw-l"><p class="sig-empty">Загружаю…</p></div>
-          <p class="nwn">Время Ташкента · <span id="md-stamp">ждём календарь</span></p>
-          <details class="md"><summary>Загрузить календарь на этой вкладке</summary>
-            <p>Если расписание устарело, сохраните <a target="_blank" rel="noopener noreferrer" href="https://nfs.faireconomy.media/ff_calendar_thisweek.json">JSON этой недели</a> и выберите файл. Данные останутся в браузере.</p>
-            <input id="md-import" aria-label="Календарь JSON" type="file" accept=".json,application/json">
-            <button id="md-clear">Вернуть календарь сайта</button><small id="md-file-msg" role="status"></small>
-          </details>
-        </div>
         <p class="hsub">XAUUSD · Deriv, тиковый объём. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
-        <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
       </div>
     </section>
 
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
-        <div class="hrow"><h3 class="htitle big">Торговые сигналы</h3><span class="online" id="sg-online">Проверка…</span></div>
+        <div class="hrow"><h1 class="htitle big">Журнал сделок</h1><span class="online" id="sg-online">Проверка…</span></div>
         <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT</p>
         <div class="chips2" id="sg-filter" hidden></div>
         <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="be">Б/У</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
@@ -1048,37 +1088,61 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 
     <section class="page" id="page-strategies" hidden>
       <div class="hwrap">
-        <div class="ptitle"><svg class="sic big" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><div><h3>Торговые стратегии</h3><small>По золоту, только демо-счёт</small></div></div>
-        <div class="card strat on">
-          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Smart Trend (AI)</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
+        <div class="hello"><h1 class="htitle big">Стратегии</h1><p>По золоту, только демо-счёт</p></div>
+        <div class="card stday"><div class="evh"><small class="cap">Сегодня</small><span class="spill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span id="st-open">—</span></span></div>
+          <h2 id="st-head">Загружаю…</h2><div class="days" id="st-days" aria-hidden="true"></div>
+          <a class="big-btn" href="#chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Смотреть на графике</span></a></div>
+        <div class="card three"><span><b id="st-n">—</b><small>сделок закрыто</small></span><span><b id="st-w">—</b><small>винрейт</small></span><span><b id="st-u">—</b><small>итог на демо</small></span></div>
+        <details class="card smod" open><summary><i class="nmb">1</i><span><b>Smart Trend · ICT 15m</b><small data-st="ict"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
           <p class="btnote" id="ict-state"></p>
           <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
-        </div>
-        <div class="card strat on" id="h4-card">
-          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 15h7V9h5V4h4"/></svg><b>Золото: 4h и EMA 1h</b><span class="tag2 dim">демо</span></div>
-          <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
-          <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
-          <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
-          <p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p>
-          <p>Все стратегии: когда прибыль сделки дошла до 60 $, стоп ставится на 40 $ ниже лучшей прибыли и идёт за ценой.</p>
-        </div>
-        <div class="card strat on" id="cvd-card">
-          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><b>CVD-дивергенция (1h)</b><span class="tag2 dim">эксперимент</span><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
+        </details>
+        <details class="card smod"><summary><i class="nmb">2</i><span><b>CVD-дивергенция 1h</b><small data-st="cvd1h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
           <p class="btnote" id="cvd-state"></p>
           <p>Золото 1h: CVD делает новый экстремум, а цена нет («поглощение») — вход против движения, стоп за свингом (до 18 $), тейк 2R, лот 0.01. Только демо-счёт.</p>
           <p>15m выключен 25.12: на истории результат около нуля или в минусе. Старые сделки 15m остались в статистике.</p>
           <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
+        </details>
+        <details class="card smod"><summary><i class="nmb">3</i><span><b>CVD-дивергенция 4h</b><small data-st="cvd4h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
+        </details>
+        <details class="card smod"><summary><i class="nmb">4</i><span><b>Пробой 4h</b><small data-st="brk"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
+        </details>
+        <details class="card smod"><summary><i class="nmb">5</i><span><b>EMA 1h</b><small data-st="ema"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
+        </details>
+        <div class="card smod note"><p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p><p>Все стратегии: когда прибыль сделки дошла до 60 $, стоп ставится на 40 $ ниже лучшей прибыли и идёт за ценой.</p></div>
+        <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
+        <a class="card lrow1" href="volume.html"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume · AMT</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+      </div>
+    </section>
+
+    <section class="page" id="page-profile" hidden>
+      <div class="hwrap">
+        <h1 class="htitle big">Профиль</h1>
+        <div class="who"><b class="ava2" id="pf-ava" data-noi18n>M</b><span><b id="pf-name">Трейдер</b><small>Демо-счёт с 16 декабря</small><i class="spill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Демо</span></i></span></div>
+        <button type="button" class="edit" id="pf-edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/></svg><span>Изменить имя</span></button>
+        <form id="pf-form" class="find" hidden><input name="n" maxlength="30" autocomplete="off" placeholder="Ваше имя"><button>Сохранить</button></form>
+        <div class="mcards md"><button type="button" class="card pcard" data-md-tools="bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b id="pf-a">0</b><small>Оповещения</small></button>
+          <a class="card pcard" href="#signals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b id="pf-j">—</b><small>Сделок в журнале</small></a></div>
+        <div class="card plan"><div class="evh"><span><small class="cap">Баланс демо</small><b class="pbal" id="pf-bal">—</b></span><a class="spill" href="#stats"><span>Статистика</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
+          <p><span>Цель дня</span><b id="pf-day">—</b></p><div class="pbar"><i id="pf-dayb"></i></div>
+          <p><span>Винрейт</span><b id="pf-win">—</b></p><div class="pbar"><i id="pf-winb"></i></div></div>
+        <div class="card list">
+          <a href="#signals"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg></i><b>Журнал сделок</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a href="#stats"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg></i><b>Статистика</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a href="#tools"><i class="tile t3"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></i><b>Обзор рынка</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a href="#settings"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.3-1.3L14 3h-4l-.3 2.5a7 7 0 0 0-2.3 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.3 1.3L10 21h4l.3-2.5a7 7 0 0 0 2.3-1.3l2.3 1 2-3.4-2-1.5a7 7 0 0 0 .1-1.3z"/></svg></i><b>Настройки</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
         </div>
-        <a class="card strat vstrat" href="volume.html">
-          <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-8M19 20V7"/></svg><b>Volume · AMT</b><span class="tag2">График</span></div><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-          <p>Чистый график объёма без ICT: зона стоимости дня (VAH/POC/VAL), профиль покупок и продаж, крупные сделки, поглощение и цифры футпринта при приближении. Для ручного анализа — сигналов бота по нему пока нет.</p>
-        </a>
       </div>
     </section>
 
     <section class="page" id="page-stats" hidden>
       <div class="hwrap">
-        <h3 class="htitle big">Статистика агента</h3>
+        <h1 class="htitle big">Статистика</h1>
         <p class="md-journal" role="status" hidden></p>
         <div class="md md-stats">
           <div class="md-row"><b>Инструмент</b>
@@ -1113,7 +1177,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <button>Записать</button>
           </form><div id="mp-notes"></div></details>
         <div class="card statrow" id="stat-kpi"></div>
-        <p class="hsub">Демо с 16 декабря по выбранному инструменту, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — на Главной.</p>
+        <p class="hsub">Демо с 16 декабря по выбранному инструменту, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — в «Стратегиях».</p>
         <h3 class="htitle">История</h3>
         <div class="sigcards" id="stat-list"></div>
       </div>
@@ -1121,9 +1185,17 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 
     <section class="page" id="page-settings" hidden>
       <div class="hwrap">
-        <h3 class="htitle big">Настройки</h3>
-        <div class="card themes3"><b class="hmt">Оформление</b><div role="group" aria-label="Оформление">
+        <h1 class="htitle big">Настройки</h1>
+        <div class="card"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Язык</span></span><div class="lang3" role="group" aria-label="Язык" data-noi18n><button type="button" data-lang="tr">Türkçe</button><button type="button" data-lang="ru">Русский</button><button type="button" data-lang="en">English</button></div></div>
+        <div class="card themes3"><span class="cap"><span>Оформление</span></span><div role="group" aria-label="Оформление">
           <button type="button" data-theme-set="system"><i class="sys"></i>Системное</button><button type="button" data-theme-set="light"><i class="li"></i>Светлое</button><button type="button" data-theme-set="dark"><i class="da"></i>Тёмное</button></div></div>
+        <div class="card md"><span class="cap"><span>Ваши рынки</span></span><div class="mchips"><span id="set-mkts" data-noi18n></span><a class="mchip add" href="#markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Добавить</span></a></div>
+          <button type="button" class="lrow" data-md-tools="bell"><i class="tile t4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i><b>Оповещения о цене</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="lrow" data-md-tools="quotes"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg></i><b>Exness · цена из MT5</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+        <div class="card"><span class="cap"><span>Инструменты</span></span><div class="tiles">
+          <a href="volume.html"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume</b></a><a href="backtest.html"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></i><b>Бэктест</b></a><a href="#ideas"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b>Идеи</b></a>
+          <a href="#tools"><i class="tile t6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></i><b>Обзор рынка</b></a><a href="#stats"><i class="tile t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg></i><b>Статистика</b></a><a href="#strategies"><i class="tile t7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></i><b>Стратегии</b></a></div></div>
+        <h2 class="cap out"><span>Расчёт сделки</span></h2>
         <p class="hsub">Риск, лот, стоп и тейк для расчёта сделки на графике. Хранятся только в этом браузере.</p>
         <div class="card setcard" id="set-host">
           <form class="idea-set" id="idea-set">
@@ -1141,10 +1213,17 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         </div>
         <p class="hsub">Облачный агент торгует по своим настройкам: стоп за экстремумом (не шире 150п), тейк — ближайшая ликвидность не меньше 1R, только демо. Поменять их — напиши мне.</p>
 
-        <button class="card mp" id="mp-help-open">Справка · Как работает бот</button>
+        <h2 class="cap out"><span>Поддержка</span></h2>
+        <div class="card list"><button type="button" id="mp-help-open"><i class="tile t8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg></i><b>Как работает бот</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <a href="https://github.com/diyorismatullayev51-creator/Monvy" target="_blank" rel="noopener"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></i><b>О приложении</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
+        <p class="ver">Monvy 2.0</p>
       </div>
     </section>
 
+    <dialog id="ch-more" class="sheet md" aria-label="Ещё"><div class="shh"><b>График</b><button type="button" class="shx" aria-label="Закрыть">×</button></div>
+      <div class="list"><button type="button" data-view="vol"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="ideas"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b>Идеи</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="bt"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></i><b>Бэктест</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <a href="#strategies"><i class="tile t7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></i><b>Стратегии</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><button type="button" data-md-tools="bell"><i class="tile t4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i><b>Оповещения о цене</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-md-tools="quotes"><i class="tile t6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg></i><b>Exness · цена из MT5</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <div class="press"><button type="button" data-press="vpb">Профиль объёма</button><button type="button" data-press="dayb">Дневной профиль</button></div></dialog>
     <dialog id="tv-trade" aria-labelledby="tvt-title">
       <div class="tvt-head"><b id="tvt-title"></b><button type="button" id="tvt-x" aria-label="Закрыть">×</button></div>
       <p id="tvt-sum"></p><p id="tvt-out"></p>
@@ -1162,7 +1241,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <p>Бот ищет сделки по золоту (XAUUSD) и ведёт их на демо-счёте. Главная стратегия — ICT с фильтрами объёма.</p>
             <p>Каждые 5 минут по будням он смотрит график 15m. Если все условия совпали — даёт сигнал BUY или SELL со входом, стопом и тейком.</p>
             <p>Если хоть одно главное условие не выполнено — сделки нет. Бот не угадывает и не входит «на всякий случай».</p>
-            <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h и EMA 1h. Идеи с графика 1m выключены 26.12: 19% винрейт, −33 $. Их правила — в «Стратегиях», результат каждой — на Главной. Сетапы BTC и ETH не торгуются.</p>
+            <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h и EMA 1h. Идеи с графика 1m выключены 26.12: 19% винрейт, −33 $. Их правила — в «Стратегиях», результат каждой — там же. Сетапы BTC и ETH не торгуются.</p>
           </details>
           <details>
             <summary>ICT: шаги до сделки</summary>
@@ -1229,7 +1308,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="deriv-gold.js?v=3"></script>
 <script src="desk-math.js?v=2"></script>
 <script src="desk.js?v=3"></script>
-<script src="market-plus.js?v=2"></script>
+<script src="market-plus.js?v=3"></script>
+<script src="app.js?v=1"></script>
 <script src="chart.js?v=55"></script>
 <script src="trade-view.js?v=2"></script>
 <script src="why.js?v=1"></script>
@@ -1248,16 +1328,22 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     { id: 'eur', label: 'EURUSD', name: 'TradingView',    symbol: 'OANDA:EURUSD' },
     { id: 'gbp', label: 'GBPUSD', name: 'TradingView',    symbol: 'OANDA:GBPUSD' },
     { id: 'jpy', label: 'USDJPY', name: 'TradingView',    symbol: 'OANDA:USDJPY' },
+    { id: 'xag', label: 'Серебро', name: 'TradingView',   symbol: 'FOREXCOM:XAGUSD' },
+    { id: 'aud', label: 'AUDUSD', name: 'TradingView',    symbol: 'FOREXCOM:AUDUSD' },
+    { id: 'cad', label: 'USDCAD', name: 'TradingView',    symbol: 'FOREXCOM:USDCAD' },
+    { id: 'chf', label: 'USDCHF', name: 'TradingView',    symbol: 'FOREXCOM:USDCHF' },
   ];
   const icon = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const pages = [
-    { id: 'home',       name: 'Обзор',      svg: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
-    { id: 'chart',      name: 'График',     svg: '<path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>' },
+    { id: 'home',       name: 'Рынки',      svg: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
+    { id: 'chart',      name: 'Графики',     svg: '<path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>' },
     { id: 'ideas',      name: 'Идеи',       svg: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>' },
-    { id: 'signals',    name: 'Сигналы',    svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>' },
-    { id: 'bot',        name: 'Бот',        svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
+    { id: 'signals',    name: 'Журнал',    svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>' },
+    { id: 'bot',        name: 'ИИ',        svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
     { id: 'strategies', name: 'Стратегии',  svg: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>' },
     { id: 'stats',      name: 'Статистика', svg: '<path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/>' },
+    { id: 'profile',    name: 'Профиль',    svg: '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>' },
+    { id: 'news',       name: 'Новости',    side: 0 }, { id: 'event', name: 'Новости', side: 0 }, { id: 'markets', name: 'Выбор рынков', side: 0 }, { id: 'tools', name: 'Обзор рынка', side: 0 },
     { id: 'settings',   name: 'Настройки',  svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>' },
   ];
   const tfList = ['1m', '5m', '15m', '1h', '4h', '1d'];
@@ -1275,11 +1361,12 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   let current = pairs.find(p => p.id === load('monvy-pair')) || pairs[0];
 
   // ── Меню ─────────────────────────────────
-  $('nav').innerHTML = pages.map(p =>
+  $('nav').innerHTML = pages.filter(p => p.side !== 0).map(p =>
     `<a href="#${p.id}" data-page="${p.id}" data-tip="${p.name}">${icon(p.svg)}<span class="lbl">${p.name}</span>${p.soon ? '<span class="soon lbl">скоро</span>' : ''}</a>`
   ).join('');
-  const TABS = [['home', 'Главная'], ['chart', 'График', '<path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/><path d="M3 21h18"/>'], ['bot', 'Бот'], ['signals', 'Сделки', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'], ['stats', 'Статистика']];
-  $('tabbar').innerHTML = TABS.map(([id, name, svg]) => `<a href="#${id}" data-page="${id}">${icon(svg || pages.find(p => p.id === id).svg)}<span>${name}</span>${id === 'bot' ? '<i class="gdot"></i>' : ''}</a>`).join('');
+  const TABS = [['home', 'Рынки', '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>'], ['chart', 'Графики', '<path d="M8 3v4M8 16v5M16 4v3M16 15v5"/><rect x="5.5" y="7" width="5" height="9" rx="1.2"/><rect x="13.5" y="7" width="5" height="8" rx="1.2"/>'], ['bot', 'ИИ', '<ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'], ['strategies', 'Стратегии', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'], ['profile', 'Профиль', '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>']];
+  const TAB_OF = { markets: 'home', news: 'home', event: 'home', ideas: 'chart', signals: 'profile', stats: 'profile', settings: 'profile', tools: 'profile' };
+  $('tabbar').innerHTML = TABS.map(([id, name, svg]) => `<a href="#${id}" data-page="${id}">${icon(svg)}<span>${name}</span></a>`).join('');
   const app = $('app');
   if (load('monvy-menu') === 'open') app.classList.add('open');
   $('toggle').addEventListener('click', () => {
@@ -1495,7 +1582,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         else $('mt-chart-bid').textContent = q.symbol + ' · ' + q.price.toFixed(2);
         lastPx = q.price; renderBot();
         const ch = $('q-ch');
-        ch.hidden = current.id === 'xau';
+        ch.hidden = true; if (current.id !== 'xau') MonvyApp.quote(current.id, { p: q.price, at: Date.now(), live: true });
         ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '%';
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
@@ -1546,7 +1633,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const s = Math.max(0, Math.floor((Date.now() - at) / 1000));
     $('aib-time').textContent = `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }, 1000);
-  $('tfs').innerHTML = tfList.map(t => `<button data-tf="${t}" aria-pressed="${t === tf}">${t}</button>`).join('');
+  $('tfs').innerHTML = tfList.map(t => `<button data-tf="${t}" aria-pressed="${t === tf}">${t.replace(/(\d+)(.)/, (x, n, u) => u.toUpperCase() + n)}</button>`).join('');
   $('tfs').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || b.dataset.tf === tf) return;
@@ -1625,11 +1712,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   setInterval(loadAgent, 5 * 60e3);
 
   // ── Главная: рынки (Binance) и сигналы агента ──
-  const MK = [
-    { id: 'xau', sym: 'PAXGUSDT', name: 'XAUUSD', sub: 'Золото / USD', ic: 'Au', bg: '#f5c542' },
-    { id: 'btc', sym: 'BTCUSDT',  name: 'BTCUSDT', sub: 'Bitcoin / USDT', ic: '₿', bg: '#f7931a' },
-    { id: 'eth', sym: 'ETHUSDT',  name: 'ETHUSDT', sub: 'Ethereum / USDT', ic: 'Ξ', bg: '#8c9eff' },
-  ];
   const spark = (vals, up) => {
     const lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
     const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 72).toFixed(1)},${(28 - (v - lo) / k * 26).toFixed(1)}`).join(' ');
@@ -1643,7 +1725,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     $('mt-gold').textContent = q.symbol;
     const option = $('q-sel').querySelector('option[value="xau"]');
     if (option && option.textContent !== q.symbol) option.textContent = q.symbol;
-    if (current.id === 'xau') $('q-px').textContent = q.value;
+    if (current.id === 'xau') $('q-px').textContent = +q.value > 0 ? fmt(+q.value) : q.value;
     for (const id of ['mt-card', 'mt-chart']) {
       $(id).dataset.feed = q.kind;
       $(id).title = q.title;
@@ -1678,47 +1760,40 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (!goldDay || goldDay.length < 20) return;
     const v = goldDay.map(x => x[4]); if (now > 0) v.push(now);
     const key = v.length + ':' + v[v.length - 1]; if (key === goldSeen) return; goldSeen = key;
-    const lo = Math.min(...v), hi = Math.max(...v), last = v[v.length - 1], from = goldDay[0][1], ch = (last / from - 1) * 100, up = ch >= 0;
-    const y = p => 8 + (hi - p) / (hi - lo || 1) * 84, pts = v.map((p, i) => `${(i / (v.length - 1) * 94).toFixed(2)},${y(p).toFixed(2)}`).join(' ');
+    const last = v[v.length - 1], from = goldDay[0][1], ch = (last / from - 1) * 100, up = ch >= 0;
     $('g-ch').hidden = false; $('g-ch').className = 'gch ' + (up ? 'up' : 'down');
     $('g-ch').textContent = `${up ? '↑ +' : '↓ −'}${Math.abs(ch).toFixed(2)}%`; $('g-ch').title = 'За 24 торговых часа';
-    $('g-line').className = 'gline ' + (up ? 'up' : 'down');
-    $('g-line').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="gd" d="M0 8H100M0 92H100"/><polygon points="0,100 ${pts} 94,100" fill="url(#gfill)"/><polyline points="${pts}"/></svg><i style="top:${y(last).toFixed(1)}%"></i><em class="hi">${fmt(hi)}</em><em class="lo">${fmt(lo)}</em>`;
+    MonvyApp.big($('g-line'), v, 0, 2, up);
+    MonvyApp.quote('xau', { v: goldDay.map(x => x[4]), from, p: last });
   }
   setInterval(() => { if (!document.hidden && !$('page-home').hidden) loadGoldDay(); }, 60e3);
   let releaseGold;
   function goldFeed() {
     const ownGold = !$('page-chart').hidden && current.id === 'xau' && view !== 'tv';
     $('mt-chart').hidden = !ownGold;
-    if (ownGold) $('q-px').textContent = window.GoldFeed.state.value || '—';
+    if (ownGold) $('q-px').textContent = +GoldFeed.state.value > 0 ? fmt(+GoldFeed.state.value) : '—';
     const needed = !$('page-home').hidden || (ownGold && view === 'own');
     if (needed && !releaseGold) releaseGold = GoldFeed.subscribe(renderGold);
     if (!needed && releaseGold) { releaseGold(); releaseGold = null; }
     if (ownGold && view === 'own') renderGold(GoldFeed.state);
   }
 
+  // Крипта: снимок с Binance, дальше цену ведёт поток MarketPlus
   let mkAt = 0;
   async function loadMarkets() {
-    if (Date.now() - mkAt < 30e3 && $('mkts').children.length > 1) return;
     loadGoldDay();
+    if (Date.now() - mkAt < 60e3) return;
     mkAt = Date.now();
     const api = 'https://data-api.binance.vision/api/v3';
-    const rows = await Promise.all(MK.filter(m => m.id !== 'xau').map(async m => {
+    await Promise.all([['btc', 'BTCUSDT'], ['eth', 'ETHUSDT']].map(async ([id, sym]) => {
       try {
-        const [t, k] = await Promise.all([
-          fetch(`${api}/ticker/24hr?symbol=${m.sym}`, {signal:AbortSignal.timeout(8000)}).then(r => r.json()),
-          fetch(`${api}/klines?symbol=${m.sym}&interval=1h&limit=24`, {signal:AbortSignal.timeout(8000)}).then(r => r.json()),
-        ]);
+        const [t, k] = await Promise.all([`ticker/24hr?symbol=${sym}`, `klines?symbol=${sym}&interval=15m&limit=96`].map(u => fetch(`${api}/${u}`, { signal: AbortSignal.timeout(8000) }).then(r => r.json())));
         if (!(+t.lastPrice > 0) || !Number.isFinite(+t.priceChangePercent)) throw Error();
-        const ch = +t.priceChangePercent, up = ch >= 0;
-        return `<button class="mcard" data-go="${m.id}"><i class="mic" style="background:${m.bg}">${m.ic}</i><b>${m.name}</b><span class="pr">${fmt(+t.lastPrice)}</span>` +
-          `<span class="ch ${up ? 'up' : 'down'}">${up ? '+' : ''}${ch.toFixed(2)}%</span>${Array.isArray(k) ? spark(k.map(x => +x[4]), up) : ''}</button>`;
-      } catch (e) { return `<button class="mcard" data-go="${m.id}"><i class="mic" style="background:${m.bg}">${m.ic}</i><b>${m.name}</b><span class="pr">—</span><span class="ch"></span></button>`; }
+        MonvyApp.quote(id, { p: +t.lastPrice, ch: +t.priceChangePercent, ...(Array.isArray(k) ? { v: k.map(x => +x[4]).filter(x => x > 0) } : {}) });
+      } catch (e) { mkAt = Date.now() - 45e3; }
     }));
-    $('mkts').querySelectorAll('[data-go]').forEach(card => card.remove());
-    $('mkts').insertAdjacentHTML('beforeend', rows.join(''));
-    MarketPlus.paint();
   }
+  setInterval(() => { if (!document.hidden && ['home', 'markets', 'chart'].includes(MonvyApp.page())) loadMarkets(); }, 60e3);
   $('page-home').addEventListener('click', e => {
     const b = e.target.closest('[data-go]');
     if (!b) return;
@@ -1749,7 +1824,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       const dt = new Date(x.t), dk = dt.toLocaleDateString('ru-RU', { timeZone:'Asia/Tashkent', weekday: 'short', day: 'numeric', month: 'short' });
       if (nwSpan === 'week' && dk !== day) { day = dk; h += `<div class="nwd">${escH(dk)}</div>`; }
       const det = [x.fc && 'прогноз ' + x.fc, x.prev && 'пред. ' + x.prev].filter(Boolean).join(' · ');
-      h += `<div class="nwr${x.t < now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { timeZone:'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
+      h += `<div role="button" tabindex="0" data-ev="${escH(x.t + '|' + x.cur + '|' + x.title)}" class="nwr${x.t < now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { timeZone:'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
     }
     box.innerHTML = h;
   }
@@ -1762,7 +1837,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       const items=DeskMath.calendar(JSON.parse(await file.text()));
       if(request!==nwRequest)return;
       if(!items.some(x=>x.t>=Date.now()-864e5 && x.t<Date.now()+8*864e5))throw Error();
-      nwLocal=true;nwData={at:new Date().toISOString(),items};nwRender();
+      nwLocal=true;nwData={at:new Date().toISOString(),items};nwRender();MonvyApp.news(nwData);
       $('md-file-msg').textContent='Локальный файл · дата публикации не проверена';
     } catch { $('md-file-msg').textContent='Нужен действующий недельный JSON Forex Factory.'; }
     e.target.value='';
@@ -1778,17 +1853,17 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       if(!j) throw Error();
       j.items=j.items.filter(x=>x && Number.isFinite(x.t) && typeof x.title==='string' && /^[A-Z]{3}$/.test(x.cur)
         && ['High','Medium','Low','Holiday'].includes(x.imp)).sort((a,b)=>a.t-b.t);
-      nwData=j;nwRender();
+      nwData=j;nwRender();MonvyApp.news(j);
     } catch {
       if (request!==nwRequest)return;
-      nwData=null; MarketPlus.news(null);MonvyDesk.news(null,[]);
+      nwData=null; MonvyApp.news(null); MarketPlus.news(null);MonvyDesk.news(null,[]);
       $('nw-l').textContent='Календарь недоступен.';$('md-stamp').textContent='нет данных';
     }
   }
   $('nw-f').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.k) { nwImp = b.dataset.k; } else { nwSpan = b.dataset.d; }
     $('nw-f').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k ? x.dataset.k === nwImp : x.dataset.d === nwSpan)); nwRender(); });
-  setInterval(() => { if (!document.hidden && (!$('page-home').hidden || !$('page-chart').hidden)) nwLoad(); }, 300000);
+  setInterval(() => { if (!document.hidden && (!$('page-home').hidden || !$('page-chart').hidden || !$('page-news').hidden)) nwLoad(); }, 300000);
 
   // Текущая цена золота (PAXG) для плавающего P&L активных сделок на странице сигналов
   let sgPx = {};
@@ -1852,13 +1927,11 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const b = $('ict-tgl'); if (!b) return; const off = ictOff();
     b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
     $('ict-state').textContent = off ? 'ICT выключен — новые сигналы не показываются и не считаются. Открытые сделки доводятся до TP/SL.' : 'ICT включён — бот ищет сетапы на золоте 15m.';
-    document.querySelector('#page-strategies .card.strat').classList.toggle('on', !off);
   }
   function paintCvd() {
     const b = $('cvd-tgl'); if (!b) return; const off = cvdOff();
     b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
     $('cvd-state').textContent = off ? 'CVD выключен — новые сделки не показываются и не считаются.' : 'CVD включён — бот ищет дивергенции на золоте 1h и 4h (демо).';
-    $('cvd-card').classList.toggle('on', !off);
   }
   document.addEventListener('click', e => {
     const c = e.target.closest('#cvd-tgl'); if (!c) return;
@@ -2118,6 +2191,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       return g.length ? `<h4 class="sggrp g-${k}">${name}<span>${g.length}</span></h4>` + g.slice(0, 30).map(sigCard2).join('') : '';
     }).join('') ||
       `<p class="sig-empty">Сигналов пока нет. Агент проверяет золото каждые 5 минут по будням и покажет здесь BUY/SELL, как только найдёт сетап.</p>`;
+    let demoNow = null;
     { // Виртуальный демо-счёт: 100 $ + итог закрытых сделок (TP/SL) с 16.12 при лоте из Настроек (по умолчанию 0.04).
       const sig = week.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup'));
       const k = r => sig.filter(e => e.result && e.result.res === r).length;
@@ -2126,6 +2200,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       // Правила бота (лот 0.04): цель дня +40 $ — потом до завтра без сделок; прибыль больше 1.5R — стоп в безубыток
       const tday = x => new Date(x).toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' }), today = tday(Date.now());
       const dayP = sig.reduce((a, e) => { const r = e.result; return r && !e.h4 && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && tday(r.closedAt) === today ? a + money(e) : a; }, 0);
+      demoNow = { bal: Math.max(0, bal), day: dayP, open: k('open'), days: Array.from({ length: 7 }, (_, i) => { const d = tday(Date.now() - (6 - i) * 864e5); return { d, v: sig.reduce((a, e) => a + (e.result && ['tp', 'sl'].includes(e.result.res) && tday(e.result.closedAt || e.at) === d ? money(e) : 0), 0) }; }) };
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
       $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h и EMA свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
@@ -2174,6 +2249,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         (lastSig ? `<p class="hsub" style="margin:0">Последний сигнал: ${escH(tz(lastSig.at))} · ${safeTrade(lastSig.trade).side}</p>` : '');
     }
     if (ictOff()) { $('ov-when').textContent = 'выкл'; $('ov-body').innerHTML = '<p class="sig-empty" style="padding:4px 0">ICT выключен — новые сигналы не показываются. Включить: Стратегии → Smart Trend.</p>'; }
+    MonvyApp.report({ ...demoNow, n: os.n, win: os.win, usd: os.usd, head: last && last.head, by: Object.fromEntries(STRATS.map(([k]) => { const o = outcomeStats(byS[k]); return [k, { n: o.n, win: o.win, usd: o.usd, dol: o.dol }]; })) });
     // Бот
     const a = agentLast && agentLast.action || {};
     $('ab-kv').innerHTML = [
@@ -2275,7 +2351,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   }
 
   // ── Вкладки пар ──────────────────────────
-  const QN = { xau: ['XAUUSD', '🥇'], btc: ['BTCUSDT', '₿'], eth: ['ETHUSDT', 'Ξ'], nas: ['NAS100', '📈'], dxy: ['DXY', '💵'], eur: ['EURUSD', '€'], gbp: ['GBPUSD', '£'], jpy: ['USDJPY', '¥'] };
+  const QN = { xau: ['XAUUSD', '🥇'], btc: ['BTCUSDT', '₿'], eth: ['ETHUSDT', 'Ξ'], nas: ['NAS100', '📈'], dxy: ['DXY', '💵'], eur: ['EURUSD', '€'], gbp: ['GBPUSD', '£'], jpy: ['USDJPY', '¥'], xag: ['XAGUSD', 'Ag'], aud: ['AUDUSD', 'A$'], cad: ['USDCAD', 'C$'], chf: ['USDCHF', '₣'] };
   $('q-sel').innerHTML = pairs.map(p => `<option value="${p.id}">${QN[p.id][0]}</option>`).join('');
   $('q-sel').addEventListener('change', () => { const b = $('tabs').querySelector(`[data-id="${$('q-sel').value}"]`); if (b) b.click(); });
   const tabs = $('tabs');
@@ -2287,7 +2363,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (!b || b.dataset.id === current.id) return;
     current = pairs.find(p => p.id === b.dataset.id);
     if (!$('page-chart').hidden) MonvyDesk.route('chart',current.id);
-    save('monvy-pair', current.id);
+    save('monvy-pair', current.id); MonvyApp.chart(current.id);
     tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
     drawSymbol();
   });
@@ -2314,25 +2390,28 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
     document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
-    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id || (a.dataset.page === 'home' && (page.id === 'strategies')) || (a.dataset.page === 'chart' && page.id === 'ideas')));
+    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === (TAB_OF[page.id] || page.id)));
     $('crumb').textContent = page.name;
     const isChart = page.id === 'chart';
     if (!isChart) setFull(false);
-    ['home', 'chart', 'ideas', 'signals', 'bot', 'strategies', 'stats', 'settings'].forEach(id => { $('page-' + id).hidden = page.id !== id; });
+    pages.forEach(p => { $('page-' + p.id).hidden = page.id !== p.id; });
     $('page-other').hidden = true;
     if (isChart && !ready) { drawSymbol(); ready = true; }
     document.body.classList.toggle('home', page.id !== 'chart');
     goldFeed();
-    MonvyDesk.route(page.id,current.id);
-    MarketPlus.home(page.id === 'home');
-    if (isChart) nwLoad();
+    MonvyDesk.route(page.id === 'tools' ? 'home' : page.id, current.id);
+    MarketPlus.home(['home', 'tools', 'markets'].includes(page.id));
+    if (isChart || page.id === 'news' || page.id === 'event') nwLoad();
+    if (page.id === 'markets' || isChart) loadMarkets();
     if (page.id === 'home') { loadMarkets(); nwLoad(); }
     if (page.id === 'settings') fillSets();
     if (page.id === 'ideas') loadIdeas();
     loadJournal();
+    MonvyApp.chart(current.id); MonvyApp.route(page.id);
     window.scrollTo(0, 0);
   }
   $('mp-filter').onchange = nwRender;
+  MonvyApp.init();
   MonvyDesk.init({onSelect:id=>{statsPair=id;renderSignals();}});
   MarketPlus.init(id => { tabs.querySelector('[data-id="'+id+'"]').click(); location.hash = '#chart'; });
   window.addEventListener('hashchange', route);
