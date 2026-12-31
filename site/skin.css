@@ -414,3 +414,6 @@ button.md-exness,.mchip.add,.spill{border-radius:999px;background:var(--gl-t),va
   .tabbar::before{transition:transform .38s cubic-bezier(.3,1.25,.5,1),opacity .16s}.tabbar.lift::before{opacity:0;transition:opacity .08s}
   .tabbar.lift a,.tabbar.lift a.on svg{color:var(--ink)!important}.tabbar.lift a.on svg{fill:none!important}
 }
+/* Глаз Monvy во вкладке: контур, а в открытой вкладке залит, как на аватаре */
+.es,.ef{stroke:none!important}.es{fill:currentColor!important}.ef{fill:none!important}
+.tabbar:not(.lift) a.on .ef,.nav a.on .ef{fill:currentColor!important}.tabbar:not(.lift) a.on :is(.es,.eo),.nav a.on :is(.es,.eo){display:none}
