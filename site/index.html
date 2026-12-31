@@ -777,7 +777,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=2">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=3">
+<link rel="stylesheet" href="skin.css?v=4">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -1867,14 +1867,14 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Текущая цена золота (PAXG) для плавающего P&L активных сделок на странице сигналов
   let sgPx = {};
   async function sgPrice() {
-    if (document.hidden || ['signals', 'ideas', 'chart'].every(id => $('page-' + id).hidden)) return;
+    if (document.hidden || ['signals', 'ideas', 'chart', 'bot'].every(id => $('page-' + id).hidden)) return;
     try {
       const j = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols=' + encodeURIComponent('["PAXGUSDT","BTCUSDT","ETHUSDT"]')).then(r => r.json());
       if (Array.isArray(j)) { j.forEach(x => { if (+x.price) sgPx[x.symbol] = +x.price; }); renderSignals(); }
     } catch (e) { /* нет сети */ }
   }
   setInterval(sgPrice, 15000);
-  setInterval(() => { if (!document.hidden && ['#chart','#signals','#stats','#ideas'].includes(location.hash)) loadJournal(); }, 60000);
+  setInterval(() => { if (document.hidden) return; loadJournal(); if (location.hash === '#bot') loadAgent(); }, 60000);
   window.addEventListener('hashchange', () => setTimeout(sgPrice, 300));
   setTimeout(sgPrice, 2000);
 
@@ -2390,6 +2390,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const page = pages.find(p => p.id === id) || pages[0];
     document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
     document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === (TAB_OF[page.id] || page.id)));
+    $('tabbar').style.setProperty('--i', TABS.findIndex(t => t[0] === (TAB_OF[page.id] || page.id)));
     $('crumb').textContent = page.name;
     const isChart = page.id === 'chart';
     if (!isChart) setFull(false);
