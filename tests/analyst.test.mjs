@@ -64,3 +64,7 @@ test('Fetch options work on Cloudflare, redirects are rejected and model thinkin
   for(const c of f.mock.calls)assert.equal(c.arguments[1].redirect,'manual');
   assert.equal(j.data.highImpact48h,null);assert.ok(Object.values(j.data.prices).every(x=>x===null));
 });
+test('Owner key is created on the device in the format the service accepts',async()=>{
+  const html=await (await worker.fetch(new Request(site),{})).text();
+  assert.match(html,/crypto\.getRandomValues\(new Uint8Array\(32\)\)/);assert.ok(!/fetch\([^)]*made/.test(html));
+});
