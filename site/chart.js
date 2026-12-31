@@ -912,7 +912,7 @@ window.MyChart = (() => {
     markLen = data.length;
     if (!candles || !candles.setMarkers) return;
     const snap = ms => {            // ближайшая свеча не позже момента сделки
-      const t = ms / 1000; let lo = 0, hi = data.length - 1, r = -1;
+      const t = ms / 1000 + TZ; let lo = 0, hi = data.length - 1, r = -1;   // data.time — в поясе зрителя
       while (lo <= hi) { const m = (lo + hi) >> 1; if (data[m].time <= t) { r = m; lo = m + 1; } else hi = m - 1; }
       return r < 0 || t - data[r].time > 86400 ? null : data[r].time;
     };
@@ -1555,7 +1555,7 @@ window.MyChart = (() => {
     if (!pos || !posReady || pos.wait || !pos.fill || !data.length || !isGold()) return;
     const ts = chart.timeScale(), Y = p => candles.priceToCoordinate(p + posOff), dir = pos.side === 'BUY' ? 1 : -1;
     const now = data[data.length - 1].close - posOff, goal = pos.target > 0 ? pos.target : (now - pos.entry) * dir > 0 ? now : 0;
-    const x1 = Math.max(0, ts.logicalToCoordinate(Math.max(0, logicalOf(pos.fill))) ?? 0), x2 = Math.min(right, ts.logicalToCoordinate(data.length + 3) ?? right), ye = Y(pos.entry);
+    const x1 = Math.max(0, ts.logicalToCoordinate(Math.max(0, logicalOf(pos.fill + TZ))) ?? 0), x2 = Math.min(right, ts.logicalToCoordinate(data.length + 3) ?? right), ye = Y(pos.entry);
     if (x2 <= x1 || ye === null) return;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, right, plotH()); ctx.clip();
     const box = (p, c) => { const y = p > 0 ? Y(p) : null; if (y === null) return;
