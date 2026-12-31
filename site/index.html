@@ -2344,7 +2344,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const f = $('volfr').firstElementChild;
     if (!id) { volBig(false); volNear = false; $('volfr').textContent = ''; return; }
     if (!volNear || (f && f.dataset.id === id)) return;
-    const n = document.createElement('iframe'); n.title = 'Volume'; n.dataset.id = id; n.src = 'volume.html?embed=1&s=' + id; n.onload = volTf;
+    const n = document.createElement('iframe'); n.title = 'Volume'; n.dataset.id = id; n.src = 'volume.html?embed=1&s=' + id + '&v=' + Date.parse(document.lastModified);   // новая версия сайта — новый адрес, иначе iPhone до 10 минут берёт старый Volume из памяти
+    n.onload = volTf;
     $('volfr').replaceChildren(n);
   }
   new IntersectionObserver(e => { if (e.at(-1).isIntersecting) { volNear = true; volBox(); } }, { rootMargin: '0px 0px -110px' }).observe($('volfr'));
