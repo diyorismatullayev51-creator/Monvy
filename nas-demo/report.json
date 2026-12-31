@@ -1,0 +1,939 @@
+{
+ "kind": "backtest",
+ "symbol": "OTC_NDX",
+ "source": "Deriv public API",
+ "loaded": "2026-12-31T17:59:00.316Z",
+ "sha256": "23eb34cbdbabcfb7c24f14a4d857fe732ec78973228d2a60935c42a281c6574c",
+ "candles": {
+  "M15": [
+   14460,
+   "2025-12-29",
+   "2026-12-31"
+  ],
+  "H4": [
+   1263,
+   "2025-12-29",
+   "2026-12-31"
+  ],
+  "D1": [
+   251,
+   "2026-01-02",
+   "2026-12-30"
+  ]
+ },
+ "config": {
+  "symbol": "OTC_NDX",
+  "tf": 900000,
+  "htf": 14400000,
+  "day": 86400000,
+  "bars": 1000,
+  "htfBars": 500,
+  "dayBars": 60,
+  "minHtf": 200,
+  "wait": 21600000,
+  "maxStopAtr": 0,
+  "spread": 2,
+  "slip": 1,
+  "split": "2026-09-01",
+  "tickAge": 15000,
+  "candleAge": 120000
+ },
+ "parts": {
+  "разработка": {
+   "from": "2026-02-26",
+   "to": "2026-09-01",
+   "costs": [
+    {
+     "spread": 0,
+     "slip": 0,
+     "n": 38,
+     "win": 16,
+     "winPct": 42.1,
+     "avgR": 0.117,
+     "totalR": 4.46,
+     "maxDD": 7.3,
+     "pf": 1.19,
+     "signals": 57,
+     "cancelled": 18,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    },
+    {
+     "spread": 0.5,
+     "slip": 0.5,
+     "n": 38,
+     "win": 16,
+     "winPct": 42.1,
+     "avgR": 0.12,
+     "totalR": 4.55,
+     "maxDD": 7.17,
+     "pf": 1.2,
+     "signals": 58,
+     "cancelled": 19,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    },
+    {
+     "spread": 2,
+     "slip": 1,
+     "n": 39,
+     "win": 15,
+     "winPct": 38.5,
+     "avgR": -0.002,
+     "totalR": -0.09,
+     "maxDD": 11.17,
+     "pf": 1,
+     "signals": 58,
+     "cancelled": 18,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    },
+    {
+     "spread": 4,
+     "slip": 2,
+     "n": 39,
+     "win": 15,
+     "winPct": 38.5,
+     "avgR": -0.006,
+     "totalR": -0.25,
+     "maxDD": 11.25,
+     "pf": 0.99,
+     "signals": 58,
+     "cancelled": 18,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    }
+   ],
+   "trades": [
+    {
+     "at": "2026-02-26T16:00:00.000Z",
+     "side": "SELL",
+     "entry": 24951.35,
+     "stop": 25370.56,
+     "target": 24384.35,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.353
+    },
+    {
+     "at": "2026-03-03T18:00:00.000Z",
+     "side": "SELL",
+     "entry": 24604.15,
+     "stop": 24696.51,
+     "target": 24318.35,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.011
+    },
+    {
+     "at": "2026-03-04T07:15:00.000Z",
+     "side": "SELL",
+     "entry": 24548.7,
+     "stop": 24820.57,
+     "target": 24004.95,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.004
+    },
+    {
+     "at": "2026-03-04T12:30:00.000Z",
+     "side": "SELL",
+     "entry": 24800.8,
+     "stop": 24865.2,
+     "target": 24577.4,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.016
+    },
+    {
+     "at": "2026-03-09T08:00:00.000Z",
+     "side": "SELL",
+     "entry": 24290.1,
+     "stop": 24898.95,
+     "target": 23072.41,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.002
+    },
+    {
+     "at": "2026-03-12T08:00:00.000Z",
+     "side": "SELL",
+     "entry": 24849,
+     "stop": 25159.32,
+     "target": 24289.15,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.798
+    },
+    {
+     "at": "2026-03-19T08:45:00.000Z",
+     "side": "SELL",
+     "entry": 24415.8,
+     "stop": 24974.16,
+     "target": 23299.08,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-03-30T13:45:00.000Z",
+     "side": "SELL",
+     "entry": 23287.9,
+     "stop": 23356.66,
+     "target": 23190.6,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-03-30T14:00:00.000Z",
+     "side": "SELL",
+     "entry": 23220.15,
+     "stop": 23357.12,
+     "target": 22946.22,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-03-30T19:00:00.000Z",
+     "side": "SELL",
+     "entry": 23049.15,
+     "stop": 23254.99,
+     "target": 22637.48,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-03-31T08:45:00.000Z",
+     "side": "SELL",
+     "entry": 23153.6,
+     "stop": 23254.57,
+     "target": 22841.15,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.01
+    },
+    {
+     "at": "2026-04-02T08:00:00.000Z",
+     "side": "SELL",
+     "entry": 23693.1,
+     "stop": 24166.32,
+     "target": 23193.75,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.006
+    },
+    {
+     "at": "2026-04-14T08:00:00.000Z",
+     "side": "BUY",
+     "entry": 25447.7,
+     "stop": 24909.75,
+     "target": 26523.61,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-14T14:15:00.000Z",
+     "side": "BUY",
+     "entry": 25555.15,
+     "stop": 24909.6,
+     "target": 26846.25,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-15T13:30:00.000Z",
+     "side": "BUY",
+     "entry": 25826.1,
+     "stop": 25770.45,
+     "target": 25937.39,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-04-15T14:30:00.000Z",
+     "side": "BUY",
+     "entry": 25911.15,
+     "stop": 25769.5,
+     "target": 26194.45,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-15T20:00:00.000Z",
+     "side": "BUY",
+     "entry": 26163.35,
+     "stop": 25769.23,
+     "target": 26951.59,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-16T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 26290.6,
+     "stop": 25768.87,
+     "target": 27334.07,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-04-27T10:45:00.000Z",
+     "side": "BUY",
+     "entry": 27293.1,
+     "stop": 26988.22,
+     "target": 27902.86,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.003
+    },
+    {
+     "at": "2026-04-29T20:00:00.000Z",
+     "side": "BUY",
+     "entry": 27130.95,
+     "stop": 27016.62,
+     "target": 27314.25,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-30T06:45:00.000Z",
+     "side": "BUY",
+     "entry": 27101.9,
+     "stop": 27016.32,
+     "target": 27201.95,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-30T07:15:00.000Z",
+     "side": "BUY",
+     "entry": 27121.1,
+     "stop": 27016.35,
+     "target": 27314.25,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-04-30T11:30:00.000Z",
+     "side": "BUY",
+     "entry": 27280.3,
+     "stop": 27017.03,
+     "target": 27806.84,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-05-04T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 27781.3,
+     "stop": 27664.58,
+     "target": 28014.75,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.009
+    },
+    {
+     "at": "2026-05-04T11:00:00.000Z",
+     "side": "BUY",
+     "entry": 27682.3,
+     "stop": 27536.02,
+     "target": 27974.86,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.007
+    },
+    {
+     "at": "2026-05-04T17:30:00.000Z",
+     "side": "BUY",
+     "entry": 27622.75,
+     "stop": 27495.78,
+     "target": 27815.85,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.521
+    },
+    {
+     "at": "2026-05-05T09:00:00.000Z",
+     "side": "BUY",
+     "entry": 27800.3,
+     "stop": 27498.49,
+     "target": 28403.93,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-05-06T10:15:00.000Z",
+     "side": "BUY",
+     "entry": 28362.4,
+     "stop": 27984.58,
+     "target": 29118.05,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-05-08T16:30:00.000Z",
+     "side": "BUY",
+     "entry": 29032.75,
+     "stop": 28748.13,
+     "target": 29601.99,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-05-11T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 29226.15,
+     "stop": 28748.9,
+     "target": 30180.64,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.002
+    },
+    {
+     "at": "2026-05-13T08:00:00.000Z",
+     "side": "BUY",
+     "entry": 29244.2,
+     "stop": 28630.58,
+     "target": 30471.43,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.002
+    },
+    {
+     "at": "2026-05-20T16:00:00.000Z",
+     "side": "BUY",
+     "entry": 29200.4,
+     "stop": 28911.82,
+     "target": 29627.85,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.481
+    },
+    {
+     "at": "2026-05-22T13:45:00.000Z",
+     "side": "BUY",
+     "entry": 29447,
+     "stop": 29036.7,
+     "target": 30267.6,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-05-29T13:30:00.000Z",
+     "side": "BUY",
+     "entry": 30269.1,
+     "stop": 30221.75,
+     "target": 30363.8,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-05-29T13:45:00.000Z",
+     "side": "BUY",
+     "entry": 30296.55,
+     "stop": 30221.29,
+     "target": 30447.07,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-05-29T14:00:00.000Z",
+     "side": "BUY",
+     "entry": 30386.25,
+     "stop": 30221.09,
+     "target": 30716.56,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.006
+    },
+    {
+     "at": "2026-05-29T19:45:00.000Z",
+     "side": "BUY",
+     "entry": 30318.25,
+     "stop": 30226.47,
+     "target": 30468.25,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-06-01T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 30511.3,
+     "stop": 30225.99,
+     "target": 31081.92,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.004
+    },
+    {
+     "at": "2026-06-12T12:00:00.000Z",
+     "side": "BUY",
+     "entry": 29562.8,
+     "stop": 28541.24,
+     "target": 30643.45,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.058
+    },
+    {
+     "at": "2026-06-18T16:15:00.000Z",
+     "side": "BUY",
+     "entry": 30312.95,
+     "stop": 30031.96,
+     "target": 30650.7,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-06-22T06:30:00.000Z",
+     "side": "BUY",
+     "entry": 30387.75,
+     "stop": 30035.2,
+     "target": 30756.35,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.673
+    },
+    {
+     "at": "2026-06-25T08:00:00.000Z",
+     "side": "BUY",
+     "entry": 29851.7,
+     "stop": 28958.34,
+     "target": 30756.35,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.001
+    },
+    {
+     "at": "2026-06-30T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 29864.2,
+     "stop": 29685.53,
+     "target": 30358.95,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.006
+    },
+    {
+     "at": "2026-07-06T18:15:00.000Z",
+     "side": "BUY",
+     "entry": 29703.35,
+     "stop": 29539.87,
+     "target": 30042.35,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.55
+    },
+    {
+     "at": "2026-07-07T07:30:00.000Z",
+     "side": "BUY",
+     "entry": 29476.4,
+     "stop": 29388.54,
+     "target": 29810.45,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.011
+    },
+    {
+     "at": "2026-07-10T09:45:00.000Z",
+     "side": "BUY",
+     "entry": 29594,
+     "stop": 29501.43,
+     "target": 29810.45,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.011
+    },
+    {
+     "at": "2026-07-10T15:30:00.000Z",
+     "side": "BUY",
+     "entry": 29756.55,
+     "stop": 29494.27,
+     "target": 30042.35,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.221
+    },
+    {
+     "at": "2026-07-15T08:00:00.000Z",
+     "side": "BUY",
+     "entry": 29797,
+     "stop": 29358.81,
+     "target": 30324.55,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.008
+    },
+    {
+     "at": "2026-07-22T08:00:00.000Z",
+     "side": "SELL",
+     "entry": 28905.3,
+     "stop": 29193.16,
+     "target": 28596.35,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.073
+    },
+    {
+     "at": "2026-07-23T13:00:00.000Z",
+     "side": "SELL",
+     "entry": 28638.3,
+     "stop": 28976.58,
+     "target": 28233.75,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.196
+    },
+    {
+     "at": "2026-07-24T14:00:00.000Z",
+     "side": "SELL",
+     "entry": 28353.65,
+     "stop": 28557.84,
+     "target": 27945.27,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.005
+    },
+    {
+     "at": "2026-07-27T11:15:00.000Z",
+     "side": "SELL",
+     "entry": 28585.3,
+     "stop": 28613.83,
+     "target": 28508.9,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-07-27T11:30:00.000Z",
+     "side": "SELL",
+     "entry": 28566.9,
+     "stop": 28613.99,
+     "target": 28057.65,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-07-27T14:30:00.000Z",
+     "side": "SELL",
+     "entry": 28141.85,
+     "stop": 28553.61,
+     "target": 27318.33,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-07-28T06:15:00.000Z",
+     "side": "SELL",
+     "entry": 27750,
+     "stop": 28111.07,
+     "target": 27027.86,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.003
+    },
+    {
+     "at": "2026-08-07T20:00:00.000Z",
+     "side": "BUY",
+     "entry": 29679.45,
+     "stop": 29350.86,
+     "target": 30336.62,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-08-10T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 29815.3,
+     "stop": 29350.72,
+     "target": 30744.47,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.002
+    },
+    {
+     "at": "2026-08-27T08:00:00.000Z",
+     "side": "BUY",
+     "entry": 29414.6,
+     "stop": 29063.09,
+     "target": 29804.8,
+     "status": "open"
+    }
+   ]
+  },
+  "контроль": {
+   "from": "2026-09-01",
+   "to": "2026-12-31",
+   "costs": [
+    {
+     "spread": 0,
+     "slip": 0,
+     "n": 13,
+     "win": 3,
+     "winPct": 23.1,
+     "avgR": -0.378,
+     "totalR": -4.92,
+     "maxDD": 4.92,
+     "pf": 0.51,
+     "signals": 23,
+     "cancelled": 9,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    },
+    {
+     "spread": 0.5,
+     "slip": 0.5,
+     "n": 13,
+     "win": 3,
+     "winPct": 23.1,
+     "avgR": -0.381,
+     "totalR": -4.95,
+     "maxDD": 4.95,
+     "pf": 0.51,
+     "signals": 23,
+     "cancelled": 9,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    },
+    {
+     "spread": 2,
+     "slip": 1,
+     "n": 13,
+     "win": 3,
+     "winPct": 23.1,
+     "avgR": -0.384,
+     "totalR": -5,
+     "maxDD": 5,
+     "pf": 0.5,
+     "signals": 23,
+     "cancelled": 9,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    },
+    {
+     "spread": 4,
+     "slip": 2,
+     "n": 13,
+     "win": 3,
+     "winPct": 23.1,
+     "avgR": -0.39,
+     "totalR": -5.07,
+     "maxDD": 5.07,
+     "pf": 0.5,
+     "signals": 23,
+     "cancelled": 9,
+     "unfinished": 1,
+     "byM1": 1,
+     "worstCase": 0
+    }
+   ],
+   "trades": [
+    {
+     "at": "2026-09-03T16:00:00.000Z",
+     "side": "BUY",
+     "entry": 29458.85,
+     "stop": 29051.21,
+     "target": 30027.15,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.002
+    },
+    {
+     "at": "2026-09-15T16:00:00.000Z",
+     "side": "SELL",
+     "entry": 29026.25,
+     "stop": 29172.4,
+     "target": 28811.1,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-09-16T08:15:00.000Z",
+     "side": "SELL",
+     "entry": 29045.1,
+     "stop": 29171.38,
+     "target": 28904.85,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.008
+    },
+    {
+     "at": "2026-09-17T08:00:00.000Z",
+     "side": "SELL",
+     "entry": 29218.5,
+     "stop": 29266.51,
+     "target": 28745.45,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.021
+    },
+    {
+     "at": "2026-09-18T20:00:00.000Z",
+     "side": "BUY",
+     "entry": 29562.05,
+     "stop": 29367.82,
+     "target": 29950.51,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-09-21T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 29802.4,
+     "stop": 29366.81,
+     "target": 30673.58,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-09-21T12:30:00.000Z",
+     "side": "BUY",
+     "entry": 29936.8,
+     "stop": 29368.48,
+     "target": 31073.45,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-10-05T20:00:00.000Z",
+     "side": "BUY",
+     "entry": 31053.75,
+     "stop": 30706.11,
+     "target": 31749.03,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-10-06T06:15:00.000Z",
+     "side": "BUY",
+     "entry": 31116.2,
+     "stop": 30706.15,
+     "target": 31936.29,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.002
+    },
+    {
+     "at": "2026-10-22T08:00:00.000Z",
+     "side": "SELL",
+     "entry": 29376.9,
+     "stop": 29936.1,
+     "target": 28258.51,
+     "status": "closed",
+     "res": "tp",
+     "r": 2
+    },
+    {
+     "at": "2026-11-02T13:00:00.000Z",
+     "side": "SELL",
+     "entry": 28605.9,
+     "stop": 28670.92,
+     "target": 28097.45,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.047
+    },
+    {
+     "at": "2026-11-02T14:30:00.000Z",
+     "side": "SELL",
+     "entry": 28591,
+     "stop": 28710.79,
+     "target": 28097.45,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.008
+    },
+    {
+     "at": "2026-11-02T16:00:00.000Z",
+     "side": "SELL",
+     "entry": 28636.15,
+     "stop": 28760.72,
+     "target": 28503.65,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-11-02T17:00:00.000Z",
+     "side": "SELL",
+     "entry": 28570.95,
+     "stop": 28760.27,
+     "target": 28097.45,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-11-02T20:00:00.000Z",
+     "side": "SELL",
+     "entry": 28232.15,
+     "stop": 28761.67,
+     "target": 27173.11,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-11-03T07:15:00.000Z",
+     "side": "SELL",
+     "entry": 28074.65,
+     "stop": 28761.92,
+     "target": 26700.11,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.001
+    },
+    {
+     "at": "2026-11-05T16:00:00.000Z",
+     "side": "SELL",
+     "entry": 27305.8,
+     "stop": 28350.98,
+     "target": 25215.45,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-11-06T07:15:00.000Z",
+     "side": "SELL",
+     "entry": 26842.9,
+     "stop": 28350.64,
+     "target": 23827.42,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.001
+    },
+    {
+     "at": "2026-11-13T16:00:00.000Z",
+     "side": "SELL",
+     "entry": 27798.45,
+     "stop": 28502.16,
+     "target": 27026.4,
+     "status": "closed",
+     "res": "tp",
+     "r": 1.097
+    },
+    {
+     "at": "2026-11-17T09:30:00.000Z",
+     "side": "SELL",
+     "entry": 27064.3,
+     "stop": 27743.98,
+     "target": 25704.94,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.001
+    },
+    {
+     "at": "2026-11-19T20:00:00.000Z",
+     "side": "SELL",
+     "entry": 26933.45,
+     "stop": 27769.31,
+     "target": 25261.73,
+     "status": "cancel"
+    },
+    {
+     "at": "2026-11-20T07:15:00.000Z",
+     "side": "SELL",
+     "entry": 26280.4,
+     "stop": 27768.52,
+     "target": 23304.15,
+     "status": "closed",
+     "res": "sl",
+     "r": -1.001
+    },
+    {
+     "at": "2026-12-30T20:00:00.000Z",
+     "side": "SELL",
+     "entry": 27502.55,
+     "stop": 27938.68,
+     "target": 26624.5,
+     "status": "open"
+    }
+   ]
+  }
+ }
+}
