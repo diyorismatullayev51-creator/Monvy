@@ -4,6 +4,10 @@
    пузыри крупных сделок, поглощение, футпринт (цифры) при приближении. */
 (() => {
   'use strict';
+  // embed — Volume внизу страницы «Графики»: шапки нет, оповещения и цены ведёт сама страница
+  const embed = new URLSearchParams(location.search).has('embed');
+  const desk = embed ? { tick() {}, init() {}, route() {} } : MonvyDesk;
+  if (embed) { document.documentElement.classList.add('embed'); document.querySelector('.bar').append(document.getElementById('help')); }
   let pair = new URLSearchParams(location.search).get('s');
   try { pair ||= localStorage.getItem('monvy-pair') || localStorage.getItem('monvy-vol-sym'); } catch {}
   if (!['btc','eth','xau'].includes(pair)) pair = 'xau';
@@ -821,7 +825,7 @@
       if(sock!==ws)return;
       let m;try{m=JSON.parse(ev.data).data||{};}catch{return;}
       if(m.s && m.s!==SYM)return;
-      if(m.e==='aggTrade'||m.e==='kline')MonvyDesk.tick(pair,+(m.p??m.k?.c),m.T??m.E);
+      if(m.e==='aggTrade'||m.e==='kline')desk.tick(pair,+(m.p??m.k?.c),m.T??m.E);
       if (m.e === 'aggTrade' || m.e === 'kline') lastLive = Date.now();
       if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p, q: +m.q, buy: !m.m, a: m.a });
       else if (m.e === 'kline') onKline(m.k);
@@ -860,7 +864,7 @@
       const loadHist = () => GoldFeed.candles('1m',5000).then(k => { hist = k.map(x => ({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4]})); }).catch(() => {});
       GoldFeed.subscribe(q=>{
         if (q.generation !== gen) { gen = q.generation; loadHist(); }
-        if(q.kind==='live')MonvyDesk.tick('xau',+q.value,q.last*1000);
+        if(q.kind==='live')desk.tick('xau',+q.value,q.last*1000);
         $('mt-volume').textContent = q.status;
         $('mt-volume').dataset.feed = q.kind;
         const live = GoldFeed.minutes(), from = live.length ? live[0].t : Infinity;
@@ -890,7 +894,7 @@
     } catch (e) { $('st').textContent = 'Нет истории Binance · повтор через 12 с';setTimeout(()=>init(true),12000); }
   }
   window.addEventListener('resize', resize);
-  MonvyDesk.init({clock:()=>[bars.at(-1)?.t,tf*M1]});MonvyDesk.route('volume',pair);
+  desk.init({clock:()=>[bars.at(-1)?.t,tf*M1]});desk.route('volume',pair);
   resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init
   window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
 })();
