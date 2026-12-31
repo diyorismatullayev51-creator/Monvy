@@ -96,12 +96,12 @@ function show(item,archive){
 }
 // Цены прямо с телефона: пригодятся, если биржа не пускает сервер
 const coin=s=>fetch('https://data-api.binance.vision/api/v3/aggTrades?limit=1&symbol='+s,{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).then(x=>({t:x[0].T,p:Number(x[0].p)})).catch(()=>null);
-const gold=()=>new Promise(done=>{
+const deriv=symbol=>new Promise(done=>{
  let ws;const end=v=>{clearTimeout(timer);done(v);try{ws.close();}catch{}},timer=setTimeout(()=>end(null),3500);
- try{ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');ws.onopen=()=>ws.send(JSON.stringify({ticks:'frxXAUUSD',subscribe:1}));ws.onerror=()=>end(null);
- ws.onmessage=e=>{try{const j=JSON.parse(e.data);end(j.tick?.symbol==='frxXAUUSD'?{t:j.tick.epoch*1000,p:j.tick.quote}:null);}catch{end(null);}};}catch{end(null);}
+ try{ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');ws.onopen=()=>ws.send(JSON.stringify({ticks:symbol,subscribe:1}));ws.onerror=()=>end(null);
+ ws.onmessage=e=>{try{const j=JSON.parse(e.data);end(j.tick?.symbol===symbol?{t:j.tick.epoch*1000,p:j.tick.quote}:null);}catch{end(null);}};}catch{end(null);}
 });
-async function quotes(){const [XAUUSD,BTCUSDT,ETHUSDT]=await Promise.all([gold(),coin('BTCUSDT'),coin('ETHUSDT')]);return {XAUUSD,BTCUSDT,ETHUSDT};}
+async function quotes(){const [XAUUSD,NAS100,BTCUSDT,ETHUSDT]=await Promise.all([deriv('frxXAUUSD'),deriv('OTC_NDX'),coin('BTCUSDT'),coin('ETHUSDT')]);return {XAUUSD,NAS100,BTCUSDT,ETHUSDT};}
 async function run(question){
  if(busy)return;
  const login=!el('gate').hidden,rev=session;

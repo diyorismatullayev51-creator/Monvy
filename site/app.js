@@ -21,7 +21,7 @@ window.MonvyApp = (() => {
     chf: { t: 'USDCHF', n: 'Доллар / франк', s: 'frxUSDCHF', d: 5, c: 'fx', cur: ['USD', 'CHF'] },
     btc: { t: 'BTCUSDT', n: 'Биткоин', d: 2, c: 'crypto', cur: ['USD'] },
     eth: { t: 'ETHUSDT', n: 'Эфириум', d: 2, c: 'crypto', cur: ['USD'] },
-    nas: { t: 'NAS100', n: 'Насдак 100', s: 'OTC_NDX', d: 1, c: 'index', cur: ['USD'] },
+    nas: { t: 'NAS100', n: 'Насдак 100', s: 'OTC_NDX', d: 2, c: 'index', cur: ['USD'] },
   };
   const CATS = { all: 'Все', metal: 'Металлы', fx: 'Форекс', crypto: 'Крипто', index: 'Индексы' };
   const bar = (a, b, c) => `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="${a}"/><path d="M13 16h18l4 12H9z" fill="${b}"/><path d="M16 19.5h12l1.8 5.5H14.2z" fill="${c}"/></svg>`;
@@ -55,6 +55,7 @@ window.MonvyApp = (() => {
   function quote(id, q) {
     if (!Object.hasOwn(M, id)) return;
     Q[id] = { ...Q[id], ...q };
+    if (id === 'nas' && q.live) { clearTimeout(nasDim); nasDim = setTimeout(() => { if (page === 'chart') head(); }, 15100); }
     if (!painting) painting = setTimeout(() => { painting = 0; paint(); }, 120);
   }
   let ws = null, wsKey = '', wsWait = 1000, wsTimer = 0, histAt = 0;
@@ -225,15 +226,18 @@ window.MonvyApp = (() => {
   }
   let layoutDirty = true;
 
+  // Зелёная точка: только по свежему тику этой пары. У NAS100 гаснет через 15 секунд тишины.
+  const alive = id => { const q = Q[id]; return !!q && !!q.live && now() - q.at < (id === 'nas' ? 15000 : 30000); };
+  let nasDim = 0;
   // ── График: шапка ──
   function head() {
-    const m = M[chartId], q = Q[chartId], c = chg(chartId), own = ['xau', 'btc', 'eth'].includes(chartId);
+    const m = M[chartId], q = Q[chartId], c = chg(chartId), own = ['xau', 'btc', 'eth', 'nas'].includes(chartId);
     $('ch-ic').innerHTML !== undefined && $('ch-ic').dataset.id !== chartId && ($('ch-ic').dataset.id = chartId, $('ch-ic').innerHTML = ICON[chartId]);
     if (!own) $('q-px').textContent = m ? price(chartId) : '—';
     const diff = q && q.p > 0 && Number.isFinite(c) ? q.p - q.p / (1 + c / 100) : NaN;
     $('ch-chg').textContent = Number.isFinite(diff) ? q.p >= 10000 ? pct(c) : `${diff >= 0 ? '+' : '−'}${num(Math.abs(diff), Math.min(M[chartId].d, 5))} (${pct(c)})` : '';
     $('ch-chg').className = side(c);
-    $('ch-dot').className = q && q.live && now() - q.at < 30000 ? 'on' : '';
+    $('ch-dot').className = alive(chartId) ? 'on' : '';
     $('ch-star').setAttribute('aria-pressed', picked.includes(chartId)); $('ch-star').hidden = !m; cards();
   }
   // Переключатели в Настройках повторяют кнопки графика
@@ -243,7 +247,7 @@ window.MonvyApp = (() => {
     document.querySelectorAll('#whl-p [data-w]').forEach(b => {
       const id = b.dataset.w, c = M[id] ? chg(id) : NaN, q = Q[id], set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
       set(b.querySelector('.wp'), M[id] ? price(id) : 'TradingView'); set(b.querySelector('em'), pct(c)); b.querySelector('em').className = side(c);
-      b.querySelector('i:not(.mic,.fl)').className = q && q.live && now() - q.at < 30000 ? 'on' : '';
+      b.querySelector('i:not(.mic,.fl)').className = alive(id) ? 'on' : '';
     });
   }
   function chart(id) { chartId = id; if (page === 'chart') { feed(); head(); } }

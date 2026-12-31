@@ -162,7 +162,7 @@ window.MyChart = (() => {
     const panes = [[chart, host], [vchart, opts.volHost], [dchart, opts.deltaHost]].filter(x => x[0]);
     let syncing = false;
     panes.forEach(([a, ha]) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
-      if (syncing || !r || !ha.clientWidth) return;
+      if (syncing || !r || !ha.clientWidth || (a !== chart && deriv() && !gvol.size)) return;   // пустая панель объёма не сдвигает свечи
       syncing = true;
       panes.forEach(([b, hb]) => { if (b !== a && hb.clientWidth) b.timeScale().setVisibleLogicalRange(r); });
       syncing = false;
@@ -240,25 +240,30 @@ window.MyChart = (() => {
     }
     load(sym,tf);
   }
-  const gold = () => sym === 'XAUUSD';
-  // Оценка объёма золота: путь цены по мелким свечам Deriv. Только для панели объёма — сигналы её не используют.
+  // Свечи Deriv: золото идёт из GoldFeed, NAS100 — из своего NasFeed. Binance для них не запрашивается.
+  const nas = () => sym === 'NAS100';
+  const deriv = () => sym === 'XAUUSD' || nas();
+  const feed = () => nas() ? NasFeed : GoldFeed;
+  // Оценка объёма золота и расчётная активность NAS100: путь цены по мелким свечам Deriv. Только для панели объёма — сигналы её не используют.
   const GSUB = { '1m': '1m', '5m': '1m', '15m': '1m', '1h': '5m', '4h': '15m', '1d': '1h' };
   let gsub = [], gvol = new Map(), gabs = new Set();
-  const vol = i => gold() ? gvol.get(data[i].t) ?? null : data[i].vol;
+  const vol = i => deriv() ? gvol.get(data[i].t) ?? null : data[i].vol;
   function goldVol() {
     const ms = TF_MS[tf], rows = [];
     for (const x of gsub) {
-      const t = Math.floor(x.t / ms) * ms, b = rows[rows.length - 1], v = GoldFeed.path(x);
+      const t = Math.floor(x.t / ms) * ms, b = rows[rows.length - 1], v = feed().path(x);
       if (b && b.t === t) { b.h = Math.max(b.h, x.h); b.l = Math.min(b.l, x.l); b.c = x.c; b.v += v; } else rows.push({ t, o: x.o, h: x.h, l: x.l, c: x.c, v });
     }
     if (GSUB[tf] !== tf) rows.shift();                  // первая свеча собрана не целиком
-    gvol = new Map(rows.map(b => [b.t, b.v])); gabs = new Set(GoldFeed.absorbed(rows).map(m => rows[m.i].t));
+    gvol = new Map(rows.map(b => [b.t, b.v])); gabs = new Set(nas() ? [] : GoldFeed.absorbed(rows).map(m => rows[m.i].t));   // по NAS100 поглощение подтвердить нечем
   }
   async function loadGoldVol(my) {
     try {
-      const k = await GoldFeed.candles(GSUB[tf], 5000);
-      if (my !== token || !gold()) return;
-      gsub = k.map(x => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })); goldVol(); setVolume(); redraw();
+      const k = await feed().candles(GSUB[tf], 5000);
+      if (my !== token || !deriv()) return;
+      gsub = k.map(x => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })); goldVol();
+      const view = chart.timeScale().getVisibleLogicalRange(); setVolume();
+      if (view && vchart && opt.volHost.clientWidth) vchart.timeScale().setVisibleLogicalRange(view); redraw();
     } catch (e) { /* панель останется пустой до следующей загрузки */ }
   }
   function goldVolTick(ms, p) {
@@ -269,13 +274,14 @@ window.MyChart = (() => {
     goldVol();
   }
   function streamGold(my) {
-    let generation = GoldFeed.state.generation, seen = 0, prior = null;
-    unsubscribeGold = GoldFeed.subscribe(q => {
-      if (my !== token || !gold()) return;
+    let generation = feed().state.generation, seen = 0, prior = null;
+    unsubscribeGold = feed().subscribe(q => {
+      if (my !== token || !deriv()) return;
       onStatus(q.kind);
       if (generation !== q.generation) {
         const wasLoaded = generation > 0;
         generation = q.generation;
+        if (nas()) { backfill(my); return; }
         if (wasLoaded && q.last && q.last*1000 >= data.at(-1).t + TF_MS[tf]) { load(sym, tf); return; }
         if (wasLoaded) loadGoldVol(my);
       }
@@ -290,6 +296,23 @@ window.MyChart = (() => {
       if (applyBar(bar)) { if (t > old.t) setVolume(); emit(); redraw(); }
     });
   }
+  // NAS100 после обрыва: догружаем пропущенные свечи и объединяем по времени, масштаб и место на графике не трогаем
+  async function backfill(my) {
+    const last = data.at(-1), n = last ? Math.ceil((Date.now() - last.t) / TF_MS[tf]) + 3 : 0;
+    if (n > 1000) { load(sym, tf); return; }
+    try {
+      const got = await NasFeed.candles(tf, Math.max(5, n), true);
+      if (my !== token || !data.length) return;
+      const old = data, first = old[0].t;
+      const next = NasFeed.merge(old.map(b => [b.t, b.open, b.high, b.low, b.close, 0, 0, 0, 0, 0]), got.filter(k => k[0] >= first)).map(toBar);
+      loadGoldVol(my);
+      if (next.length === old.length && next.every((b, i) => ['t', 'open', 'high', 'low', 'close'].every(k => b[k] === old[i][k]))) return;
+      const ts = chart.timeScale(), view = ts.getVisibleLogicalRange(), grew = next.length - old.length;
+      data = next; candles.setData(data.map(candle)); setVolume(); setEma(); setVwap();
+      if (view && grew) { const d = view.to >= old.length - 1 ? grew : 0; ts.setVisibleLogicalRange({ from: view.from + d, to: view.to + d }); }
+      emit(); if (show.ict) analyze(); redraw();
+    } catch (e) { /* следующая попытка — при новом подключении или загрузке графика */ }
+  }
   async function load(symbol, interval) {
     if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
     if(symbol!==sym || interval!==tf)retries=0;
@@ -300,7 +323,7 @@ window.MyChart = (() => {
     clearAll();
     onStatus('load');
     try {
-      const [kl, day] = gold() ? [await GoldFeed.candles(tf,1000),{}] : await Promise.all([
+      const [kl, day] = deriv() ? [await feed().candles(tf,1000),{}] : await Promise.all([
         getJson(`${rest(sym)}/klines?symbol=${sym}&interval=${tf}&limit=1000`, ms),
         getJson(`${rest(sym)}/ticker/24hr?symbol=${sym}`, ms),
       ]);
@@ -323,7 +346,7 @@ window.MyChart = (() => {
       emit();
       onStatus('ready');
       if (show.ict) analyze();
-      if (gold()) { streamGold(my); loadGoldVol(my); } else connect(my);
+      if (deriv()) { streamGold(my); loadGoldVol(my); } else connect(my);
     } catch (e) {
       if (my !== token) return;
       if (FALLBACK[sym]) { markBad(); onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
@@ -357,7 +380,7 @@ window.MyChart = (() => {
   // поток не открывается совсем. Тогда раз в 3 с догружаем последние свечи обычным запросом.
   let lastMsg = 0, lastPoll = 0, polling = false;
   async function poll() {
-    if (gold()) return;
+    if (deriv()) return;
     const last = data[data.length - 1];
     if (polling || !last || !sym || document.hidden) return;
     polling = true;
@@ -384,7 +407,7 @@ window.MyChart = (() => {
   // ── Плавная живая свеча: тело и тени последней свечи доезжают до новой цены за ~0.2 с, а не прыгают ──
   let smooth = null, smoothRaf = 0;
   function smoothTo(b) {
-    if (isGold()) { candles.update(candle(b)); return; }
+    if (isGold() || nas()) { candles.update(candle(b)); return; }
     if (!smooth || smooth.t !== b.t) smooth = { t: b.t, c: b.close, h: b.high, l: b.low };
     smooth.b = b;
     if (!smoothRaf) smoothRaf = requestAnimationFrame(smoothStep);
@@ -432,7 +455,7 @@ window.MyChart = (() => {
     const y = b && candles ? candles.priceToCoordinate(b.close) : null;
     const pane = host.clientHeight - (chart ? chart.timeScale().height() : 0);
     if (!b || y === null || !host.clientWidth || y < 0 || y > pane) { cdEl.hidden = true; return; }
-    const live = Date.now() >= b.t && Date.now() < b.t + TF_MS[tf] && !(gold() && GoldFeed.state.kind !== 'live');
+    const live = Date.now() >= b.t && Date.now() < b.t + TF_MS[tf] && !(deriv() && feed().state.kind !== 'live');
     const left = Math.ceil((b.t + TF_MS[tf] - Date.now()) / 1000);
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, z = n => String(n).padStart(2, '0');
     const [whole, frac] = candles.priceFormatter().format(b.close).split('.');
@@ -460,7 +483,7 @@ window.MyChart = (() => {
   });
 
   function connect(my) {
-    if (gold()) return;
+    if (deriv()) return;
     if (my !== token) return;
     const s = sym.toLowerCase();
     let opened = false;
@@ -512,7 +535,7 @@ window.MyChart = (() => {
   }
 
   async function ensureFootprint(from, to) {
-    if (gold()) return;
+    if (deriv()) return;
     const need = [];
     for (let i = Math.max(from, to - 40); i <= to; i++) {
       const t = data[i].t;
@@ -666,18 +689,18 @@ window.MyChart = (() => {
   // split — покупки вверх (зелёные), продажи вниз (красные); delta — покупки минус продажи; total — весь объём
   function volBar(i) {
     const b = data[i], a = volA(i);
-    if (gold()) return vol(i) === null ? { time: b.time } : { time: b.time, value: vol(i), color: gabs.has(b.t) ? '#8b6cff' : `rgba(${b.close >= b.open ? C.buy : C.sell},${a})` };
+    if (deriv()) return vol(i) === null ? { time: b.time } : { time: b.time, value: vol(i), color: gabs.has(b.t) ? '#8b6cff' : `rgba(${b.close >= b.open ? C.buy : C.sell},${a})` };
     if (vmode === 'split') return { time: b.time, value: -(b.vol - b.buy), color: `rgba(${C.sell},${a})` };
     if (vmode === 'delta') { const d = 2 * b.buy - b.vol; return { time: b.time, value: d, color: `rgba(${d >= 0 ? C.buy : C.sell},${a})` }; }
     return { time: b.time, value: b.vol, color: `rgba(${b.close >= b.open ? C.buy : C.sell},${a})` };
   }
   function buyBar(i) {
     const b = data[i];
-    return vmode === 'split' && !gold() ? { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` } : { time: b.time };
+    return vmode === 'split' && !deriv() ? { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` } : { time: b.time };
   }
   function maPoint(i) {
     const m = ma(i);
-    return (vmode === 'total' || gold()) && m !== null ? { time: data[i].time, value: m } : null;
+    return (vmode === 'total' || deriv()) && m !== null ? { time: data[i].time, value: m } : null;
   }
   // EMA 50 (фиолетовая) и EMA 200 (белая)
   let e1 = [], e2 = [];
@@ -760,7 +783,7 @@ window.MyChart = (() => {
     finally { dayBusy = false; }
   }
   function drawDay(right, from, to) {
-    if (gold()) return;
+    if (deriv()) return;
     if (!show.day || !data.length) return;
     ensureDay();
     const last = data[data.length - 1], today = dayOf(last.t);
@@ -917,7 +940,7 @@ window.MyChart = (() => {
       return r < 0 || t - data[r].time > 86400 ? null : data[r].time;
     };
     const tm = [];
-    trMarks.forEach(x => {
+    if (isGold()) trMarks.forEach(x => {   // сделки золотого бота — только на графике золота
       const a = x.fill && snap(x.fill), z = x.closed && snap(x.closed);
       if (a) tm.push({ time: a, position: 'inBar', shape: 'circle', color: '#22c55e', text: 'Вход', size: 2 });
       // выход: красный только при стопе; тейк и «50/50» (безубыток) — зелёные
@@ -995,7 +1018,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${isGold() ? sym : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · ${gold() ? "Deriv" : "Binance"} <i class="lgdot"></i>${!gold() && /^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${isGold() ? sym : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · ${deriv() ? "Deriv" : "Binance"} <i class="lgdot"></i>${!deriv() && /^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {
@@ -1006,7 +1029,7 @@ window.MyChart = (() => {
       const d = 2 * b.buy - b.vol, ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
       dlegend.innerHTML = `Дельта <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b> <span style="color:#a78bfa">CVD ${ex(cvd[i] || 0)}</span>`;
     }
-    if (vlegend && gold()) {
+    if (vlegend && deriv()) {
       const k = hover >= 0 && hover < data.length ? i : Math.max(0, i - 1), v = vol(k), m = ma(k);   // без наведения — последняя закрытая свеча
       vlegend.innerHTML = v === null ? '' : gabs.has(data[k].t) ? '<b style="color:#8b6cff">Поглощение</b>' : m ? `<b>${(v / m).toFixed(1)}×</b> <span>к среднему</span>` : '';
     } else if (vlegend) {
@@ -1049,7 +1072,7 @@ window.MyChart = (() => {
     }, 300);
   }
   function drawProfile(from, to, right) {
-    if (gold()) return;
+    if (deriv()) return;
     const h = host.clientHeight;
     if (!show.vp || to <= from) return;
     ensureVp(from, to);
@@ -1227,7 +1250,7 @@ window.MyChart = (() => {
   async function bars(symbol, interval, limit) {
     const key = symbol + '|' + interval, c = htfCache.get(key);
     if (c && Date.now() - c.at < 60e3) return c.bars;
-    const kl = symbol === "XAUUSD" ? await GoldFeed.candles(interval,limit) : await getJson(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+    const kl = symbol === "XAUUSD" ? await GoldFeed.candles(interval,limit) : symbol === "NAS100" ? await NasFeed.candles(interval,limit) : await getJson(`${rest(symbol)}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
     if (!Array.isArray(kl)) throw new Error('bad data');
     const out = kl.map(toBar);
     htfCache.set(key, { at: Date.now(), bars: out });
@@ -1301,7 +1324,7 @@ window.MyChart = (() => {
 
   // CVD к ICT-идее: куда шла дельта последних закрытых свечей — в сторону сделки или против. Только подсказка, на сигнал бота не влияет.
   function addCvdCheck(r) {
-    if (gold()) return r;
+    if (deriv()) return r;
     const dir = r && (r.trade ? r.trade.dir : (r.bias && r.bias.dir));
     if (!r || !dir || !cvd.length || data.length < 12) return r;
     const N = tf === '1m' ? 5 : tf === '5m' ? 3 : 2, i = data.length - 2;     // data[n−1] ещё не закрыта
@@ -1309,6 +1332,18 @@ window.MyChart = (() => {
     const d = cvd[i] - cvd[i - N], agree = Math.sign(d) === (dir > 0 ? 1 : -1);
     r.checks = [...r.checks, { ok: agree, text: `CVD за ${N} св.: ${agree ? 'в сторону сделки' : 'против сделки'} (только подсказка)` }];
     return r;
+  }
+
+  // NAS100: только разметка по правилам ICT. Считаем по закрытым свечам обоих таймфреймов, поэтому метки задним числом не появляются.
+  // Вход, стоп и тейк не предлагаем: на этом инструменте правила не проверены, сделок бота по нему нет.
+  function nasAnalysis(h, d, htf) {
+    const now = Date.now(), done = (a, f) => a.filter(b => b.t + (TF_MS[f] || 7 * 864e5) <= now);
+    const b = done(data, tf), big = done(h, htf);
+    if (b.length < 50) return { checks: [{ ok: false, text: `Закрытых свечей ${b.length}, для разметки нужно 50` }], head: 'NAS100: мало истории для анализа', trade: null, zones: [], levels: [], events: [], sweeps: [], price: b.length ? b[b.length - 1].close : 0, fmt: v => v.toFixed(1) };
+    const r = ICT.analyze(b, big, d, { htfName: HTF_NAME[htf] });
+    const a = ICT.atr(b), st = ICT.structure(b, a), sw = ICT.sweeps(b, ICT.liquidity(b, a, d));
+    return { ...r, trade: null, checks: r.checks.filter(c => !c.text.startsWith('RSI(2)')), events: st.events.slice(-3), sweeps: sw.slice(-3),
+      head: `NAS100 · структура ${st.trend > 0 ? 'вверх' : st.trend < 0 ? 'вниз' : 'не определена'} · только анализ` };
   }
 
   async function analyze() {
@@ -1319,7 +1354,7 @@ window.MyChart = (() => {
     try {
       const [h, d] = await Promise.all([bars(sym, htf, 500), bars(sym, '1d', 60)]);
       if (my !== token || !show.ict) return;
-      ict = addCvdCheck(lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) })));
+      ict = nas() ? nasAnalysis(h, d, htf) : addCvdCheck(lockIdea(ICT.analyze(data, h, d, { htfName: HTF_NAME[htf], ...planOpts(sym) })));
       tradeLines();
       onIdea(ict);
       redraw();

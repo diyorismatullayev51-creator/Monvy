@@ -110,6 +110,11 @@
     return Number.isFinite(p) && p>0 && Number.isFinite(at) && at>=rule.since && now-at<15000 && at<=now+3000 &&
       (rule.direction==='up' ? p>=rule.level : rule.direction==='down' && p<=rule.level);
   }
+  // Пересечение уровня: оба тика свежие и из одного подключения. Первое значение, пауза и новое подключение только задают точку отсчёта.
+  function cross(rule,prev,next,now) {
+    if (!prev || !next || prev.gen!==next.gen || next.at-prev.at>15000 || next.at<prev.at || prev.at<rule.since) return false;
+    return hit(rule,next.p,next.at,now) && (rule.direction==='up' ? prev.p<rule.level : prev.p>rule.level);
+  }
   function periodKey(t,kind) {
     const key=tashDay(t);
     if (kind==='month') return key.slice(0,7);
@@ -141,7 +146,7 @@
     if(!items.length) throw Error('No events');
     return items;
   }
-  const api={day,hour,tashDay,midnight,duration,timeframe,heat,relative,sessions,sessionLeft,sizeLot,quote,endpoint,hit,periodKey,history,calendar};
+  const api={day,hour,tashDay,midnight,duration,timeframe,heat,relative,sessions,sessionLeft,sizeLot,quote,endpoint,hit,cross,periodKey,history,calendar};
   if(typeof module!=='undefined' && module.exports) module.exports=api;
   else root.DeskMath=api;
 })(globalThis);

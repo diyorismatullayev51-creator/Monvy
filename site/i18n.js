@@ -12,6 +12,26 @@
   // [русский, English, Türkçe]. # — любое число (порядок чисел сохраняется).
   const D = [
     ["Белый фон", "White theme", "Beyaz tema"],
+    // NAS100 на своём графике
+    ["Устарело", "Stale", "Eski"],
+    ["Deriv · рынок закрыт", "Deriv · market closed", "Deriv · piyasa kapalı"],
+    ["Deriv · нет связи", "Deriv · no connection", "Deriv · bağlantı yok"],
+    ["рынок закрыт", "market closed", "piyasa kapalı"],
+    ["нет связи", "no connection", "bağlantı yok"],
+    ["Расчётная активность по цене. Зона, профиль и VWAP — оценки", "Estimated activity from price. Zone, profile and VWAP are estimates", "Fiyattan tahmini etkinlik. Bölge, profil ve VWAP tahmindir"],
+    ["Нет данных от Deriv", "No data from Deriv", "Deriv'den veri yok"],
+    ["Нет связи. Проверьте интернет.", "No connection. Check your internet.", "Bağlantı yok. İnterneti kontrol edin."],
+    ["Deriv не отдал историю NAS100 на этом таймфрейме. Повторяю запрос.", "Deriv returned no NAS100 history for this timeframe. Retrying.", "Deriv bu zaman diliminde NAS100 geçmişi vermedi. Tekrar deneniyor."],
+    ["Volume доступен для XAUUSD, NAS100, BTCUSDT и ETHUSDT", "Volume is available for XAUUSD, NAS100, BTCUSDT and ETHUSDT", "Volume; XAUUSD, NAS100, BTCUSDT ve ETHUSDT için var"],
+    ["Расчётная активность по цене", "Estimated activity from price", "Fiyattan tahmini etkinlik"],
+    ["Оценка по движению цены", "Estimate from price movement", "Fiyat hareketinden tahmin"],
+    ["NAS100 по котировкам Deriv OTC_NDX. Сделок и биржевого объёма Nasdaq в этом потоке нет. Показана расчётная активность по цене: путь цены внутри каждой минуты в пунктах. Зона, профиль и VWAP построены по ней, это оценки. Дельты, футпринта и поглощения нет. Стратегии эти оценки не используют.", "NAS100 from Deriv OTC_NDX quotes. This feed has no Nasdaq trades or exchange volume. It shows estimated activity from price: the path of the price inside each minute, in points. The zone, profile and VWAP are built from it and are estimates. There is no delta, footprint or absorption. Strategies do not use these estimates.", "NAS100, Deriv OTC_NDX fiyatlarıyla. Bu akışta Nasdaq işlemleri ve borsa hacmi yok. Fiyattan tahmini etkinlik gösterilir: her dakika içinde fiyatın puan cinsinden yolu. Bölge, profil ve VWAP bundan hesaplanır, tahmindir. Delta, footprint ve emilim yok. Stratejiler bu tahminleri kullanmaz."],
+    ["NAS100: срабатывает, когда цена пересекает уровень. Первая цена и цена после обрыва связи не считаются.", "NAS100: fires when the price crosses the level. The first price and the price after a lost connection do not count.", "NAS100: fiyat seviyeyi geçince çalışır. İlk fiyat ve bağlantı koptuktan sonraki fiyat sayılmaz."],
+    ["NAS100: мало истории для анализа", "NAS100: not enough history for analysis", "NAS100: analiz için geçmiş yetersiz"],
+    ["Закрытых свечей #, для разметки нужно #", "Closed candles: #, # needed for marking", "Kapanmış mum: #, işaretleme için # gerekli"],
+    ["NAS100 · структура вверх · только анализ", "NAS100 · structure up · analysis only", "NAS100 · yapı yukarı · yalnızca analiz"],
+    ["NAS100 · структура вниз · только анализ", "NAS100 · structure down · analysis only", "NAS100 · yapı aşağı · yalnızca analiz"],
+    ["NAS100 · структура не определена · только анализ", "NAS100 · structure unclear · analysis only", "NAS100 · yapı belirsiz · yalnızca analiz"],
     ["Чёрный фон", "Black theme", "Siyah tema"],
     ["Фон", "Theme", "Tema"],
     // Доперевод: карта рынка, новости, сканер, журнал, статистика, Volume

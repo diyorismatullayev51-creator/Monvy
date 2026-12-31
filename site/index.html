@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=35"></script>
+<script src="i18n.js?v=36"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Monvy AI Bot</title>
@@ -192,6 +192,7 @@ body.fs-on{overflow:hidden}
 .wait[hidden]{display:none}
 #chart-card.own .wait{left:44px}
 .wait.err{color:#fca5a5}
+#chart-card.deriv .wait.err{padding-right:88px}
 
 /* Правая панель */
 
@@ -1413,14 +1414,15 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
 <script src="deriv-gold.js?v=4"></script>
-<script src="desk-math.js?v=2"></script>
-<script src="desk.js?v=4"></script>
+<script src="deriv-nas.js?v=1"></script>
+<script src="desk-math.js?v=3"></script>
+<script src="desk.js?v=5"></script>
 <script src="market-plus.js?v=3"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script src="ios-haptics.js?v=2"></script>
 <script src="liquid-tab.js?v=2"></script>
 <script src="swipe.js?v=3"></script>
-<script src="chart.js?v=60"></script>
+<script src="chart.js?v=61"></script>
 <script src="trade-view.js?v=2"></script>
 <script src="why.js?v=1"></script>
 <script src="move.js?v=1"></script>
@@ -1433,7 +1435,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     { id: 'xau', label: 'Золото', name: 'XAU/USDT',       bn: 'XAUUSDT', symbol: 'FOREXCOM:XAUUSD' },
     { id: 'btc', label: 'BTC',    name: 'BTC/USDT',       bn: 'BTCUSDT',  symbol: 'BINANCE:BTCUSDT' },
     { id: 'eth', label: 'ETH',    name: 'ETH/USDT',       bn: 'ETHUSDT',  symbol: 'BINANCE:ETHUSDT' },
-    { id: 'nas', label: 'Nasdaq', name: 'TradingView',    symbol: 'OANDA:NAS100USD' },
+    // dv — свой график по котировкам Deriv (OTC_NDX, site/deriv-nas.js). В Binance этот символ не отправляется.
+    { id: 'nas', label: 'NAS100', name: 'Deriv',          dv: 'NAS100' },
     { id: 'dxy', label: 'DXY',    name: 'TradingView',    symbol: 'TVC:DXY' },
     // Форекс: настоящие котировки через TradingView (свой график Binance для форекса недоступен)
     { id: 'eur', label: 'EURUSD', name: 'TradingView',    symbol: 'OANDA:EURUSD' },
@@ -1557,16 +1560,18 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const D2 = { day: '2-digit', month: '2-digit' }, T2 = { hour: '2-digit', minute: '2-digit' };
   const dDay = tashFmt({}), dShort = tashFmt(D2), dTime = tashFmt(T2), dBoth = tashFmt({ ...D2, ...T2 });
   const fmt = n => typeof n === 'number' ? NF2.format(n) : n.toLocaleString('ru-RU');
-  const statusText = { load: 'Загрузка…', live: 'Live', off: 'Переподключаюсь…', poll: 'Live · опрос', ready: 'Готово', error: 'Нет данных от Binance' };
+  const statusText = { load: 'Загрузка…', live: 'Live', off: 'Переподключаюсь…', poll: 'Live · опрос', ready: 'Готово', error: 'Нет данных от Binance', offline: 'Нет связи' };
   let lwReady = false;
-  const chartSymbol = () => current.id === 'xau' && view === 'own' ? 'XAUUSD' : current.bn;
+  const chartSymbol = () => current.dv || (current.id === 'xau' && view === 'own' ? 'XAUUSD' : current.bn);
+  const ownChart = () => !!(current.bn || current.dv);   // свой график, а не виджет TradingView
+  const derivChart = () => ['XAUUSD', 'NAS100'].includes(chartSymbol());
   function setStatus(st) {
     $('chart-card').classList.toggle('streaming', st==='live');
     $('status').className = 'status ' + st;
-    $('status').lastElementChild.textContent = ({closed:'Рынок закрыт',stale:'Устарело',waiting:'Ожидание'})[st] || statusText[st];
-    const w = $('wait'), shown = (st === 'load' || st === 'error') && view === 'own' && !!current.bn;
+    $('status').lastElementChild.textContent = ({closed:'Рынок закрыт',stale:'Устарело',waiting:'Ожидание'})[st] || (st === 'error' && derivChart() ? 'Нет данных от Deriv' : statusText[st]);
+    const w = $('wait'), shown = (st === 'load' || st === 'error') && view === 'own' && ownChart();
     w.hidden = !shown; w.classList.toggle('err', st === 'error');
-    if (shown) w.textContent = st === 'error' ? 'Не удалось получить данные графика. Проверьте интернет и нажмите на пару ещё раз.' : 'Загружаю график…';
+    if (shown) w.textContent = st === 'error' && current.dv ? (navigator.onLine === false ? 'Нет связи. Проверьте интернет.' : 'Deriv не отдал историю NAS100 на этом таймфрейме. Повторяю запрос.') : st === 'error' ? 'Не удалось получить данные графика. Проверьте интернет и нажмите на пару ещё раз.' : 'Загружаю график…';
   }
   const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* ── Сделка для MT5: поправка цены, лот, звук ── */
@@ -1717,7 +1722,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         else $('mt-chart-bid').textContent = q.symbol + ' · ' + q.price.toFixed(2);
         lastPx = q.price; renderBot();
         const ch = $('q-ch');
-        ch.hidden = true; if (current.id !== 'xau') MonvyApp.quote(current.id, { p: q.price, at: Date.now(), live: true });
+        ch.hidden = true; if (current.id !== 'xau' && !current.dv) MonvyApp.quote(current.id, { p: q.price, at: Date.now(), live: true });
         ch.textContent = (q.change >= 0 ? '+' : '') + q.change.toFixed(2) + '%';
         ch.className = 'ch ' + (q.change >= 0 ? 'up' : 'down');
       },
@@ -1742,7 +1747,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   });
   $('vmode').value = load('monvy-vmode') === 'split' ? 'split' : 'total';
   $('vmode').addEventListener('change', () => { save('monvy-vmode', $('vmode').value); if (lwReady) MyChart.volMode($('vmode').value); });
-  $('aib-ref').addEventListener('click', () => { if (lwReady && current.bn) MyChart.toggle('ict', true); loadAgent(); });
+  $('aib-ref').addEventListener('click', () => { if (lwReady && ownChart()) MyChart.toggle('ict', true); loadAgent(); });
   let lastPx = null;
   function renderBot() {
     const r = lastIdea && !lastIdea.error ? lastIdea : null, t = r && r.trade, spec = MT5[current.id];
@@ -1774,8 +1779,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (!b || b.dataset.tf === tf) return;
     tf = b.dataset.tf; save('monvy-tf', tf); whlT.set(tf);
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (!(current.bn && view === 'own')) drawTv();
-    if (current.bn && lwReady) { src = chartSymbol(); MyChart.load(src, tf); }
+    if (!(ownChart() && view === 'own')) drawTv();
+    if (ownChart() && lwReady) { src = chartSymbol(); MyChart.load(src, tf); }
   });
   document.querySelectorAll('.chip').forEach(c => {
     const k = 'monvy-ind-' + c.dataset.ind;
@@ -1798,14 +1803,14 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   });
   // Вид для Золота/BTC/ETH: свой график с анализом или TradingView с инструментами рисования (настоящий XAUUSD).
   // ICT — свой график (библиотека TradingView) со стратегией на нём; TradingView — настоящий форекс-график без стратегии
-  // Вид TradingView убран (пользователь: бесполезный). Виджет TradingView остаётся только для пар без своего графика (Nasdaq, DXY, форекс).
+  // Вид TradingView убран (пользователь: бесполезный). Виджет TradingView остаётся только для пар без своего графика (DXY, форекс).
   let view = 'own';
   $('view2').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.v === 'own') location.hash = '#chart'; else if (b.dataset.v !== 'ideas') $('view').querySelector(`[data-v="${b.dataset.v}"]`).click(); });
   $('view').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b && b.dataset.v === 'ideas') { location.hash = '#ideas'; return; }
-    if (b && b.dataset.v === 'vol') { if (!['xau','btc','eth'].includes(current.id)) return alert('Volume доступен для XAUUSD, BTCUSDT и ETHUSDT'); location.href = 'volume.html?s=' + current.id; return; }
+    if (b && b.dataset.v === 'vol') { if (!ownChart()) return alert('Volume доступен для XAUUSD, NAS100, BTCUSDT и ETHUSDT'); location.href = 'volume.html?s=' + current.id; return; }
     if (b && b.dataset.v === 'bt') { location.href = 'backtest.html'; return; }
     if (!b || b.dataset.v === view) return;
     view = b.dataset.v;
@@ -1911,6 +1916,22 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (needed && !releaseGold) releaseGold = GoldFeed.subscribe(renderGold);
     if (!needed && releaseGold) { releaseGold(); releaseGold = null; }
     if (ownGold && view === 'own') renderGold(GoldFeed.state);
+    nasFeed();
+  }
+  // NAS100: цена, статус и оповещения только из своего потока
+  let releaseNas;
+  function renderNas(q) {
+    const live = q.kind === 'live';
+    if (live) MonvyDesk.tick('nas', +q.value, q.last * 1000, q.generation);
+    if (current.id !== 'nas') return;
+    $('q-px').textContent = +q.value > 0 ? fmt(+q.value) : '—';
+    if (q.last) MonvyApp.quote('nas', { p: +q.value, at: q.last * 1000, live });
+  }
+  function nasFeed() {
+    const on = !$('page-chart').hidden && current.id === 'nas';
+    if (on && !releaseNas) releaseNas = NasFeed.subscribe(renderNas);
+    else if (on) renderNas(NasFeed.state);
+    if (!on && releaseNas) { releaseNas(); releaseNas = null; }
   }
 
   // Крипта: снимок с Binance, дальше цену ведёт поток MarketPlus
@@ -2466,8 +2487,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Панели «Объём» и «Дельта + CVD»: крестик закрывает, кнопка снизу возвращает
   const paneOn = k => load('monvy-pane-' + k) !== 'off';
   function paneShow(ana) {
-    const au = chartSymbol() === 'XAUUSD', low = au && phone.matches;   // золото на телефоне: объём — в Volume внизу страницы
-    const v = paneOn('vol') && !low, d = paneOn('delta') && !au;   // дельты по золоту нет
+    const au = derivChart(), low = au && phone.matches;   // золото и NAS100 на телефоне: объём — в Volume внизу страницы
+    const v = paneOn('vol') && !low, d = paneOn('delta') && !au;   // дельты по золоту и NAS100 нет
     $('volpane').hidden = !ana || !v; $('deltapane').hidden = !ana || !d;
     $('panebar').hidden = !ana || low || (v && (d || au));
     $('panebar').querySelector('[data-pane=vol]').hidden = v;
@@ -2476,7 +2497,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   }
   document.querySelectorAll('.pcl, .pop').forEach(b => b.addEventListener('click', () => {
     save('monvy-pane-' + b.dataset.pane, b.classList.contains('pcl') ? 'off' : 'on');
-    paneShow(!!current.bn);
+    paneShow(ownChart());
   }));
 
   // Volume на весь экран: сверху пара и таймфреймы Volume, ниже только его график
@@ -2499,7 +2520,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Volume внизу «Графиков» (телефон): грузится, когда до него долистали, и убирается при уходе со страницы
   let volNear = false;
   function volBox() {
-    const id = phone.matches && !$('page-chart').hidden && current.bn ? current.id : '';
+    const id = phone.matches && !$('page-chart').hidden && ownChart() ? current.id : '';
     $('volbox').hidden = !id;
     const f = $('volfr').firstElementChild;
     if (!id) { volBig(false); volNear = false; $('volfr').textContent = ''; return; }
@@ -2515,12 +2536,13 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   function drawChart(keep) {
     volBox();
     showAgent();
-    const ana = !!current.bn, own = ana && view !== 'tv';
+    const ana = ownChart(), own = ana && view !== 'tv';
     $('view').hidden = !ana;
     $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
-    $('chart-card').classList.toggle('deriv', chartSymbol()==='XAUUSD');
+    $('chart-card').classList.toggle('deriv', derivChart());
+    $('volpane').querySelector('.gv').textContent = current.dv ? 'Расчётная активность по цене' : 'Объём · оценка';
     $('tools').hidden = false; $('vpb').hidden = !own; $('dayb').hidden = !own;
     $('strip').hidden = true; $('legend').hidden = !own; $('auto').hidden = true;
     paneShow(ana);
@@ -2529,16 +2551,16 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     goldFeed();
     $('q-name').textContent = current.label;
     $('q-sel').value = current.id; whlP.set(current.id); $('q-ic').textContent = QN[current.id][1];
-    $('q-src').textContent = own ? chartSymbol() === 'XAUUSD' ? 'XAUUSD · Deriv' : `${current.name} · Binance` : `${current.symbol} · TradingView`;
+    $('q-src').textContent = own ? derivChart() ? chartSymbol() + ' · Deriv' : `${current.name} · Binance` : `${current.symbol} · TradingView`;
     if (own) $('tv').innerHTML = ''; else drawTv();
     ['#tools .chip', '#dayb', '#vpb'].forEach(q => document.querySelectorAll(q).forEach(el => { el.hidden = el.id === 'vpb' || el.id === 'dayb' ? !own : false; }));
-    if (chartSymbol() === 'XAUUSD') {
+    if (derivChart()) {
       document.querySelectorAll('#tools [data-ind]:not([data-ind=ict]), #dayb, #vpb').forEach(el=>el.hidden=true);
     }
     $('fpb').hidden = true;   // футпринт — только на странице Volume
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
-      if (chartSymbol() === 'XAUUSD') MyChart.panes(paneOn('vol') && !phone.matches, false);
+      if (derivChart()) MyChart.panes(paneOn('vol') && !phone.matches, false);
       else { MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta')); }
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.

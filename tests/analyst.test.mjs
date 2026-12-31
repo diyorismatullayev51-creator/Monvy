@@ -91,3 +91,26 @@ test('Phone quotes fill only missing prices, stale and broken ones are ignored, 
   d=await chat({XAUUSD:{p:-5,t:n},BTCUSDT:'x'});assert.equal(d.prices['XAUUSD Deriv'],null);
   assert.equal((await chat(null)).prices['BTCUSDT Binance'],null);
 });
+test('NAS100 is a separate Deriv quote: own symbol, own age, one failed source does not block the rest',async t=>{
+  const n=Date.now(),j=context([null,null,null,null,null,{p:9,t:n},null,{p:30123.4,t:n-1000}],n);
+  assert.equal(j.prices['NAS100 Deriv OTC_NDX'].price,30123.4);assert.match(j.prices['NAS100 Deriv OTC_NDX'].at,/^\d{4}-/);
+  assert.equal(j.prices['XAUUSD Deriv'],null);assert.equal(j.prices['BTCUSDT Binance'].price,9);
+  assert.equal(context([null,null,null,null,{p:3560,t:n},null,null,{p:1,t:n-60000}],n).prices['NAS100 Deriv OTC_NDX'],null);
+  // Поток Deriv: на запрос OTC_NDX приходит чужой тик, затем верный. Золото при этом недоступно.
+  const env=fixture(),run=env.AI.run,asked=[];let sent;env.AI.run=async(m,o)=>{sent=o.messages;return run(m,o)};
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(!url.includes('derivws'))return new Response('',{status:451});
+    const on={},ws={accept(){},close(){},addEventListener(k,f){on[k]=f},send(d){
+      const s=JSON.parse(d).ticks;asked.push(s);
+      if(s==='frxXAUUSD')return on.error();
+      for(const [symbol,quote] of [['frxXAUUSD',3560],['OTC_NDX',30111]])on.message({data:JSON.stringify({tick:{symbol,quote,epoch:Math.floor(Date.now()/1000)}})});
+    }};
+    return {status:101,webSocket:ws};
+  });
+  const d=(await (await worker.fetch(req('/chat',key,'Что по NASDAQ?'),env)).json()).data;
+  assert.deepEqual(asked.sort(),['OTC_NDX','frxXAUUSD']);
+  assert.equal(d.prices['NAS100 Deriv OTC_NDX'].price,30111);assert.equal(d.prices['XAUUSD Deriv'],null);
+  assert.ok(d.missing.some(x=>x.startsWith('XAUUSD')));assert.ok(!d.missing.some(x=>x.startsWith('NAS100')));
+  assert.equal(sent.at(-1).content,'Что по NASDAQ?');
+  await worker.scheduled({},env);assert.match(sent.at(-1).content,/NAS100/);
+});

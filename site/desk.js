@@ -26,21 +26,21 @@ window.MonvyDesk = (() => {
     try { (session?sessionStorage:localStorage).setItem('monvy.ui.'+k,JSON.stringify(value));return true; }
     catch {return false;}
   }
-  const labels={xau:'XAUUSD · Deriv',btc:'BTCUSDT · Binance',eth:'ETHUSDT · Binance',mt:'Exness · Bid'};
-  const sourceNames={xau:'Deriv',btc:'Binance',eth:'Binance',mt:'Exness'};
+  const labels={xau:'XAUUSD · Deriv',nas:'NAS100 · Deriv',btc:'BTCUSDT · Binance',eth:'ETHUSDT · Binance',mt:'Exness · Bid'};
+  const sourceNames={xau:'Deriv',nas:'Deriv',btc:'Binance',eth:'Binance',mt:'Exness'};
   const prices=new Map();
   let alerts=get('alerts');
   if (!Array.isArray(alerts)) alerts=[];
   alerts=alerts.filter(a=>a && Object.hasOwn(labels,a.id) && Number.isFinite(a.level) && a.level>0 && Number.isFinite(a.since)).slice(0,30);
-  let selected='',state='home',goldWatch,flash,previousSession='',stamp=0;
-  function tick(id,p,at) {
+  let selected='',state='home',goldWatch,nasWatch,flash,previousSession='',stamp=0;
+  function tick(id,p,at,gen) {
     const prev=prices.get(id);
     if (!Object.hasOwn(labels,id) || !Number.isFinite(p) || p<=0 || !Number.isFinite(at) || at<=0 ||
         at>now()+3000 || (prev && (at<prev.at || (at===prev.at && p===prev.p)))) return;
-    prices.set(id,{p,at});
+    prices.set(id,{p,at,gen});
     if (document.hidden) return;
     for (const a of alerts) {
-      if (a.id!==id || a.done || !M.hit(a,p,at,now())) continue;
+      if (a.id!==id || a.done || !(id==='nas' ? M.cross(a,prev,{p,at,gen},now()) : M.hit(a,p,at,now()))) continue;
       a.done=at; a.price=p;
       save('alerts',alerts); drawAlerts();
       const host=$('md-dialog').open?$('md-notice'):$('md-flash');
@@ -76,6 +76,7 @@ window.MonvyDesk = (() => {
       </details>
       <details id="md-bell"><summary>Оповещения о цене</summary>
         <p>Одно срабатывание при выполнении условия по свежей цене. Только в открытой активной вкладке, при наличии потока. Время Ташкента.</p>
+        <p>NAS100: срабатывает, когда цена пересекает уровень. Первая цена и цена после обрыва связи не считаются.</p>
         <form id="md-rule"><label>Источник<select name="asset"></select></label>
         <output id="md-current"></output><div class="md-grid"><label>Условие<select name="side"><option value="up">Цена ≥</option><option value="down">Цена ≤</option></select></label>
         <label>Уровень<input name="level" inputmode="decimal" required></label></div><button>Добавить</button></form>
@@ -174,6 +175,8 @@ window.MonvyDesk = (() => {
     const need=id=>!document.hidden && alerts.some(a=>a.id===id&&!a.done);
     if (need('xau')&&!goldWatch) goldWatch=GoldFeed.subscribe(q=>{if(q.kind==='live')tick('xau',+q.value,q.last*1000);});
     if (!need('xau')&&goldWatch) {goldWatch();goldWatch=null;}
+    if (need('nas')&&!nasWatch) nasWatch=NasFeed.subscribe(q=>{if(q.kind==='live')tick('nas',+q.value,q.last*1000,q.generation);});
+    if (!need('nas')&&nasWatch) {nasWatch();nasWatch=null;}
     const extra=['btc','eth'].filter(k=>need(k) && state!=='home' && !(selected===k && (volume||state==='chart')));
     const streams=extra.map(k=>k+'usdt@ticker').join('/');
     if (sock && (sock.streams!==streams || now()-started>24000 && extra.some(k=>now()-(prices.get(k)?.at||0)>24000))) {
@@ -345,6 +348,8 @@ window.MonvyDesk = (() => {
     showQuote();
     const dialog=$('md-dialog');
     const freshText=id=>{
+      const why=id==='nas'&&{closed:'рынок закрыт',offline:'нет связи'}[NasFeed.state.kind];
+      if(why) return why;
       const q=prices.get(id),age=q?Math.max(0,Math.floor((now()-q.at)/1000)):Infinity;
       return !q?'нет тиков':age<15?'тик '+age+' с назад':'устарело · '+age+' с';
     };
