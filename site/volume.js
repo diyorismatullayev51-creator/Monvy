@@ -610,7 +610,7 @@
   }
 
   // ---------- цикл ----------
-  let vel = 0, lastFrame = 0, la = null;
+  let vel = 0, lastFrame = 0, la = null, seen = true;
   function frame(now) {
     const dt = Math.min(50, now - (lastFrame || now)); lastFrame = now;
     if (fly) {
@@ -635,7 +635,7 @@
       }
     }
     if (bars.length) autoY(false);
-    if (dirty) { dirty = false; draw(now); }
+    if (dirty && seen) { dirty = false; draw(now); }
     requestAnimationFrame(frame);
   }
   function clampView() {
@@ -900,8 +900,14 @@
       req();
     } catch (e) { $('st').textContent = 'Нет истории Binance · повтор через 12 с';setTimeout(()=>init(true),12000); }
   }
-  window.addEventListener('resize', resize);
+  // Новый размер сразу с картинкой: без пустого кадра и без догоняющего масштаба цены
+  function fit() {
+    const r = stage.getBoundingClientRect(); if (!r.width || !r.height || (r.width === W && r.height === H)) return;
+    resize(); if (bars.length) { autoY(yAuto); dirty = false; draw(performance.now()); }
+  }
+  window.addEventListener('resize', fit);
+  if (embed) new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; }).observe(stage);   // не видно — не рисуем
   desk.init({clock:()=>[bars.at(-1)?.t,tf*M1]});desk.route('volume',pair);
   resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init
-  window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
+  window.__vol = { fit, get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
 })();

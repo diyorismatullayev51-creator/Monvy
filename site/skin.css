@@ -299,7 +299,7 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   .quote #ch-dot{grid-area:1/3}.quote #ch-star{grid-area:1/4/3/5}
   .prow{grid-area:2/2/3/4;min-width:0;overflow:hidden}.quote .px{font:700 15px var(--num)}#ch-chg{font-size:12px}
   /* График 45% экрана; .big — весь экран: только пара, таймфрейм и график. По самому графику палец двигает график, страницу листает всё остальное */
-  .chart{height:max(260px,48vh);height:max(260px,48lvh);transition:height .25s ease-out}
+  .chart{height:max(260px,48vh);height:max(260px,48lvh)}
   .big .chart{height:calc(100svh - 66px - var(--bot,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
   .big>:not(.head):not(.chart),.big-on .tabbar{display:none!important}
   .big-on{overflow:hidden}.big-on .main{padding-bottom:0}
@@ -354,3 +354,8 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 #vsize svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.embed:not(.only) #vsize .in,.only #vsize .out,.only .bar{display:none!important}
 .embed .legend{left:54px;top:14px}
 @media (min-width:801px){.volbox{display:none}}
+/* Смена размера графика: снимок едет на новое место, фон проявляется */
+::view-transition-group(*){animation-duration:.22s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+::view-transition-group(glide){overflow:clip}
+::view-transition-old(glide),::view-transition-new(glide){height:100%;object-fit:none;object-position:0 0;animation-duration:.16s}
