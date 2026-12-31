@@ -399,3 +399,18 @@ button.md-exness,.mchip.add,.spill{border-radius:999px;background:var(--gl-t),va
 .pk[aria-pressed=true] .pkb{background:var(--gl-t),var(--rose2)!important;border-color:transparent!important}
 .vpb[aria-pressed=true]{background:var(--gl-t),var(--acc-bg)!important;border-color:var(--acc-line)!important}
 :root.light :is(button.md-exness,#page-chart .md button){color:#1f49bd!important}
+/* Линза нижнего меню (liquid-tab.js) */
+.lens{display:none}
+@media (max-width:800px){
+  .tabbar{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .lens{--lb:#2b2c33;--le:#050507;display:block;position:absolute;left:0;top:-8px;bottom:-8px;opacity:0;overflow:hidden;pointer-events:none;border-radius:34px;background:var(--le);will-change:transform,opacity;
+    box-shadow:0 0 0 1px rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.35)}
+  :root.light .lens{--lb:#fff;--le:#d9deec;box-shadow:0 0 0 1px rgba(20,28,60,.14),0 8px 22px rgba(30,40,80,.22)}
+  .lens::before{content:"";position:absolute;inset:8px 1px;border-radius:26px/22px;background:var(--lb);box-shadow:0 -1px 3px rgba(120,190,255,.55),0 1px 3px rgba(255,120,170,.45)}
+  .lens::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 2px 0 4px rgba(110,170,255,.4),inset -2px 0 4px rgba(255,120,150,.32),inset 0 -1px 1px rgba(255,255,255,.18)}
+  .lin{position:absolute;left:0;top:8px;bottom:8px;display:grid;grid-template-columns:repeat(5,1fr);padding:4px;box-sizing:border-box;transform-origin:0 50%;color:var(--rose);will-change:transform}
+  .lin span[data-page]{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;font-size:10px;font-weight:600;letter-spacing:.01em}
+  .lin [data-page=home] svg,.lin [data-page=chart] svg,.lin [data-page=profile] svg{fill:currentColor}
+  .tabbar::before{transition:transform .38s cubic-bezier(.3,1.25,.5,1),opacity .16s}.tabbar.lift::before{opacity:0;transition:opacity .08s}
+  .tabbar.lift a,.tabbar.lift a.on svg{color:var(--ink)!important}.tabbar.lift a.on svg{fill:none!important}
+}
