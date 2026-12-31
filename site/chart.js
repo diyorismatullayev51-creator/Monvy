@@ -197,6 +197,7 @@ window.MyChart = (() => {
     ctx = canvas.getContext('2d');
 
     chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(rememberZoom);
     chart.subscribeCrosshairMove(p => {
       hover = p && p.logical !== undefined && p.point ? Math.round(p.logical) : -1;
       redraw();
@@ -231,7 +232,38 @@ window.MyChart = (() => {
   // Binance kline: [время, open, high, low, close, объём, …, сделки(8), объём покупок(9), …]
   const toBar = k => ({ t: k[0], time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], buy: +k[9], n: +k[8] });
 
-  let unsubscribeGold;
+  // Only the chart viewport is persisted. Never write back to quotes or trading settings.
+  let unsubscribeGold, zoomFrame=0, retries=0, viewportReady=false, saveZoom;
+  const zoomKey=()=> 'monvy.ui.ict.zoom.'+sym+'.'+tf;
+  function readZoom(){
+    try {const n=Number(localStorage.getItem(zoomKey()));if(n>=1&&n<=220)return n;} catch {}
+    return 0;
+  }
+  function rememberZoom(){
+    if(!viewportReady||!data.length||!onScreen())return;
+    const k=zoomKey(), n=chart.timeScale().options().barSpacing;
+    clearTimeout(saveZoom);
+    saveZoom=setTimeout(()=>{try {if(n>=1&&n<=220)localStorage.setItem(k,String(n));} catch {}},200);
+  }
+  function stepZoom(factor){
+    if(!data.length)return;
+    cancelAnimationFrame(zoomFrame);
+    const ts=chart.timeScale(), a=ts.options().barSpacing, z=Math.max(3,Math.min(120,a*factor)), start=performance.now();
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame(t){
+      const f=reduced?1:Math.max(0,Math.min((t-start)/190,1));
+      ts.applyOptions({barSpacing:a+(z-a)*(1-(1-f)**3)});
+      if(f<1)zoomFrame=requestAnimationFrame(frame);
+    }
+    zoomFrame=requestAnimationFrame(frame);
+  }
+  function recoverLoad(my) {
+    if (my!==token) return;
+    if (!onScreen() || document.hidden || navigator.onLine===false) {
+      retry=setTimeout(()=>recoverLoad(my),5000);return;
+    }
+    load(sym,tf);
+  }
   const gold = () => sym === 'XAUUSD';
   function streamGold(my) {
     let generation = GoldFeed.state.generation, seen = 0, prior = null;
@@ -255,6 +287,7 @@ window.MyChart = (() => {
   }
   async function load(symbol, interval) {
     if (FALLBACK[symbol] && futBad()) { onSource(FALLBACK[symbol]); symbol = FALLBACK[symbol]; }
+    if(symbol!==sym || interval!==tf)retries=0;
     sym = symbol; tf = interval; wsFails = 0;
     const my = ++token;
     const ms = FUTURES.has(sym) ? 10000 : 15000;
@@ -269,6 +302,7 @@ window.MyChart = (() => {
       if (my !== token) return;
       if (!Array.isArray(kl) || !kl.length) throw new Error('bad data');
       data = kl.map(toBar);
+      retries=0;
       fp.clear(); fpLoaded.clear(); fpPending.clear();
       day24 = +day.openPrice ? +day.openPrice : data[0].open;
       smooth = null; if (smoothRaf) { cancelAnimationFrame(smoothRaf); smoothRaf = 0; } candles.setData(data.map(candle));
@@ -276,7 +310,11 @@ window.MyChart = (() => {
       chart.priceScale('right').applyOptions({ autoScale: true });
       setTimeout(fitPanes, 0);
       const fitBars = Math.max(10, Math.floor((host.clientWidth - 80) / 24));   // ~24px на свечу: цифры под свечами видны, футпринт — при приближении
-      chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
+      const spacing=readZoom();
+      if (spacing) chart.timeScale().applyOptions({barSpacing:spacing,rightOffset:2});
+      else chart.timeScale().setVisibleLogicalRange({ from: data.length - fitBars, to: data.length + 1 });
+      viewportReady=true;
+      countdown();
       emit();
       onStatus('ready');
       if (show.ict) analyze();
@@ -285,6 +323,8 @@ window.MyChart = (() => {
       if (my !== token) return;
       if (FALLBACK[sym]) { markBad(); onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
       onStatus('error');
+      clearTimeout(retry);
+      retry=setTimeout(()=>recoverLoad(my),Math.min(60000,3000*2**Math.min(retries++,5)));
     }
   }
 
@@ -383,7 +423,8 @@ window.MyChart = (() => {
     const b = data[data.length - 1];
     const y = b && candles ? candles.priceToCoordinate(b.close) : null;
     if (!b || y === null || !host.clientWidth || y < 0 || y > host.clientHeight - 40) { cdEl.hidden = true; return; }
-    let left = Math.max(0, Math.round((b.t + TF_MS[tf] - Date.now()) / 1000));
+    if (Date.now()<b.t || Date.now()>=b.t+TF_MS[tf] || (gold() && GoldFeed.state.kind!=='live')) {cdEl.hidden=true;return;}
+    let left = Math.ceil((b.t + TF_MS[tf] - Date.now()) / 1000);
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, z = n => String(n).padStart(2, '0');
     cdEl.textContent = h ? `${h}:${z(m)}:${z(sec)}` : `${z(m)}:${z(sec)}`;
     cdEl.style.width = chart.priceScale('right').width() + 'px';
@@ -412,14 +453,20 @@ window.MyChart = (() => {
     const s = sym.toLowerCase();
     let opened = false;
     const sub = subOf();
-    const sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@aggTrade` + (sub ? `/${s}@kline_${sub}` : ''));
+    let sock;
+    try { sock = new WebSocket(`${wsUrl(sym)}${s}@kline_${tf}/${s}@aggTrade` + (sub ? `/${s}@kline_${sub}` : '')); }
+    catch { onStatus('poll');clearTimeout(retry);retry=setTimeout(()=>connect(my),10000);return; }
     ws = sock;
     sock.onopen = () => { opened = true; wsFails = 0; lastMsg = Date.now(); if (my === token) onStatus('live'); };
     const wait = setTimeout(() => { if (!opened) sock.close(); }, 8000);   // молчит — закрываем и пробуем снова
     sock.onmessage = e => {
-      if (my !== token) return;
+      if (my !== token || ws!==sock) return;
+      let m;
+      try {m=JSON.parse(e.data).data;}catch{return;}
+      if(!m || (m.s && m.s!==sym) || (m.e!=='aggTrade' && !m.k))return;
       lastMsg = Date.now();
-      const m = JSON.parse(e.data).data;
+      if (sym==='BTCUSDT'||sym==='ETHUSDT')
+        window.MonvyDesk?.tick(sym==='BTCUSDT'?'btc':'eth',+(m.p??m.k?.c),m.T??m.E);
       if (m.e === 'aggTrade') { tick(+m.p, m.T); return; }
       const k = m.k;
       if (k.i !== tf) { addSub(k.t, +k.h, +k.l, +k.v, +k.V); return; }
@@ -430,7 +477,7 @@ window.MyChart = (() => {
     };
     sock.onclose = () => {
       clearTimeout(wait);
-      if (my !== token) return;
+      if (my !== token || sock!==ws) return;
       // Поток не открылся — не уходим на запасной символ: цены догружает опрос раз в 3 с.
       if (!opened) wsFails++;
       if (ws === sock) ws = null;
@@ -584,6 +631,8 @@ window.MyChart = (() => {
 
   function stop() {
     unsubscribeGold?.(); unsubscribeGold = null; clearTimeout(vpTimer);
+    cancelAnimationFrame(zoomFrame);viewportReady=false;
+    if(cdEl)cdEl.hidden=true;
     clearTimeout(retry);
     if (ws) { ws.onclose = null; ws.close(); ws = null; }
   }
@@ -1374,7 +1423,7 @@ window.MyChart = (() => {
   const dkey = () => (isGold() ? 'monvy-native-draw-' : 'monvy-draw-') + sym;
   function loadDraw() { try { drawings = JSON.parse(localStorage.getItem(dkey()) || '[]'); } catch (e) { drawings = []; } ruler = null; draft = null; }
   function saveDraw() { try { localStorage.setItem(dkey(), JSON.stringify(drawings.slice(-100))); } catch (e) { /* память полна */ } }
-  const barSec = () => data.length > 1 ? data[data.length - 1].time - data[data.length - 2].time : 60;
+  const barSec = () => (TF_MS[tf]||60000)/1000;
   function logicalOf(t) {
     const n = data.length;
     if (t >= data[n - 1].time) return n - 1 + (t - data[n - 1].time) / barSec();
@@ -1396,7 +1445,7 @@ window.MyChart = (() => {
     return l === null || p === null ? null : { t: timeOf(l), p };
   }
   function setTool(name) {
-    if (name === 'zoom') { const ts = chart.timeScale(); ts.applyOptions({ barSpacing: Math.min(80, ts.options().barSpacing * 1.6) }); return; }
+    if (name==='zoom'||name==='minus') { stepZoom(name==='zoom'?1.4:1/1.4);return; }
     if (name === 'trash') {
       if (drawings.length && confirm('Удалить все рисунки на этом графике?')) { drawings = []; saveDraw(); }
       ruler = null; redraw(); name = 'cross';

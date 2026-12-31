@@ -32,6 +32,21 @@
   let fly = null;                                  // анимация «пролёта» камеры
   let yMin = 0, yMax = 1, yInit = false;
   let dirty = true, lastPx = null, prevPx = null;
+  const key='monvy.ui.volume.'+pair+'.';
+  const read=k=>{try{return JSON.parse(localStorage.getItem(key+k));}catch{return null;}};
+  const store=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v));}catch{}};
+  const savedTf=read('tf');
+  if([1,5,15].includes(savedTf))tf=savedTf;
+  $('tfs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tf===tf)));
+  function restoreWidth(){
+    const n=read('width.'+tf);
+    if(Number.isFinite(n)&&n>=3&&n<=220)view.bw=n;
+  }
+  let widthTimer;
+  function persistWidth(){
+    const k='width.'+tf,n=view.bw;
+    clearTimeout(widthTimer);widthTimer=setTimeout(()=>store(k,n),180);
+  }
   const profDisp = new Map(); let profStep = 0;
 
   // ---------- утилиты ----------
@@ -47,7 +62,7 @@
   const P = y => yMax - (y - 6) / (plotH() - 12) * (yMax - yMin);
   const req = () => { dirty = true; };
 
-  async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ''); return r.json(); }
+  async function getJSON(u) { const r = await fetch(u,{signal:AbortSignal.timeout(12000)}); if (!r.ok) throw new Error(r.status + ''); return r.json(); }
 
   // ---------- данные ----------
   const kbar = k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], b: +k[9] });
@@ -440,6 +455,7 @@
     ctx.restore();
 
     if (show.vp) drawProfile(now);
+    drawPens();
 
     // последняя цена
     if (lastPx !== null) {
@@ -587,7 +603,7 @@
     const dt = Math.min(50, now - (lastFrame || now)); lastFrame = now;
     if (fly) {
       const k = Math.min(1, (now - fly.t0) / fly.dur), e = ease(k);
-      view.bw = fly.bw0 * Math.pow(fly.bw1 / fly.bw0, e);
+      view.bw = fly.bw0 * Math.pow(fly.bw1 / fly.bw0, e);persistWidth();
       // якорь: свеча fly.i остаётся под x = fly.x → переходит к центру
       const xTarget = fly.x + (fly.xc - fly.x) * e;
       view.right = fly.i + (plotW() - view.bw / 2 - xTarget) / view.bw;
@@ -635,7 +651,7 @@
     const mid = (p.x + q.x) / 2;
     const bw = Math.max(3, Math.min(160, g.bw * d / d0));
     const i = g.right - (plotW() - g.bw / 2 - g.mid) / g.bw;
-    view.bw = bw; view.right = i + (plotW() - bw / 2 - mid) / bw;
+    view.bw = bw; persistWidth(); view.right = i + (plotW() - bw / 2 - mid) / bw;
     clampView(); req();
   }
   function startPan(p) { g = { mode: 'pan', x: p.x, y: p.y, moved: false, axis: p.x > W - L.axis }; vel = 0; fly = null; lastMove = { x: p.x, t: performance.now() }; }
@@ -653,9 +669,65 @@
     const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16;
     vel = Math.max(-25, Math.min(25, vel * 0.5 + 0.5 * v)); lastMove = { x: p.x, t: now };
   }
+  // Drawings are attached to actual bar times, never synthetic prices in a data gap.
+  let mode='', firstPoint=null;
+  const validPoint=p=>Number.isFinite(p?.t)&&Number.isFinite(p?.p);
+  const cached=read('marks');
+  const marks=Array.isArray(cached)?cached.filter(m=>validPoint(m?.a)&&validPoint(m?.b)).slice(-60):[];
+  function setPen(next){
+    mode=next;firstPoint=null;lastTap=0;vel=0;fly=null;
+    for(const b of document.querySelectorAll('[data-pen]'))b.setAttribute('aria-pressed',String(b.dataset.pen===mode));
+    $('md-tip').textContent=mode?'Выберите первую точку':'';
+    req();
+  }
+  function mark(p) {
+    if(p.x<0 || p.x>=plotW() || p.y<0 || p.y>=plotH())return;
+    const b=bars[Math.round(view.right-.5-(plotW()-p.x)/view.bw)];
+    if(!b)return;
+    const point={t:b.t,p:P(p.y)};
+    if(!firstPoint){firstPoint=point;$('md-tip').textContent='Выберите вторую точку';req();return;}
+    marks.push({a:firstPoint,b:point,mode});
+    if(marks.length>60)marks.shift();
+    store('marks',marks);setPen('');
+  }
+  function drawPens(){
+    if(!marks.length&&!firstPoint)return;
+    const point=q=>{
+      const t=Math.floor(q.t/(tf*M1))*(tf*M1);
+      const i=bars.findIndex(b=>b.t===t);
+      return i<0?null:[X(i),Y(q.p)];
+    };
+    ctx.save();ctx.beginPath();ctx.rect(0,0,plotW(),plotH());ctx.clip();
+    ctx.strokeStyle='#ba9cff';ctx.lineWidth=1.6;ctx.fillStyle='rgba(167,139,250,.16)';
+    for(const m of marks){
+      const a=point(m.a),b=point(m.b);if(!a||!b)continue;
+      if(m.mode==='zone'){
+        const w=b[0]-a[0],h=b[1]-a[1];
+        ctx.fillRect(...a,w,h);ctx.strokeRect(...a,w,h);
+      }else{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
+    }
+    const start=firstPoint&&point(firstPoint);
+    if(start){ctx.beginPath();ctx.arc(...start,4,0,2*Math.PI);ctx.stroke();}
+    ctx.restore();
+  }
+  for(const b of document.querySelectorAll('[data-pen]'))b.onclick=()=>setPen(mode===b.dataset.pen?'':b.dataset.pen);
+  $('md-undo').onclick=()=>{if(!mode){marks.pop();store('marks',marks);}setPen('');};
+  $('md-full').onclick=()=>{
+    const full=document.body.classList.toggle('md-focus');
+    $('md-full').textContent=full?'Свернуть':'Развернуть';
+    $('md-full').setAttribute('aria-pressed',String(full));
+    document.querySelector('.md-vol').scrollLeft=0;
+    resize();
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
+      if(mode)setPen('');else if(document.body.classList.contains('md-focus'))$('md-full').click();
+    }
+  });
   function endPan(p) {
     if (!g || g.mode !== 'pan') { g = null; return; }
     if (performance.now() - lastMove.t > 60 || Math.abs(vel) < 3) vel = 0;   // медленное движение — без инерции
+    if(!g.moved&&mode){g=null;mark(p);return;}
     if (!g.moved) {
       const now = performance.now();
       if (now - lastTap < 320) { lastTap = 0; vel = 0; if (p.x > plotW()) resetY(); else zoomAt(p.x); } else lastTap = now;
@@ -693,7 +765,7 @@
     e.preventDefault(); fly = null;
     if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
       const k = Math.exp(-e.deltaY * 0.0022), x = e.offsetX, i = view.right - (plotW() - view.bw / 2 - x) / view.bw;
-      view.bw = Math.max(3, Math.min(220, view.bw * k)); view.right = i + (plotW() - view.bw / 2 - x) / view.bw;
+      view.bw = Math.max(3, Math.min(220, view.bw * k)); persistWidth(); view.right = i + (plotW() - view.bw / 2 - x) / view.bw;
     } else view.right += e.deltaX / view.bw;
     clampView(); req();
   }, { passive: false });
@@ -715,9 +787,10 @@
   $('tfs').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    tf = +b.dataset.tf; fpCache.clear(); profDisp.clear();
+    store('width.'+tf,view.bw);
+    tf = +b.dataset.tf;store('tf',tf);setPen('');fpCache.clear();profDisp.clear();
     view.bw = cryptoPair ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4)));
-    rebuild(false); yInit = false; resetY();
+    restoreWidth();rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k;
@@ -736,6 +809,7 @@
   $('symsw').textContent = nextPair.toUpperCase();
   $('symsw').onclick = () => { const u = new URL(location.href); u.searchParams.set('s',nextPair); location.href = u; };
   if (cryptoPair) {
+    $('flow-src').textContent = 'Binance · USDT';
     $('mt-help').textContent = SYM+' · Binance';
   } else {
     $('flow-src').textContent = 'Deriv · USD';
@@ -777,21 +851,33 @@
     } catch { /* Retry after reconnect or when the stream goes quiet. */ }
     finally { recovering = false; }
   }
+  let reconnect, connectedAt=0;
+  function schedule(){
+    clearTimeout(reconnect);reconnect=setTimeout(connect,wsBack);wsBack=Math.min(30000,wsBack*2);
+  }
   function connect() {
-    try { ws = new WebSocket(`${WS}${SYM.toLowerCase()}@aggTrade/${SYM.toLowerCase()}@kline_1m`); } catch (e) { return; }
+    if(!cryptoPair || document.hidden || ws && ws.readyState<2)return;
+    connectedAt=Date.now();
+    try { ws = new WebSocket(`${WS}${SYM.toLowerCase()}@aggTrade/${SYM.toLowerCase()}@kline_1m`); } catch (e) { schedule();return; }
+    const sock=ws;
     ws.onmessage = ev => {
-      const m = JSON.parse(ev.data).data || {};
+      if(sock!==ws)return;
+      let m;try{m=JSON.parse(ev.data).data||{};}catch{return;}
+      if(m.s && m.s!==SYM)return;
+      if(m.e==='aggTrade'||m.e==='kline')MonvyDesk.tick(pair,+(m.p??m.k?.c),m.T??m.E);
       if (m.e === 'aggTrade' || m.e === 'kline') lastLive = Date.now();
       if (m.e === 'aggTrade') addTrade({ T: m.T, p: +m.p, q: +m.q, buy: !m.m, a: m.a });
       else if (m.e === 'kline') onKline(m.k);
     };
     ws.onopen = () => { wsBack = 1000; if (m1.length) recover(); };
-    ws.onclose = () => { setTimeout(connect, wsBack); wsBack = Math.min(30000, wsBack * 2); };
+    ws.onclose = () => { if(sock===ws){ws=null;schedule();} };
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') recover();
+    if (document.visibilityState === 'visible') {connect();recover();}
   });
   setInterval(() => {
+    if(!cryptoPair||document.hidden)return;
+    if(ws && Date.now()-Math.max(connectedAt,lastLive)>30000)ws.close();
     if (gapFrom !== null || Date.now() - lastLive > 15000) recover();
   }, 15000);
   // Объём дня к норме: сумма 1h-объёмов с 00:00 UTC до начала текущего часа / среднее то же за 20 прошлых дней
@@ -814,6 +900,7 @@
   async function init(again) {
     if (!cryptoPair) {
       GoldFeed.subscribe(q=>{
+        if(q.kind==='live')MonvyDesk.tick('xau',+q.value,q.last*1000);
         $('mt-volume').textContent = q.status;
         $('mt-volume').dataset.feed = q.kind;
         const rows = GoldFeed.minutes();
@@ -822,7 +909,7 @@
         m1 = rows;
         profDisp.clear();
         rebuild(keep);
-        if (!keep) { view.bw = Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4))); yInit=false; }
+        if (!keep) { view.bw = Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4))); restoreWidth();yInit=false; }
         else if (anchor) {
           const index = bars.findIndex(x=>x.t===anchor);
           if (index>=0) view.right=index+view.right%1;
@@ -831,14 +918,18 @@
       });
       return;
     }
+    if(again && document.hidden){setTimeout(()=>init(true),12000);return;}
     try {
       if (!again) { connect(); relVol(); setInterval(relVol, 600000); }
       loadTrades().catch(() => {});                   // сделки грузим сразу, не дожидаясь свечей
-      await loadM1(); rebuild(!!again); if (!again) { view.bw = Math.max(5, Math.min(12, plotW() / 60)); view.right = bars.length - 1 + 3; yInit = false; }
+      await loadM1(); rebuild(false);
+      view.bw = Math.max(5, Math.min(12, plotW() / 60)); restoreWidth();view.right = bars.length - 1 + 3; yInit = false;
+      if(m1.length)setPx(m1.at(-1).c);
       req();
-    } catch (e) { $('st').textContent = 'Не удалось загрузить данные Binance. Проверьте интернет.'; }
+    } catch (e) { $('st').textContent = 'Нет истории Binance · повтор через 12 с';setTimeout(()=>init(true),12000); }
   }
   window.addEventListener('resize', resize);
+  MonvyDesk.init({clock:()=>[bars.at(-1)?.t,tf*M1]});MonvyDesk.route('volume',pair);
   resize(); init(false); requestAnimationFrame(frame);   // поток сделок подключаем в init
   window.__vol = { get bars() { return bars; }, get dev() { return dev; }, get bubbles() { return bubbles; }, get trades() { return trades; }, view, show, get abs() { return absMarks; }, zoomAt };
 })();
