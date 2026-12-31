@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=33"></script>
+<script src="i18n.js?v=34"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Monvy AI Bot</title>
@@ -777,7 +777,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=2">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=13">
+<link rel="stylesheet" href="skin.css?v=14">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -921,6 +921,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
               <button type="button" id="ch-size" aria-label="График на весь экран" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="in" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
             </div>
+            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><span class="gv">Объём · оценка</span><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div><button class="pcl" data-pane="vol" aria-label="Закрыть панель объёма" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта + CVD</span></span><div class="vlegend mono" id="dlegend"></div><button class="pcl" data-pane="delta" aria-label="Закрыть панель дельты" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
             <div class="seg" id="tfs"></div>
             <div class="botpos" id="bot-pos" aria-label="Сделки бота" hidden></div>
             <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
@@ -929,8 +931,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
               <button data-md-tools="bell">Оповещения</button>
             </div>
             <button class="md-exness" data-scope="chart" data-md-tools="quotes" hidden>Exness · подключить MT5</button>
-            <div class="volpane" id="volpane"><div class="host" id="vlw"></div><div class="vtop"><label class="vsel"><svg viewBox="0 0 24 24" class="vic"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><select id="vmode" aria-label="Что показать"><option value="total">Объём + MA</option><option value="split">Купили / продали</option></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="vlegend mono" id="vlegend"></div><button class="pcl" data-pane="vol" aria-label="Закрыть панель объёма" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
-            <div class="volpane dpane" id="deltapane"><div class="host" id="dlw"></div><div class="vtop"><span class="vsel"><svg viewBox="0 0 24 24" class="vic"><path d="M4 12h16M12 4v16"/></svg><span>Дельта + CVD</span></span><div class="vlegend mono" id="dlegend"></div><button class="pcl" data-pane="delta" aria-label="Закрыть панель дельты" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
             <div class="panebar" id="panebar" hidden><button class="pop" data-pane="vol" hidden>+ Объём</button><button class="pop" data-pane="delta" hidden>+ Дельта + CVD</button></div>
             <canvas class="strip" id="strip"></canvas>
             <div class="aib" id="aib">
@@ -1064,7 +1064,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p>EMA 9/21 и закрытие. Пробой диапазона 10 свечей M5 при совпадении четырёх направлений. Время закрытия M5 по часам устройства. Аналитика без ордеров.</p>
           <button id="mp-refresh">Обновить</button><div id="mp-rows"></div>
         </details>
-        <p class="hsub">XAUUSD · Deriv, тиковый объём. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
+        <p class="hsub">XAUUSD · Deriv, объём — оценка. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
       </div>
     </section>
 
@@ -1270,7 +1270,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           </details>
           <details>
             <summary>Откуда цены и как часто проверяет</summary>
-            <p>График ICT и Volume для XAUUSD используют Deriv. Объём показывает число тиков. Демо агента использует PAXGUSDT на Binance. Это отдельные котировки.</p>
+            <p>График ICT и Volume для XAUUSD используют Deriv. Объём золота — оценка по движению цены внутри свечи. Демо агента использует PAXGUSDT на Binance. Это отдельные котировки.</p>
             <p>Проверка — каждые 5 минут, пн–пт, по закрытым свечам 15m. Итог сохраняется, и сайт показывает его в карточке бота и в сигналах.</p>
             <p>В MT5 бот откроет сделку сам, только когда будет подключён MetaApi. Сейчас он даёт сигналы, а результат считается на демо-счёте сайта.</p>
           </details>
@@ -1304,13 +1304,13 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
-<script src="deriv-gold.js?v=3"></script>
+<script src="deriv-gold.js?v=4"></script>
 <script src="desk-math.js?v=2"></script>
 <script src="desk.js?v=3"></script>
 <script src="market-plus.js?v=3"></script>
 <script src="app.js?v=5"></script>
 <script src="swipe.js?v=1"></script>
-<script src="chart.js?v=58"></script>
+<script src="chart.js?v=59"></script>
 <script src="trade-view.js?v=2"></script>
 <script src="why.js?v=1"></script>
 
@@ -1393,7 +1393,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   function setBig(on) {
     $('chart-card').classList.toggle('big', on); document.body.classList.toggle('big-on', on); $('ch-size').setAttribute('aria-pressed', on);
     const name = on ? 'Уменьшить график' : 'График на весь экран';
-    $('ch-size').setAttribute('aria-label', name);
+    $('ch-size').setAttribute('aria-label', name); if (lwReady) MyChart.fullAxis(on);   // панели скрыты — время рисуем под свечами
+   
     window.scrollTo(0, 0);
   }
   $('ch-size').addEventListener('click', () => setBig(!$('chart-card').classList.contains('big')));
@@ -2301,12 +2302,11 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Панели «Объём» и «Дельта + CVD»: крестик закрывает, кнопка снизу возвращает
   const paneOn = k => load('monvy-pane-' + k) !== 'off';
   function paneShow(ana) {
-    if (chartSymbol() === 'XAUUSD') ana = false;
-    const v = paneOn('vol'), d = paneOn('delta');
+    const au = chartSymbol() === 'XAUUSD', v = paneOn('vol'), d = paneOn('delta') && !au;   // дельты по золоту нет
     $('volpane').hidden = !ana || !v; $('deltapane').hidden = !ana || !d;
-    $('panebar').hidden = !ana || (v && d);
+    $('panebar').hidden = !ana || (v && (d || au));
     $('panebar').querySelector('[data-pane=vol]').hidden = v;
-    $('panebar').querySelector('[data-pane=delta]').hidden = d;
+    $('panebar').querySelector('[data-pane=delta]').hidden = d || au;
     if (lwReady) MyChart.panes(v, d);
   }
   document.querySelectorAll('.pcl, .pop').forEach(b => b.addEventListener('click', () => {
@@ -2340,7 +2340,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     $('fpb').hidden = true;   // футпринт — только на странице Volume
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
-      if (chartSymbol() === 'XAUUSD') MyChart.panes(false, false);
+      if (chartSymbol() === 'XAUUSD') MyChart.panes(paneOn('vol'), false);
       else { MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta')); }
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.

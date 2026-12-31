@@ -334,3 +334,11 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 @keyframes pgIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.main [id^=page-]{animation:none!important}.tabbar::before{transition:none}}
 @media (display-mode:standalone){html:has(#page-chart){overscroll-behavior-y:none;--bot:20px}}
+/* Volume: правила главной страницы для .bar и #tfs сюда не относятся */
+.app>.bar{display:flex;gap:6px;min-height:0;padding:4px 12px 8px}
+@media (min-width:360px) and (max-width:800px){.app>.bar{flex-wrap:wrap}.app>.bar .tg{padding:6px 9px}}
+.app>.bar #tfs{display:flex;flex:none;max-width:none;margin:0;padding:3px;box-shadow:none}.app>.bar #tfs button{height:32px;padding:0 11px;font-size:13px}
+/* Объём под графиком */
+.gv{display:none}.deriv .gv{display:inline}.deriv #volpane select,.deriv #volpane .vsel svg:last-child{display:none}
+.volpane,.dpane{margin-top:0}
+@media (max-width:800px){.volpane{height:130px}}

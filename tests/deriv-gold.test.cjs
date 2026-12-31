@@ -55,3 +55,13 @@ test('same-second history cannot roll back a live price',()=>{
   assert.equal(feed.state.kind,'stale');
   off();
 });
+test('gold volume estimate and absorption: big path, small body, closed candle only',()=>{
+  const {feed}=setup();
+  assert.equal(feed.path({o:10,h:14,l:8,c:11}),11);
+  const calm=Array.from({length:12},()=>({o:10,h:11,l:9.5,c:10.8,v:2}));
+  const low={o:10,h:10.4,l:6,c:10.2,v:3}, high={o:10,h:14,l:9.8,c:10.1,v:4};
+  const got=JSON.parse(JSON.stringify(feed.absorbed([...calm,low,high,{...low}])));
+  assert.deepEqual(got,[{i:12,buy:true},{i:13,buy:false}]);          // последняя свеча не закрыта
+  assert.equal(feed.absorbed([...calm,{...low,v:2.5},calm[0]]).length,0);   // объём меньше 1.5 среднего
+  assert.equal(feed.absorbed([...calm,{...low,c:6.5},calm[0]]).length,0);   // свеча с большим телом
+});
