@@ -236,6 +236,8 @@ window.MonvyApp = (() => {
     $('ch-dot').className = q && q.live && now() - q.at < 30000 ? 'on' : '';
     $('ch-star').setAttribute('aria-pressed', picked.includes(chartId)); $('ch-star').hidden = !m; cards();
   }
+  // Переключатели в Настройках повторяют кнопки графика
+  function press() { document.querySelectorAll('[data-press]').forEach(b => { const on = $(b.dataset.press).getAttribute('aria-pressed') === 'true'; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
   // Карточки пар в шапке телефона: своя цена у каждой, чтобы при листании было видно соседнюю
   function cards() {
     document.querySelectorAll('#whl-p [data-w]').forEach(b => {
@@ -292,16 +294,13 @@ window.MonvyApp = (() => {
     $('bback').onclick = () => { if (trail.length > 1) history.back(); else location.hash = '#' + PARENT[page]; };
     document.addEventListener('click', e => {
       const ev = e.target.closest('[data-ev]'); if (ev) { event = ev.dataset.ev; location.hash = '#event'; return; }
-      const v = e.target.closest('[data-view]'); if (v) { $('ch-more').open && $('ch-more').close(); $('view').querySelector(`[data-v="${v.dataset.view}"]`).click(); return; }
-      const px = e.target.closest('[data-press]'); if (px) { if (px.dataset.press === 'fs') { $('ch-more').close(); $('fs').click(); return; } $(px.dataset.press).click(); px.setAttribute('aria-pressed', $(px.dataset.press).getAttribute('aria-pressed')); return; }
-      if (e.target.closest('#ch-more a, #ch-more [data-md-tools]')) $('ch-more').close();
+      const px = e.target.closest('[data-press]'); if (px) { $(px.dataset.press).click(); press(); }
     });
     $('pk-cats').onclick = e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.cat; drawPick(); } };
     $('pk-list').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { toggle(b.dataset.pick); drawPick(); } };
     $('pk-q').oninput = drawPick;
     $('ch-star').onclick = () => { toggle(chartId); head(); };
-    $('ch-dots').onclick = () => { document.querySelectorAll('#ch-more [data-press]:not([data-press=fs])').forEach(b => { const s = $(b.dataset.press); b.hidden = s.hidden; b.setAttribute('aria-pressed', s.getAttribute('aria-pressed')); }); $('ch-more').showModal(); };
-    $('ch-more').onclick = e => { if (e.target === $('ch-more') || e.target.closest('.shx')) $('ch-more').close(); };
+    press();
     $('pf-edit').onclick = () => { const f = $('pf-form'); f.hidden = !f.hidden; if (!f.hidden) { f.elements.n.value = name(); f.elements.n.focus(); } };
     $('pf-form').onsubmit = e => { e.preventDefault(); put('monvy-name', e.target.elements.n.value.trim().slice(0, 30)); e.target.hidden = true; person(); };
     document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.lang === ((window.MonvyLang && MonvyLang.lang) || 'ru')); b.onclick = () => window.MonvyLang && MonvyLang.set(b.dataset.lang); });
