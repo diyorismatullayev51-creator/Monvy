@@ -974,6 +974,47 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,92,246,.12)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
           <div><h2 id="mp-status">Проверка…</h2><p id="ab-sub">Плановая проверка каждые 5 минут по будням.</p></div>
         </div>
+        <details class="card" id="private-analyst" style="margin:12px 0;padding:14px">
+          <summary style="font-weight:600;cursor:pointer">Личный аналитик · чат и разборы</summary>
+          <p style="font-size:13px;margin:10px 0">Только чтение · 09:00, 14:00 и 20:00 по Ташкенту</p>
+          <form id="analyst-host">
+            <label style="font-size:13px">Адрес твоего сервиса Cloudflare
+              <input type="url" required placeholder="https://monvy-private.…" style="font:inherit;font-size:16px;color:inherit;width:100%;padding:10px;background:transparent;border:1px solid #8494ab;border-radius:12px;margin:8px 0">
+            </label>
+            <button type="submit" style="padding:10px 14px;border-radius:12px;background:#2156d8;color:white">Подключить</button>
+          </form>
+          <div id="analyst-box"></div>
+          <button hidden type="button" id="analyst-remove" style="padding:8px;color:inherit">Отключить сервис</button>
+        </details>
+        <script>
+        (()=>{
+          const section=document.getElementById('private-analyst'), form=document.getElementById('analyst-host');
+          const box=document.getElementById('analyst-box'), remove=document.getElementById('analyst-remove');
+          const key='monvy.ai.host.v1';
+          let address='';
+          try{address=localStorage.getItem(key)||'';}catch{}
+          const valid=s=>/^https:\/\/monvy-private\.[a-z0-9-]+\.workers\.dev$/.test(s);
+          function mount(){
+            box.replaceChildren();
+            form.hidden=valid(address);remove.hidden=!form.hidden;
+            if(!section.open||!form.hidden)return;
+            const frame=document.createElement('iframe');
+            frame.title='Личный аналитик Monvy';frame.src=address;frame.referrerPolicy='no-referrer';
+            frame.style.cssText='display:block;width:100%;height:490px;border:0;border-radius:15px';
+            box.append(frame);
+          }
+          form.onsubmit=e=>{
+            e.preventDefault();
+            const url=form.querySelector('input').value.trim().replace(/\/$/,'');
+            if(!valid(url))return alert('Используй адрес своего Worker monvy-private на workers.dev');
+            address=url;try{localStorage.setItem(key,url);}catch{}mount();
+          };
+          remove.onclick=()=>{address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();};
+          section.ontoggle=mount;
+          new MutationObserver(()=>{if(section.closest('section').hidden)section.open=false;})
+            .observe(section.closest('section'),{attributes:true,attributeFilter:['hidden']});
+        })();
+        </script>
         <div class="card botsay" id="ov-sig">
             <div class="aihead"><b>Журнал бота</b><span class="pill" id="ov-when">—</span></div>
             <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>

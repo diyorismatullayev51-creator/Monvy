@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker,{context} from '../private-ai/worker.mjs';
+const site='https://monvy-private.example.workers.dev',key='a'.repeat(64);
+const req=(path,token=key,question='Новости',origin=site)=>new Request(site+path,{
+  method:'POST',headers:{origin,authorization:'Bearer '+token},body:JSON.stringify({question})});
+function fixture(){
+  let saved=[],calls=0;
+  return {OWNER_KEY:key,BRIEFS:{get:async()=>saved,put:async(k,v)=>{saved=JSON.parse(v)}},
+    get calls(){return calls},AI:{run:async(model,{messages})=>{
+      calls++;assert.ok(model.startsWith('@cf/google/'));assert.ok(!JSON.stringify(messages).includes(key));
+      return {choices:[{message:{content:'Ответ'}}]};
+    }}};
+}
+test('No personal access without matching key, service configuration and origin',async()=>{
+  const env=fixture();
+  for(const [request,code] of [[req('/chat','b'.repeat(64)),401],[req('/reports',''),401],[req('/chat',key,'x','https://example.org'),403],[req('/trade'),404],[req('/chat',key,'a'.repeat(601)),400]]){
+    assert.equal((await worker.fetch(request,env)).status,code);
+  }
+  assert.equal((await worker.fetch(req('/chat'),{})).status,403);
+  assert.equal(env.calls,0);
+});
+test('Stale sources, PAXG and simulation cannot substitute for live trades and gold',()=>{
+  const n=Date.now(),at=new Date(n).toISOString();
+  const j=context([{at,symbol:'PAXGUSDT',price:89},{events:[{at,trade:{side:'BUY'},action:{done:false},result:{res:'tp'}}]},
+    {at:new Date(n-86400000).toISOString(),items:[{}]},null,{p:45,t:n-60000},{p:55,t:n+10},{p:65,t:n-1000}],n);
+  assert.equal(j.prices['XAUUSD Deriv'],null);assert.equal(j.bot.symbol,'PAXGUSDT');
+  assert.equal(j.prices['BTCUSDT Binance'],null);assert.equal(j.prices['ETHUSDT Binance'].price,65);
+  assert.equal(j.journal7d[0].executionConfirmed,false);assert.equal(j.highImpact48h,null);
+});
+test('Only upcoming important releases in the next 48 hours',()=>{
+  const n=Date.now(),at=new Date(n).toISOString(),items=[-1,10000,49*3600000].map(dt=>({imp:'High',cur:'USD',title:'Test',t:n+dt}));
+  assert.equal(context([null,null,null,{at,items}],n).highImpact48h.length,1);
+});
+test('Chat never writes reports. Cron keeps three. Missing data cannot replace an archive',async t=>{
+  const env=fixture();
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('last.json'))return Response.json({at:new Date().toISOString(),symbol:'PAXGUSDT',price:50});
+    throw Error('offline');
+  });
+  const reports=async()=> (await (await worker.fetch(req('/reports'),env)).json()).reports;
+  assert.equal((await (await worker.fetch(req('/chat'),env)).json()).text,'Ответ');
+  assert.equal((await reports()).length,0);
+  for(let i=0;i<4;i++)await worker.scheduled({},env);
+  assert.equal((await reports()).length,3);
+  globalThis.fetch.mock.mockImplementation(async()=>{throw Error('offline')});
+  await assert.rejects(worker.scheduled({},env));
+  assert.equal((await worker.fetch(req('/chat'),env)).status,503);
+  assert.equal(env.calls,5);assert.equal((await reports()).length,3);
+});
+test('Public page contains no key or model output and cannot be embedded anywhere',async()=>{
+  const r=await worker.fetch(new Request(site),fixture());
+  assert.match(r.headers.get('content-security-policy'),/frame-ancestors https:\/\/diyorismatullayev51-creator.github.io/);
+  const html=await r.text();assert.ok(!html.includes(key));assert.ok(!html.includes('innerHTML'));
+});
+test('Fetch options work on Cloudflare, redirects are rejected and model thinking is off',async t=>{
+  const env=fixture(),run=env.AI.run;let options;
+  env.AI.run=async(model,o)=>{options=o;return run(model,o)};
+  const f=t.mock.method(globalThis,'fetch',async url=>url.includes('last.json')?
+    Response.json({at:new Date().toISOString(),symbol:'PAXGUSDT',price:50}):new Response(null,{status:302,headers:{location:'https://example.org'}}));
+  const j=await (await worker.fetch(req('/chat'),env)).json();
+  assert.equal(options.chat_template_kwargs.enable_thinking,false);
+  assert.ok(f.mock.calls.length>5);
+  for(const c of f.mock.calls)assert.equal(c.arguments[1].redirect,'manual');
+  assert.equal(j.data.highImpact48h,null);assert.ok(Object.values(j.data.prices).every(x=>x===null));
+});
