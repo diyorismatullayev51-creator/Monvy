@@ -15,7 +15,7 @@
     return [event && '⚠ USD · '+event.title+' · '+clock(event.t),
       stale && (j ? 'Календарь устарел' : 'Календарь недоступен')].filter(Boolean).join(' · ');
   };
-  const clock = t => new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const clock = t => new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'});
   function stats(list) {
     let net=0, peak=0, dd=0, run=0, longest=0, wins=0;
     const rows = list.filter(x=>Number.isFinite(x.pnl) && Number.isFinite(x.end)).sort((a,b)=>a.end-b.end);
@@ -178,6 +178,7 @@
     for (const id of ['sg-online','mp-status']) {
       $(id).textContent=msg; $(id).style.color=ok?'var(--up)':'var(--mute)';
     }
+    document.querySelector('.tabbar .gdot')?.classList.toggle('md-stale',!ok);
     const pill=document.querySelector('.botpill');
     pill.title=msg; pill.setAttribute('aria-label',msg);
     pill.querySelector('i').style.background=ok?'var(--up)':'var(--mute)';
@@ -227,7 +228,7 @@
       try { q=JSON.parse(e.data).data; } catch { return; }
       if (!['BTCUSDT','ETHUSDT'].includes(q?.s) || !Number.isFinite(q.E) || q.E<=(quotes.get(q.s)?.E||0) ||
           q.E>Date.now()+3000 || Date.now()-q.E>=15000 || !(+q.c>0) || !Number.isFinite(+q.c) || !Number.isFinite(+q.P)) return;
-      delay=1000; quotes.set(q.s,q); paint();
+      delay=1000; quotes.set(q.s,q); window.MonvyDesk?.tick(q.s==='BTCUSDT'?'btc':'eth',+q.c,q.E); paint();
     };
     ws.onclose=ws.onerror=()=>{if (ws===socket) reconnect();};
   }

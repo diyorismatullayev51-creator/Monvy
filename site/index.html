@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=22"></script>
+<script src="i18n.js?v=23"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -774,6 +774,7 @@ body,body::before{background:#000}
 @media(max-width:540px){#legend,#legend .lgt{font-size:10px}#legend span{white-space:normal}}
 </style>
 <link rel="stylesheet" href="market-plus.css?v=1">
+<link rel="stylesheet" href="desk.css?v=1">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -805,24 +806,28 @@ body,body::before{background:#000}
 (() => {
   const el = document.getElementById('intro');
   let seen = false; try { seen = sessionStorage.getItem('monvy-intro') === '1'; sessionStorage.setItem('monvy-intro', '1'); } catch (e) {}
-  if (seen || /[?&]nointro\b/.test(location.search)) { el.remove(); return; }
+  if (seen || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro\b/.test(location.search)) { el.remove(); return; }
   const cv = document.getElementById('intro-c'), cx = cv.getContext('2d'), band = document.getElementById('intro-band');
   const TXT = 3.4, OPEN = 5.9, N = 51, FPS = 15;               // 51 кадр по 1/15 с = 3.4 с; надпись — после кадров, на 5.9 с сайт открывается
   const pc = innerWidth > innerHeight, pre = pc ? 'intro/f/d' : 'intro/f/p';   // компьютер — 16:9 (панели сеткой 2×2), телефон — вертикальная
   let done = false, st = 0, shown = -1;
-  const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 950); };
+  const close = () => { if (done) return; done = true; removeEventListener('resize',size); el.classList.add('off'); setTimeout(() => el.remove(), 950); };
   document.getElementById('intro-skip').onclick = close;
   const size = () => { const D = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * D); cv.height = Math.round(innerHeight * D); shown = -1; };
   size(); addEventListener('resize', size);
-  // Кадры грузим все сразу; старт, когда загружены все (или через 2.5 с — с теми, что есть: недостающий кадр = предыдущий)
-  const fr = [], ok = []; let loaded = 0;
+  // Ограничиваем параллельные загрузки, прекращаем очередь после пропуска заставки.
+  const fr = [], ok = []; let loaded = 0, cursor = 0;
   const ready = () => { if (!st && !done) st = performance.now(); };
-  for (let i = 0; i < N; i++) {
-    const im = new Image(); im.decoding = 'async';
-    im.onload = () => { ok[i] = true; if (++loaded === N) ready(); if (i === 0) draw(0); };
-    im.onerror = () => { if (++loaded === N) ready(); };
-    im.src = pre + String(i + 1).padStart(2, '0') + '.webp'; fr.push(im);
+  function loadFrame() {
+    if(done || cursor>=N || (st && performance.now()-st>TXT*1000))return;
+    const i=cursor++, im=fr[i]=new Image();
+    im.decoding='async'; im.fetchPriority=i<2?'auto':'low';
+    const next=()=>{if(++loaded===N)ready();else loadFrame();};
+    im.onload=()=>{ok[i]=true;if(i===0&&!done)draw(0);next();};
+    im.onerror=next;
+    im.src=pre+String(i+1).padStart(2,'0')+'.webp';
   }
+  for(let i=0;i<(innerWidth<700?4:8);i++)loadFrame();
   const t0 = performance.now();
   function draw(k) {                                           // кадр k, растянутый на экран без полос (как object-fit: cover)
     while (k > 0 && !ok[k]) k--; if (!ok[k] || k === shown) return; shown = k;
@@ -901,10 +906,16 @@ body,body::before{background:#000}
               </button>
               <span class="status" id="status"><i></i><span>Подключаюсь…</span></span>
             </div>
+            <div class="md md-chart" id="md-controls">
+              <small id="md-source"></small>
+              <button id="md-pencil" aria-expanded="false" aria-controls="dtools">Рисовать</button>
+              <button data-md-tools="bell">Оповещения</button>
+            </div>
+            <button class="md-exness" data-scope="chart" data-md-tools="quotes" hidden>Exness · подключить MT5</button>
             <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
-              <div class="dtools" id="dtools"><button data-tool="cross" aria-label="Курсор" title="Курсор"><svg viewBox="0 0 24 24"><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg></button><button data-tool="line" aria-label="Линия тренда" title="Линия тренда"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg></button><button data-tool="hline" aria-label="Уровень" title="Уровень"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button><button data-tool="fib" aria-label="Фибоначчи" title="Фибоначчи"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg></button><button data-tool="rect" aria-label="Прямоугольник" title="Прямоугольник"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></svg></button><button data-tool="text" aria-label="Текст" title="Текст"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v15"/></svg></button><button data-tool="emoji" aria-label="Эмодзи" title="Эмодзи"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button><button data-tool="ruler" aria-label="Линейка" title="Линейка"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button><button data-tool="zoom" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button><button data-tool="trash" aria-label="Удалить рисунки" title="Удалить рисунки"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+              <div class="dtools" id="dtools"><button data-tool="cross" aria-label="Курсор" title="Курсор"><svg viewBox="0 0 24 24"><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg></button><button data-tool="line" aria-label="Линия тренда" title="Линия тренда"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg></button><button data-tool="hline" aria-label="Уровень" title="Уровень"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button><button data-tool="fib" aria-label="Фибоначчи" title="Фибоначчи"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg></button><button data-tool="rect" aria-label="Прямоугольник" title="Прямоугольник"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></svg></button><button data-tool="text" aria-label="Текст" title="Текст"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v15"/></svg></button><button data-tool="emoji" aria-label="Эмодзи" title="Эмодзи"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button><button data-tool="ruler" aria-label="Линейка" title="Линейка"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button><button data-tool="minus" aria-label="Отдалить" title="Отдалить">−</button><button data-tool="zoom" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button><button data-tool="trash" aria-label="Удалить рисунки" title="Удалить рисунки"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
@@ -952,7 +963,19 @@ body,body::before{background:#000}
         <div class="mcards" id="mkts">
           <button class="mcard" id="mt-card" data-go="xau"><b id="mt-gold">XAUUSD</b><span class="pr" id="mt-card-bid">—</span><small id="mt-card-time">Deriv</small><span class="trail" id="mt-trail"></span></button>
         </div>
-        <div id="mp-stars" class="mp"></div>
+        <div class="md md-home">
+          <button class="md-exness" data-md-tools="quotes">Exness · подключить MT5</button>
+          <div class="md-actions"><button data-md-tools="bell">Оповещения</button><button data-md-tools="lot">Риск и лот</button></div>
+          <details id="md-sessions"><summary>Сессии · Ташкент</summary>
+            <div id="md-hours"></div><small>Ориентировочные часы по будням с учётом летнего времени, без праздничных исключений. Точка отмечает активную сессию.</small>
+          </details>
+          <details id="md-heat"><summary>Карта рынка · 24 ч</summary>
+            <div class="md-row"><small id="md-cutoff"></small><button id="md-refresh">Обновить</button></div>
+            <div id="md-tiles"></div><h4>Сила валют к USD</h4><div id="md-relative"></div>
+            <small>Изменение за 24 закрытые свечи H1. σ — стандартное отклонение часовых логарифмических доходностей. Для JPY использована обратная пара. Пропуски не заполняются.</small>
+          </details>
+        </div>
+        <div id="mp-stars"  class="mp"></div>
         <div class="mp-news" role="status"></div>
         <details id="mp-scan" class="card mp"><summary>Сканер рынка · M5 → H4</summary>
           <p>EMA 9/21 и закрытие. Пробой диапазона 10 свечей M5 при совпадении четырёх направлений. Время закрытия M5 по часам устройства. Аналитика без ордеров.</p>
@@ -960,9 +983,15 @@ body,body::before{background:#000}
         </details>
         <div class="card nwc" id="nw-card">
           <label><input id="mp-filter" type="checkbox"> Только CPI, NFP и ФРС (USD)</label><div class="nwh"><b>📰 Новости Forex Factory</b><span class="pill" id="nw-next">—</span></div>
+          <div id="md-next"></div>
           <div class="nwf" id="nw-f"><button data-k="High" class="on">Высокая</button><button data-k="Medium">Средняя</button><button data-k="all">Все</button><span></span><button data-d="day" class="on">Сегодня</button><button data-d="week">Неделя</button></div>
           <div class="nwl" id="nw-l"><p class="sig-empty">Загружаю…</p></div>
-          <p class="nwn">Время — твоё местное. Календарь обновляет бот раз в 30 минут.</p>
+          <p class="nwn">Время Ташкента · <span id="md-stamp">ждём календарь</span></p>
+          <details class="md"><summary>Загрузить календарь на этой вкладке</summary>
+            <p>Если расписание устарело, сохраните <a target="_blank" rel="noopener noreferrer" href="https://nfs.faireconomy.media/ff_calendar_thisweek.json">JSON этой недели</a> и выберите файл. Данные останутся в браузере.</p>
+            <input id="md-import" aria-label="Календарь JSON" type="file" accept=".json,application/json">
+            <button id="md-clear">Вернуть календарь сайта</button><small id="md-file-msg" role="status"></small>
+          </details>
         </div>
         <p class="hsub">XAUUSD · Deriv, тиковый объём. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
         <div class="card aisig" id="ov-sig">
@@ -981,6 +1010,7 @@ body,body::before{background:#000}
         <div class="chips2" id="sg-filter" hidden></div>
         <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="be">Б/У</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
+        <p class="md-journal" role="status" hidden></p>
         <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
       </div>
     </section>
@@ -1018,6 +1048,25 @@ body,body::before{background:#000}
     <section class="page" id="page-stats" hidden>
       <div class="hwrap">
         <h3 class="htitle">Статистика агента</h3>
+        <p class="md-journal" role="status" hidden></p>
+        <div class="md md-stats">
+          <div class="md-row"><b>Инструмент</b>
+            <select aria-label="Фильтр статистики" id="md-pair"><option value="">Все</option><option value="XAUUSD">XAUUSD · PAXG</option><option value="BTCUSD">BTCUSDT</option><option value="ETHUSD">ETHUSDT</option></select>
+          </div>
+          <small id="md-balance">Загрузка журнала…</small>
+          <strong id="md-net"></strong><div id="md-line"></div>
+          <small id="md-estimate"></small>
+          <details id="md-calendar"><summary>Календарь результатов</summary>
+            <div class="md-row"><button data-md-month="-1" aria-label="Предыдущий месяц">‹</button>
+              <b id="md-month"></b><button data-md-month="1" aria-label="Следующий месяц">›</button></div>
+            <div id="md-days"></div><small id="md-date"></small>
+          </details>
+          <details id="md-periods"><summary>Сравнение периодов</summary>
+            <select id="md-period" aria-label="Период"><option value="day">По дням</option><option value="week">По неделям с пн</option><option value="month">По месяцам</option></select>
+            <div id="md-compare"></div>
+          </details>
+          <small>По закрытию в Ташкенте. Без времени закрытия берём время сигнала. Для одной пары показан её вклад в общий результат.</small>
+        </div>
         <details class="card mp" id="mp-stats"><summary>Просадка и сравнение</summary>
           <p>Демо с 16 декабря · золото по PAXGUSDT. Закрытые сделки, без спреда. Сессии по входу, UTC. При отсутствии времени исполнения используется время сигнала.</p>
           <select id="mp-group" aria-label="Группировка"><option value="strategy">Стратегия</option><option value="pair">Пара</option><option value="session">Сессия</option></select>
@@ -1033,7 +1082,7 @@ body,body::before{background:#000}
             <button>Записать</button>
           </form><div id="mp-notes"></div></details>
         <div class="card statrow" id="stat-kpi"></div>
-        <p class="hsub">Все стратегии вместе, демо-счёт с 16 декабря, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — на Главной.</p>
+        <p class="hsub">Демо с 16 декабря по выбранному инструменту, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — на Главной.</p>
         <h3 class="htitle">История</h3>
         <div class="sigcards" id="stat-list"></div>
       </div>
@@ -1137,9 +1186,11 @@ body,body::before{background:#000}
 <script src="ict.js?v=8"></script>
 <script src="mt5-quote.js?v=5-classic"></script>
 <script src="deriv-gold.js?v=3"></script>
-<script src="market-plus.js?v=1"></script>
-<script src="chart.js?v=51"></script>
-<script src="https://s3.tradingview.com/tv.js"></script>
+<script src="desk-math.js?v=1"></script>
+<script src="desk.js?v=1"></script>
+<script src="market-plus.js?v=2"></script>
+<script src="chart.js?v=52"></script>
+
 <script>
 {
   // ── Данные ───────────────────────────────
@@ -1411,6 +1462,11 @@ body,body::before{background:#000}
     return true;
   }
   $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
+  $('md-pencil').onclick=()=>{
+    const open=$('chart-card').classList.toggle('md-draw');
+    $('md-pencil').setAttribute('aria-expanded',String(open));
+    if(!open && lwReady)MyChart.setTool('cross');
+  };
   $('dtools').querySelector('[data-tool=cross]').classList.add('on');
   // Профиль объёма: включён по умолчанию, выбор запоминаем
   const vpOn = () => load('monvy-vp') !== '0';
@@ -1545,6 +1601,7 @@ body,body::before{background:#000}
   const goldTicks = [];
   let trailSymbol = '', lastTickAt = 0;
   function renderGold(q) {
+    if (q.kind==='live') MonvyDesk.tick('xau',+q.value,q.last*1000);
     $('mt-gold').textContent = q.symbol;
     const option = $('q-sel').querySelector('option[value="xau"]');
     if (option && option.textContent !== q.symbol) option.textContent = q.symbol;
@@ -1618,25 +1675,55 @@ body,body::before{background:#000}
   let nwData = null, nwImp = 'High', nwSpan = 'day';
   function nwRender() {
     const box = $('nw-l'); if (!nwData) return;
-    const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
-    const from = d0.getTime(), to = from + (nwSpan === 'day' ? 1 : 7) * 864e5;
+    const now = Date.now();
+    const from = DeskMath.midnight(DeskMath.tashDay(now)), to = from + (nwSpan === 'day' ? 1 : 7) * 864e5;
     const all = $("mp-filter").checked ? nwData.items.filter(MarketPlus.major) : nwData.items, nx = all.find(x => x.imp === 'High' && x.t > now);
     $('nw-next').textContent = nx ? `🔴 ${nx.cur} · через ${Math.max(0, Math.round((nx.t - now) / 6e4)) >= 60 ? Math.floor((nx.t - now) / 36e5) + ' ч ' + Math.round(((nx.t - now) % 36e5) / 6e4) + ' мин' : Math.round((nx.t - now) / 6e4) + ' мин'}` : 'красных новостей нет';
-    MarketPlus.news(nwData);
+
     const list = all.filter(x => x.t >= from && x.t < to && (nwImp === 'all' || x.imp === nwImp || (nwImp === 'Medium' && x.imp === 'High')));
+    MarketPlus.news(nwData);
+    MonvyDesk.news(nwData,list);
+    $('md-stamp').textContent=(nwLocal?'файл выбран ':'обновлено ')+new Date(nwData.at).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'});
     if (!list.length) { box.innerHTML = '<p class="sig-empty">Нет событий по этому фильтру.</p>'; return; }
     let day = '', h = '';
     for (const x of list) {
-      const dt = new Date(x.t), dk = dt.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+      const dt = new Date(x.t), dk = dt.toLocaleDateString('ru-RU', { timeZone:'Asia/Tashkent', weekday: 'short', day: 'numeric', month: 'short' });
       if (nwSpan === 'week' && dk !== day) { day = dk; h += `<div class="nwd">${escH(dk)}</div>`; }
       const det = [x.fc && 'прогноз ' + x.fc, x.prev && 'пред. ' + x.prev].filter(Boolean).join(' · ');
-      h += `<div class="nwr${x.t < now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
+      h += `<div class="nwr${x.t < now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { timeZone:'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
     }
     box.innerHTML = h;
   }
+  let nwLocal=false, nwRequest=0;
+  $('md-import').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    const request=++nwRequest;
+    try {
+      if(file.size>1500000)throw Error();
+      const items=DeskMath.calendar(JSON.parse(await file.text()));
+      if(request!==nwRequest)return;
+      if(!items.some(x=>x.t>=Date.now()-864e5 && x.t<Date.now()+8*864e5))throw Error();
+      nwLocal=true;nwData={at:new Date().toISOString(),items};nwRender();
+      $('md-file-msg').textContent='Локальный файл · дата публикации не проверена';
+    } catch { $('md-file-msg').textContent='Нужен действующий недельный JSON Forex Factory.'; }
+    e.target.value='';
+  };
+  $('md-clear').onclick=()=>{nwLocal=false;$('md-file-msg').textContent='';nwLoad();};
   async function nwLoad() {
-    try { const j = await fetch(NEWS_URL + '?t=' + Math.floor(Date.now() / 6e4)).then(r => r.ok ? r.json() : Promise.reject(r.status)); if (!Array.isArray(j.items)) throw Error(); nwData = j; nwRender(); }
-    catch (e) { nwData=null; MarketPlus.news(null); $('nw-l').innerHTML = '<p class="sig-empty">Календарь недоступен.</p>'; }
+    if(nwLocal) {nwRender();return;}
+    const request=++nwRequest;
+    try {
+      const j=await fetch(NEWS_URL+'?t='+Math.floor(Date.now()/6e4),{signal:AbortSignal.timeout(9000)}).then(r=>r.ok?r.json():Promise.reject());
+      if(request!==nwRequest)return;
+      if(!Array.isArray(j.items)) throw Error();
+      j.items=j.items.filter(x=>x && Number.isFinite(x.t) && typeof x.title==='string' && /^[A-Z]{3}$/.test(x.cur)
+        && ['High','Medium','Low','Holiday'].includes(x.imp)).sort((a,b)=>a.t-b.t);
+      nwData=j;nwRender();
+    } catch {
+      if (request!==nwRequest)return;
+      nwData=null; MarketPlus.news(null);MonvyDesk.news(null,[]);
+      $('nw-l').textContent='Календарь недоступен.';$('md-stamp').textContent='нет данных';
+    }
   }
   $('nw-f').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.k) { nwImp = b.dataset.k; } else { nwSpan = b.dataset.d; }
@@ -1653,17 +1740,30 @@ body,body::before{background:#000}
     } catch (e) { /* нет сети */ }
   }
   setInterval(sgPrice, 15000);
-  setInterval(() => { if (!document.hidden && location.hash === '#chart') loadJournal(); }, 60000);
+  setInterval(() => { if (!document.hidden && ['#chart','#signals','#stats'].includes(location.hash)) loadJournal(); }, 60000);
   window.addEventListener('hashchange', () => setTimeout(sgPrice, 300));
   setTimeout(sgPrice, 2000);
 
   const JOURNAL_URL = AGENT_URL.replace('last.json', 'journal.json');
   let journal = null;
+  let journalAt=0, loadingJournal=false;
   async function loadJournal() {
+    if(loadingJournal)return;
+    if(journal && Date.now()-journalAt<15000){renderSignals();return;}
+    loadingJournal=true;
     try {
-      const r = await fetch(JOURNAL_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
-      if (r.ok) journal = await r.json();
-    } catch (e) { /* ещё нет записей */ }
+      const r = await fetch(JOURNAL_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal:AbortSignal.timeout(12000) });
+      if(!r.ok)throw Error();
+      const j=await r.json();
+      if(!Array.isArray(j?.events))throw Error();
+      journal=j;journalAt=Date.now();
+      document.querySelectorAll('.md-journal').forEach(el=>el.hidden=true);
+    } catch {
+      document.querySelectorAll('.md-journal').forEach(el=>{
+        el.textContent=journal?'Журнал не обновился. Показана последняя копия.':'Журнал недоступен. Итоги не подтверждены.';
+        el.hidden=false;
+      });
+    } finally {loadingJournal=false;}
     renderSignals();
   }
   const tz = at => new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -1803,7 +1903,7 @@ body,body::before{background:#000}
     const a = e.target.closest('[data-go]'), t = a && tabs.querySelector(`[data-id="${a.dataset.go}"]`);
     if (t && a.dataset.go !== current.id) t.click();
   });
-  let sigStatus = 'all', sigPair = 'all';
+  let sigStatus = 'all', sigPair = 'all', statsPair = '';
   const displayPair = sy => sy === 'XAUUSD' ? sy : SYMS[sy].bn;
   $('sg-filter').onclick = e => {
     const b = e.target.closest('button');
@@ -1832,10 +1932,13 @@ body,body::before{background:#000}
     const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
     syncChartPos(ev);
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
-    MarketPlus.report(week.filter(e => e.trade && ['tp','sl','be'].includes(e.result?.res)).map(e => ({
-      strategy: STRATS.find(x=>x[0]===stratOf(e))?.[1] || 'Прочее', pair: SYMS[symOf(e)].bn, outcome: e.result.res,
+    const rowsForUI=week.filter(e => e.trade && ['tp','sl','be'].includes(e.result?.res)).map(e => ({
+      strategy: STRATS.find(x=>x[0]===stratOf(e))?.[1] || 'Прочее', pair: SYMS[symOf(e)].bn, key:symOf(e), estimated:!(+e.trade.lot), outcome: e.result.res,
       start: +e.result.fillAt || Date.parse(e.at), end: +e.result.closedAt || Date.parse(e.at), pnl: money(e)
-    })));
+    }));
+    const inStats=e=>!statsPair || symOf(e)===statsPair;
+    MonvyDesk.report(rowsForUI.map(x=>({...x,pair:x.key})),DEMO_START);
+    MarketPlus.report(rowsForUI.filter(x=>!statsPair||x.key===statsPair));
     const candidates = ev.filter(e => e.trade && +e.trade.entry && e.result?.res !== 'dup');
     const available = [...new Set(candidates.map(symOf))];
     if (available.length < 2 || !available.includes(sigPair)) sigPair = 'all';
@@ -1843,7 +1946,7 @@ body,body::before{background:#000}
     $('sg-filter').innerHTML = ['all',...available].map(k =>
       `<button data-pair="${k}" aria-pressed="${sigPair===k}">${k==='all'?'Все':displayPair(k)}</button>`).join('');
     const list = candidates.filter(e=>sigPair==='all' || symOf(e)===sigPair);
-    const os = outcomeStats(week), oa = os;
+    const os = outcomeStats(week), oa = outcomeStats(week.filter(inStats));
     // Сигналы по частям: активные (в сделке), ожидание входа, TP, SL, отменённые
     const rs = e => (e.result && e.result.res) || 'wait';
     const GROUPS = [['open', 'Активные'], ['wait', 'Ожидание'], ['tp', 'TP'], ['sl', 'SL'], ['be', 'Б/У'], ['cancel', 'Отменённые']];
@@ -1869,6 +1972,13 @@ body,body::before{background:#000}
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
       $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h и EMA свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
+      const single=sigPair!=='all';
+      $('sg-demo').querySelector('.sghead b').textContent=single?displayPair(sigPair)+' · вклад с 16 декабря':'Демо-счёт · 100 $ · с 16 декабря';
+      if(single) {
+        const part=sig.filter(e=>symOf(e)===sigPair), total=outcomeStats(part);
+        $('sg-stats').innerHTML=statBox([['Сигналов',part.length],['Сделок',total.n],['Винрейт',total.win],['P&L',total.usd]]);
+        $('sg-rules').textContent='Только выбранный инструмент. Общий баланс — в разделе «Все».';
+      }
       // Активные сделки бота: ждут вход по лимиту или уже в сделке (плавающий P&L по цене PAXG)
       const act = sig.filter(e => !e.result || e.result.res === 'open' || e.result.res === 'wait');
       $('sg-active').innerHTML = '<h4>Активные сделки бота</h4>' + (act.length ? act.map(e => {
@@ -1882,14 +1992,14 @@ body,body::before{background:#000}
       }).join('') : '<p>Сейчас открытых сделок нет — бот ищет сетап.</p>');
       $('sg-note').textContent = `Сигналов: ${sig.length} · в сделке: ${k('open')} · ждут вход: ${k('wait')} · отменено (вход не исполнился): ${k('cancel')}. Лот ${vLot()}: стоп за экстремумом, максимум 150п = −${(150 * 10 * vLot()).toFixed(0)} $.` + (bal <= 0 ? ' Счёт слит — депозит закончился.' : '');
     }
-    $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.usd], ['Сигналов', all.sig]]);
+    $('stat-kpi').innerHTML = statBox([['Сделок', oa.n], ['Win Rate', oa.win], ['P&L', oa.usd], ['Сигналов', counts(week.filter(inStats)).sig]]);
     // Результат каждой стратегии отдельно; сумма строк = общий P&L демо-счёта
     const byS = Object.fromEntries(STRATS.map(([k]) => [k, week.filter(e => e.trade && +e.trade.entry && stratOf(e) === k)]));
     const strt = keys => '<small class="nm">Стратегия</small><small>Сделок</small><small>Винрейт</small><small>P&L</small>' + keys.map(k => { const o = outcomeStats(byS[k]), op = byS[k].filter(e => rs(e) === 'open').length;
       return `<span>${STRATS.find(x => x[0] === k)[1]}${op ? `<i>в сделке: ${op}</i>` : ''}</span><b>${o.n}</b><b>${o.win}</b><b class="${o.dol > 0 ? 'up' : o.dol < 0 ? 'down' : ''}">${o.usd}</b>`; }).join('');
     $('hm-strat').innerHTML = strt(STRATS.map(x => x[0]).filter(k => k !== 'other' || byS.other.length));
     $('hm-open').innerHTML = $('sg-active').innerHTML.replace(/^<h4>.*?<\/h4>/, '');
-    $('stat-list').innerHTML = ev.filter(e => e.trade).slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
+    $('stat-list').innerHTML = week.filter(e => e.trade && inStats(e) && e.result?.res!=='dup').slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>';
     // Обзор: последний сигнал агента
     const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
     paintIct(); paintCvd();
@@ -1919,7 +2029,22 @@ body,body::before{background:#000}
   // Главный график — настоящий TradingView (форекс OANDA для золота). ICT считается по данным Binance
   // в скрытом графике и показывается карточкой под ним: TradingView не даёт рисовать на своём виджете.
   const TVI = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
-  function drawTv() {
+  let tvPromise, tvGeneration=0;
+  async function drawTv() {
+    const version=++tvGeneration;
+    if (!window.TradingView) {
+      $('wait').textContent='TradingView…'; $('wait').hidden=false;
+      tvPromise ||= new Promise(resolve=>{
+        const s=document.createElement('script');
+        s.src='https://s3.tradingview.com/tv.js';
+        s.onload=s.onerror=resolve;
+        document.head.append(s);
+      });
+      await tvPromise;
+      if (!window.TradingView) tvPromise=null;
+      if (version!==tvGeneration || $('tv').hidden) return;
+      $('wait').hidden=!!window.TradingView;
+    }
     $('tv').innerHTML = '';
     if (!window.TradingView) { $('wait').textContent = 'Не удалось загрузить TradingView. Проверьте интернет.'; return; }
     new TradingView.widget({
@@ -1956,6 +2081,8 @@ body,body::before{background:#000}
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
     $('chart-card').classList.toggle('deriv', chartSymbol()==='XAUUSD');
+    $('md-pencil').hidden=!own;
+    if (!own) { $('chart-card').classList.remove('md-draw'); $('md-pencil').setAttribute('aria-expanded','false'); }
     $('tools').hidden = false; $('vpb').hidden = !own; $('dayb').hidden = !own;
     $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
     paneShow(ana);
@@ -2000,31 +2127,23 @@ body,body::before{background:#000}
     const b = e.target.closest('button');
     if (!b || b.dataset.id === current.id) return;
     current = pairs.find(p => p.id === b.dataset.id);
+    if (!$('page-chart').hidden) MonvyDesk.route('chart',current.id);
     save('monvy-pair', current.id);
     tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
     drawSymbol();
   });
 
   // ── Торговые сессии и часы ───────────────
-  const pad = n => String(n).padStart(2, '0');
-  function local(tz, d) {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d);
-    const g = t => parts.find(p => p.type === t).value;
-    return { day: g('weekday'), min: +g('hour') * 60 + +g('minute') };
-  }
   function tick() {
     const d = new Date();
-    $('clock').textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
-    if (!$('sessions').offsetParent) return;   // на телефоне сессии скрыты — не перестраиваем каждую секунду
-    $('sessions').innerHTML = sessions.map(s => {
-      const t = local(s.tz, d);
-      const weekday = !['Sat', 'Sun'].includes(t.day);
-      const open = weekday && t.min >= 480 && t.min < 1020;
-      let left = '';
-      if (open) { const m = 1020 - t.min; left = `до закрытия ${Math.floor(m / 60)}ч ${pad(m % 60)}м`; }
-      else if (weekday && t.min < 480) { const m = 480 - t.min; left = `откроется через ${Math.floor(m / 60)}ч ${pad(m % 60)}м`; }
-      else left = 'закрыта';
-      return `<div class="sess${open ? ' live' : ''}" title="${s.name}: ${left}"><i></i>${s.name}<span>${left}</span></div>`;
+    $('clock').textContent = new Date(d.getTime()+5*3600000).toISOString().slice(11,19)+' UZT';
+    if (!$('sessions').offsetParent || $('sessions').dataset.minute===String(Math.floor(d.getTime()/60000)))return;
+    $('sessions').dataset.minute=String(Math.floor(d.getTime()/60000));
+    $('sessions').innerHTML=DeskMath.sessions(d.getTime()).map(x=>{
+      const fmt=t=>new Date(t+5*3600000).toISOString().slice(11,16);
+      const hours=x.weekend?'Выходной':fmt(x.start)+'–'+fmt(x.end)+(DeskMath.tashDay(x.start)!==DeskMath.tashDay(x.end)?' +1':'');
+      const left=DeskMath.sessionLeft(x,d.getTime());
+      return `<div class="sess${x.active?' live':''}" title="Ташкент · ${hours}"><i></i>${x.name}<span>${left}</span></div>`;
     }).join('');
   }
   tick();
@@ -2045,6 +2164,7 @@ body,body::before{background:#000}
     if (isChart && !ready) { drawSymbol(); ready = true; }
     document.body.classList.toggle('home', page.id !== 'chart');
     goldFeed();
+    MonvyDesk.route(page.id,current.id);
     MarketPlus.home(page.id === 'home');
     if (isChart) nwLoad();
     if (page.id === 'home') { loadMarkets(); nwLoad(); }
@@ -2053,6 +2173,7 @@ body,body::before{background:#000}
     window.scrollTo(0, 0);
   }
   $('mp-filter').onchange = nwRender;
+  MonvyDesk.init({onSelect:id=>{statsPair=id;renderSignals();}});
   MarketPlus.init(id => { tabs.querySelector('[data-id="'+id+'"]').click(); location.hash = '#chart'; });
   window.addEventListener('hashchange', route);
   route();
