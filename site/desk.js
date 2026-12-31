@@ -264,7 +264,7 @@ window.MonvyDesk = (() => {
     const line=$('md-line'),card=$('md-balance');
     set(card,pair?'Накопленный P&L · '+names[pair]:'Демо-баланс · старт '+capital+' $');
     set($('md-net'),h.n?(pair?usd(h.net):(capital+h.net).toFixed(2)+' $'):'Нет закрытых сделок');
-    set($('md-estimate'),h.estimated?'Для '+h.estimated+' сделок без лота использовано значение из настроек. Итог расчётный.':'');
+    set($('md-estimate'),h.estimated?'Для '+h.estimated+' сделок без лота взят лот 0.04. Итог расчётный.':'');
     line.replaceChildren();
     if(h.n) {
       const lo=Math.min(...h.points),hi=Math.max(...h.points),span=hi-lo||1;
