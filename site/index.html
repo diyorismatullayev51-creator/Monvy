@@ -2594,13 +2594,16 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   setInterval(tick, 1000);
 
   // ── Разделы ──────────────────────────────
-  let ready = false, jLater = 0;
+  let ready = false, jLater = 0, tabNow = '';
   function route() {
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
     document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
-    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === (TAB_OF[page.id] || page.id)));
-    $('tabbar').style.setProperty('--i', TABS.findIndex(t => t[0] === (TAB_OF[page.id] || page.id)));
+    // Вложенная страница остаётся во вкладке, откуда её открыли. Запоминаем в записи истории, чтобы «назад» возвращал ту же
+    tabNow = !TAB_OF[page.id] ? page.id : history.state?.tab || tabNow || TAB_OF[page.id];
+    if (history.state?.tab !== tabNow) history.replaceState({ ...history.state, tab: tabNow }, '');
+    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === tabNow));
+    $('tabbar').style.setProperty('--i', TABS.findIndex(t => t[0] === tabNow));
     $('crumb').textContent = page.name;
     const isChart = page.id === 'chart';
     if (!isChart) { setFull(false); if (document.body.classList.contains('big-on')) setBig(false); }
