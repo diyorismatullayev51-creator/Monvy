@@ -36,7 +36,7 @@ window.MonvyApp = (() => {
   };
   const two = (a, b) => `<i class="fl">${[a, b].map(k => `<svg viewBox="0 0 20 20" aria-hidden="true">${FL[k]}</svg>`).join('')}</i>`;
   const coin = (bg, t) => `<i class="mic" style="background:${bg}">${t}</i>`;
-  const ICON = { xau: bar('#f8eecb', '#c1932d', '#efcd6a'), xag: bar('#e6e8ee', '#8d93a3', '#cfd3dd'), btc: coin('#f7931a', '₿'), eth: coin('#8c9eff', 'Ξ'), nas: coin('#2b8fb8', 'N'),
+  const ICON = { xau: bar('#f8eecb', '#c1932d', '#efcd6a'), xag: bar('#e6e8ee', '#8d93a3', '#cfd3dd'), btc: coin('#f7931a', '₿'), eth: coin('#8c9eff', 'Ξ'), nas: coin('#2b8fb8', '<span>100</span>'), dxy: coin('#2f7d62', '$'),
     eur: two('EU', 'US'), gbp: two('GB', 'US'), jpy: two('US', 'JP'), aud: two('AU', 'US'), cad: two('US', 'CA'), chf: two('US', 'CH') };
 
   let H = {}, page = '', chartId = 'xau', items = null, event = null, rep = null;
@@ -228,7 +228,7 @@ window.MonvyApp = (() => {
   // ── График: шапка ──
   function head() {
     const m = M[chartId], q = Q[chartId], c = chg(chartId), own = ['xau', 'btc', 'eth'].includes(chartId);
-    $('ch-ic').innerHTML !== undefined && $('ch-ic').dataset.id !== chartId && ($('ch-ic').dataset.id = chartId, $('ch-ic').innerHTML = ICON[chartId] || coin('#5b6b8c', '$'));
+    $('ch-ic').innerHTML !== undefined && $('ch-ic').dataset.id !== chartId && ($('ch-ic').dataset.id = chartId, $('ch-ic').innerHTML = ICON[chartId]);
     if (!own) $('q-px').textContent = m ? price(chartId) : '—';
     const diff = q && q.p > 0 && Number.isFinite(c) ? q.p - q.p / (1 + c / 100) : NaN;
     $('ch-chg').textContent = Number.isFinite(diff) ? q.p >= 10000 ? pct(c) : `${diff >= 0 ? '+' : '−'}${num(Math.abs(diff), Math.min(M[chartId].d, 5))} (${pct(c)})` : '';
@@ -301,5 +301,5 @@ window.MonvyApp = (() => {
     addEventListener('online', () => { wsWait = 1000; feed(true); });
     setInterval(() => { if (document.hidden) return; if (page === 'home') { drawNews(); says(); } if (page === 'chart') head(); if (ws && now() - histAt > 3e5) feed(true); }, 30e3);
   }
-  return { init, route, quote, news, report, chart, big, has: id => Object.hasOwn(M, id), picked: () => picked, page: () => page };
+  return { init, route, quote, news, report, chart, big, has: id => Object.hasOwn(M, id), picked: () => picked, page: () => page, icon: id => ICON[id] };
 })();
