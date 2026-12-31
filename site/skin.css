@@ -290,10 +290,14 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   [data-page=markets] .tabbar{display:none}[data-page=markets] .main{padding-bottom:0}
   /* График: карточка цены сверху, таймфрейм рядом с парой */
   [data-page=chart] .main>.bar{display:none}
-  #page-chart{padding-top:calc(5px + env(safe-area-inset-top))}
+  #page-chart{padding-top:env(safe-area-inset-top)}
   #chart-card:not(.full){border:0;border-radius:0;box-shadow:none;background:var(--bg)}
   #chart-card:not(.full) .tools,#chart-card .head .view,#chart-card:not(.full) #legend{display:none!important}
-  #chart-card .head{padding:0 12px 5px}
+  /* Экран закреплён: без увеличения страницы, карточка пары остаётся сверху при прокрутке */
+  html:has(#page-chart){touch-action:pan-x pan-y}
+  #chart-card:not(.full){overflow:visible}
+  #chart-card .head{position:sticky;top:0;z-index:6;padding:5px 12px;background:var(--bg)}
+  #chart-card .head::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:80px;background:var(--bg)}
   .quote{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:1px 9px;width:100%;min-height:72px;padding:10px 12px;border:1px solid var(--line);border-radius:26px;background:var(--panel);box-shadow:var(--sh)}
   #ch-ic{grid-area:1/1/3/2;width:40px;height:40px}.quote .qsel{grid-area:1/2;justify-self:start}.quote .qsel select{font-size:17px;font-weight:700;padding-block:0;height:24px}
   .quote #ch-dot{grid-area:1/3}.quote #ch-star{grid-area:1/4/3/5}.quote #ch-dots{grid-area:1/5/3/6}
@@ -327,3 +331,4 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 @media (max-width:800px){#page-chart .work.solo{padding-top:0}#chart-card{background:var(--panel)}}
 @keyframes pgIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.main [id^=page-]{animation:none!important}.tabbar::before{transition:none}}
+@media (display-mode:standalone){html:has(#page-chart){overscroll-behavior-y:none}}
