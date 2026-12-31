@@ -251,7 +251,6 @@ window.MonvyApp = (() => {
   // ── Журнал бота: готовые итоги ──
   function report(r) {
     rep = r; if (!$('st-n')) return;
-    const b = $('bell-n'); b.hidden = !r.open; b.textContent = r.open;
     document.querySelectorAll('[data-st]').forEach(e => { const s = r.by[e.dataset.st]; e.innerHTML = s ? `<span>Сделок: ${s.n} · винрейт ${s.win}</span> · <b class="${s.dol > 0 ? 'up' : s.dol < 0 ? 'down' : ''}">${s.usd}</b>` : ''; });
     $('st-open').textContent = 'В сделке: ' + r.open; $('st-head').textContent = r.head || 'Агент ещё не присылал данных.';
     $('st-days').innerHTML = r.days.map(d => `<i class="${d.v > 0 ? 'p' : d.v < 0 ? 'm' : ''}" title="${esc(d.d)} · ${d.v.toFixed(2)} $"></i>`).join('');
@@ -273,7 +272,7 @@ window.MonvyApp = (() => {
   function chips() { $('set-mkts').innerHTML = picked.map(id => `<span class="mchip"><span class="mi">${ICON[id]}</span>${M[id].t}</span>`).join(''); }
 
   // ── Разделы ──
-  const PARENT = { ideas: 'chart', signals: 'profile', stats: 'profile', settings: 'profile', tools: 'profile', markets: 'home', news: 'home', event: 'news' };
+  const PARENT = { alerts: 'home', ideas: 'chart', signals: 'profile', stats: 'profile', settings: 'profile', tools: 'profile', markets: 'home', news: 'home', event: 'news' };
   const trail = [];
   function route(id) {
     if (id !== page) { if (trail[trail.length - 2] === id) trail.pop(); else trail.push(id); if (trail.length > 30) trail.shift(); }
@@ -293,7 +292,7 @@ window.MonvyApp = (() => {
     addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 44), { passive: true });
     $('bback').onclick = () => { if (trail.length > 1) history.back(); else location.hash = '#' + PARENT[page]; };
     document.addEventListener('click', e => {
-      const ev = e.target.closest('[data-ev]'); if (ev) { event = ev.dataset.ev; location.hash = '#event'; return; }
+      const ev = e.target.closest('[data-ev]:not([data-go])'); if (ev) { event = ev.dataset.ev; location.hash = '#event'; return; }
       const px = e.target.closest('[data-press]'); if (px) { $(px.dataset.press).click(); press(); }
     });
     $('pk-cats').onclick = e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.cat; drawPick(); } };

@@ -879,7 +879,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       <button class="bback" id="bback" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <a class="tbrand" href="#home"><svg class="mlogo" viewBox="150 560 1632 812" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M177 966C400 760 700 591 966 591S1532 760 1755 966C1532 1172 1232 1340 966 1340S400 1172 177 966ZM1264 722C1252 762 1250 806 1257 846C1262 878 1284 904 1318 915C1372 932 1430 947 1484 966L1277 1018L1187 1210C1198 1168 1200 1126 1193 1086C1187 1054 1168 1030 1136 1018C1082 1001 1020 985 966 966L1173 914Z"/></svg><b>Monvy</b></a>
       <a class="botpill" href="#bot" aria-label="Статус агента" title="Статус агента"><i></i></a>
-      <a class="bell" href="#signals" aria-label="Журнал"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i id="bell-n" hidden></i></a>
+      <a class="bell" href="#alerts" aria-label="Уведомления"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i id="bell-n" hidden></i></a>
       <a class="bell gear" href="#settings" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.3-1.3L14 3h-4l-.3 2.5a7 7 0 0 0-2.3 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.3 1.3L10 21h4l.3-2.5a7 7 0 0 0 2.3-1.3l2.3 1 2-3.4-2-1.5a7 7 0 0 0 .1-1.3z"/></svg></a>
       <b id="crumb"></b>
       <div class="sessions" id="sessions"></div>
@@ -1157,6 +1157,16 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <button id="mp-refresh">Обновить</button><div id="mp-rows"></div>
         </details>
         <p class="hsub">XAUUSD · Deriv, объём — оценка. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
+      </div>
+    </section>
+
+    <section class="page" id="page-alerts" hidden>
+      <div class="hwrap">
+        <h1 class="htitle big">Уведомления</h1>
+        <p class="hsub">Сигналы и сделки бота, демо</p>
+        <div class="chips2" id="al-side"><button aria-pressed="true" data-side="">Все</button><button aria-pressed="false" data-side="BUY" data-noi18n>BUY</button><button aria-pressed="false" data-side="SELL" data-noi18n>SELL</button></div>
+        <div id="al-list"><p class="sig-empty">Загружаю…</p></div>
+        <a class="allb" href="#signals"><span>Журнал сделок</span></a>
       </div>
     </section>
 
@@ -1444,7 +1454,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     { id: 'strategies', name: 'Стратегии',  svg: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>' },
     { id: 'stats',      name: 'Статистика', svg: '<path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/>' },
     { id: 'profile',    name: 'Профиль',    svg: '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>' },
-    { id: 'news',       name: 'Новости',    side: 0 }, { id: 'event', name: 'Новости', side: 0 }, { id: 'markets', name: 'Выбор рынков', side: 0 }, { id: 'tools', name: 'Обзор рынка', side: 0 },
+    { id: 'alerts', name: 'Уведомления', side: 0 }, { id: 'news',       name: 'Новости',    side: 0 }, { id: 'event', name: 'Новости', side: 0 }, { id: 'markets', name: 'Выбор рынков', side: 0 }, { id: 'tools', name: 'Обзор рынка', side: 0 },
     { id: 'settings',   name: 'Настройки',  svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>' },
   ];
   const tfList = ['1m', '5m', '15m', '1h', '4h', '1d'];
@@ -1466,7 +1476,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     `<a href="#${p.id}" data-page="${p.id}" data-tip="${p.name}">${icon(p.svg)}<span class="lbl">${p.name}</span>${p.soon ? '<span class="soon lbl">скоро</span>' : ''}</a>`
   ).join('');
   const TABS = [['home', 'Рынки', '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>'], ['chart', 'Графики', '<path d="M8 3v4M8 16v5M16 4v3M16 15v5"/><rect x="5.5" y="7" width="5" height="9" rx="1.2"/><rect x="13.5" y="7" width="5" height="8" rx="1.2"/>'], ['bot', 'Monvy', '<path class="eo" d="M1.51 12.00C4.47 9.26 8.46 7.01 12.00 7.01S19.53 9.26 22.49 12.00C19.53 14.74 15.54 16.97 12.00 16.97S4.47 14.74 1.51 12.00Z"/><path class="es" d="M15.96 8.75C15.80 9.29 15.78 9.87 15.87 10.40C15.94 10.83 16.23 11.18 16.68 11.32C17.40 11.55 18.17 11.75 18.89 12.00L16.14 12.69L14.94 15.25C15.09 14.69 15.11 14.13 15.02 13.60C14.94 13.17 14.69 12.85 14.26 12.69C13.54 12.47 12.72 12.25 12.00 12.00L14.75 11.31Z"/><path class="ef" fill-rule="evenodd" d="M1.51 12.00C4.47 9.26 8.46 7.01 12.00 7.01S19.53 9.26 22.49 12.00C19.53 14.74 15.54 16.97 12.00 16.97S4.47 14.74 1.51 12.00ZM15.96 8.75C15.80 9.29 15.78 9.87 15.87 10.40C15.94 10.83 16.23 11.18 16.68 11.32C17.40 11.55 18.17 11.75 18.89 12.00L16.14 12.69L14.94 15.25C15.09 14.69 15.11 14.13 15.02 13.60C14.94 13.17 14.69 12.85 14.26 12.69C13.54 12.47 12.72 12.25 12.00 12.00L14.75 11.31Z"/>'], ['strategies', 'Стратегии', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'], ['profile', 'Профиль', '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>']];
-  const TAB_OF = { markets: 'home', news: 'home', event: 'home', ideas: 'chart', signals: 'profile', stats: 'profile', settings: 'profile', tools: 'profile' };
+  const TAB_OF = { alerts: 'home', markets: 'home', news: 'home', event: 'home', ideas: 'chart', signals: 'profile', stats: 'profile', settings: 'profile', tools: 'profile' };
   $('tabbar').innerHTML = TABS.map(([id, name, svg]) => `<a href="#${id}" data-page="${id}">${icon(svg)}<span>${name}</span></a>`).join('');
   LiquidTab($('tabbar'));
   const app = $('app');
@@ -2160,7 +2170,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   const STRATS = [['ict', 'ICT 15m и старые 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
   const stratOf = e => { const k = !e.origin ? 'ict' : e.origin === 'cvd' ? 'cvd' + (e.tf || '1h') : e.origin; return STRATS.some(x => x[0] === k) ? k : 'other'; };
-  $('sig-list').addEventListener('click', e => {
+  const tapTrade = e => {
     const cb = e.target.closest('[data-close]');
     if (cb) {
       e.preventDefault(); e.stopPropagation();
@@ -2179,7 +2189,38 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (one && showTrade(withManual(one), card.dataset.go)) { e.preventDefault(); return; }
     const a = e.target.closest('[data-go]'), t = a && tabs.querySelector(`[data-id="${a.dataset.go}"]`);
     if (t && a.dataset.go !== current.id) t.click();
-  });
+  };
+  $('sig-list').addEventListener('click', tapTrade); $('al-list').addEventListener('click', tapTrade);
+  // ── Уведомления: BUY и SELL бота по времени. Одна сделка даёт до трёх строк: сигнал, вход, закрытие ──
+  let alSide = '', alSeen = +load('monvy-al-seen') || Date.now() - 864e5, alMark = alSeen;
+  function alertRows(ev) {
+    const rows = [];
+    for (const e of ev) {
+      if (!e.trade || !+e.trade.entry || e.result?.res === 'dup') continue;
+      const r = e.result || {}, at = Date.parse(e.at), fill = +r.fillAt || 0;
+      // Вход сразу по сигналу — одна строка, вход позже по лимиту — две
+      if (fill && fill - at < 6e4) rows.push({ e, at: Math.max(at, fill), what: 'Вход в сделку' });
+      else { rows.push({ e, at, what: 'Новый сигнал, ждём вход' }); if (fill) rows.push({ e, at: fill, what: 'Цена дошла, вход в сделку' }); }
+      if (['tp', 'sl', 'be', 'cancel'].includes(r.res) && +r.closedAt) rows.push({ e, at: +r.closedAt, end: true });
+    }
+    return rows.filter(x => x.at <= Date.now()).sort((a, b) => b.at - a.at);
+  }
+  function renderAlerts(ev) {
+    const rows = alertRows(ev), here = location.hash === '#alerts' && !document.hidden;
+    if (here && rows[0] && rows[0].at > alSeen) save('monvy-al-seen', alSeen = rows[0].at);
+    const n = rows.filter(x => x.at > alSeen).length, b = $('bell-n');
+    b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+    if (location.hash !== '#alerts') return;
+    let day = '';
+    put('al-list', rows.filter(x => !alSide || x.e.trade.side === alSide).slice(0, 80).map(({ e, at, what, end }) => {
+      const t = safeTrade(e.trade), sy = symOf(e), id = SYMS[sy].id, [ic, bg] = COIN[id], d = dDay(at) === dDay(Date.now()) ? 'Сегодня' : dShort(at);
+      const head = d === day ? '' : `<h4 class="ald">${day = d}</h4>`, name = (STRATS.find(x => x[0] === stratOf(e)) || [, 'Другие'])[1].replace(/ (\(|15m и ).*$/, '');
+      return head + `<a class="card alr${at > alMark ? ' new' : ''}" href="#chart" data-go="${id}" data-ev="${escH(ekey(e))}"><span class="coin" style="background:${bg}">${ic}</span><span class="alb"><span class="alt"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b data-noi18n>${displayPair(sy)}</b><small>${dTime(at)}</small></span>` +
+        (end ? resLine(e.result, e) : `<p class="sres">${what}</p>`) +
+        `<small class="alv"><span>${name}</span><span><span>Вход</span> ${fmt(t.entry)}</span>${end ? '' : `<span>SL ${fmt(t.stop)}</span><span>TP <span>${tpTxt(t)}</span></span>`}</small></span></a>`;
+    }).join('') || '<p class="sig-empty">Уведомлений пока нет.</p>');
+  }
+  $('al-side').onclick = e => { const b = e.target.closest('button'); if (!b) return; alSide = b.dataset.side; $('al-side').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderSignals(); };
   // Нажатие на сделку: график с местом входа и выхода. Без входа (ждёт, отменена) показывать нечего
   let tradeGo = 'xau';
   function showTrade(ev, id) {
@@ -2287,7 +2328,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const put = (id, html) => { const el = $(id); if (el._html !== html) { el._html = html; el.innerHTML = html; } };   // не трогаем то, что не изменилось
   function renderSignals() {
     const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
-    syncChartPos(ev); renderIdeas();
+    syncChartPos(ev); renderIdeas(); if (journal) renderAlerts(ev);
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const rowsForUI=week.filter(e => e.trade && ['tp','sl','be'].includes(e.result?.res)).map(e => ({
       strategy: STRATS.find(x=>x[0]===stratOf(e))?.[1] || 'Прочее', pair: SYMS[symOf(e)].bn, key:symOf(e), estimated:!(+e.trade.lot), outcome: e.result.res,
@@ -2577,6 +2618,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (page.id === 'home') { loadMarkets(); nwLoad(); }
     if (page.id === 'settings') fillSets();
     if (page.id === 'ideas') loadIdeas();
+    if (page.id === 'alerts') { alMark = alSeen; if (journal) renderSignals(); }
     clearTimeout(jLater); if (journal) jLater = setTimeout(loadJournal, 650); else loadJournal();   // сначала переход, потом пересчёт
     MonvyApp.chart(current.id); MonvyApp.route(page.id);
     window.scrollTo(0, 0);
