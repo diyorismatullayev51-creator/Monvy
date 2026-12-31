@@ -6,7 +6,7 @@
   --rose:#7ea2ff; --rose2:#3562e3; --grad:linear-gradient(#3562e3,#3562e3); --on:#fff;
   --acc-bg:rgba(84,130,255,.18); --acc-line:rgba(110,150,255,.5);
   --up:#3ecf8e; --down:#ff6f7d; --up-bg:rgba(62,207,142,.15); --down-bg:rgba(255,111,125,.15);
-  --field:#212227; --glass:rgba(30,31,36,.78); --glass-on:rgba(255,255,255,.1); --glass-line:rgba(255,255,255,.14);
+  --field:#212227; --glass:rgba(30,31,36,.78); --glass-on:rgba(255,255,255,.1); --pill:rgba(0,0,0,.62); --glass-line:rgba(255,255,255,.14);
   --r:24px; --sh:none; --num:Manrope,system-ui,sans-serif; --f:Manrope,system-ui,sans-serif;
 }
 :root.light{
@@ -15,7 +15,7 @@
   --rose:#2b5bdc; --rose2:#2f60e4; --grad:linear-gradient(#2f60e4,#2f60e4);
   --acc-bg:#e3eafc; --acc-line:#8fabf3;
   --up:#137a50; --down:#c7253e; --up-bg:#e1f3ea; --down-bg:#fbe3e6;
-  --field:#f1f1f4; --glass:rgba(255,255,255,.8); --glass-on:rgba(20,24,40,.07); --glass-line:rgba(16,20,40,.16);
+  --field:#f1f1f4; --glass:rgba(255,255,255,.8); --glass-on:rgba(20,24,40,.07); --pill:rgba(20,24,40,.08); --glass-line:rgba(16,20,40,.16);
   --sh:0 6px 22px rgba(30,40,80,.06);
 }
 body{font-family:var(--f);background:var(--bg);color:var(--ink)}
@@ -267,14 +267,18 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .themes3 .li{background:var(--a),#f6f6f8}.themes3 .da{background:var(--a),#0b0b0d}
 .themes3 .sys{background:var(--a),linear-gradient(90deg,#f6f6f8 50%,#0b0b0d 50%)}
 
-/* Нижнее меню: ровная полоса, активный раздел в квадрате */
+/* Нижнее меню: стеклянная капсула, овал плавно переезжает к активному разделу */
 @media (max-width:800px){
   .hwrap{gap:14px;padding:8px 16px 24px}
   .bar{padding:8px 16px;border-bottom:0}
   .bar .burger{width:44px;height:44px}
-  .tabbar{border-top:1px solid var(--line)!important;background:color-mix(in srgb,var(--bg) 88%,transparent)!important}
-  .tabbar a{border-radius:14px;color:var(--dim)}
-  .tabbar a.on{color:var(--ink);background:var(--acc-bg)}
+  .tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom)*.6);max-width:520px;margin:0 auto;gap:0;padding:5px;border:1px solid var(--glass-line);border-radius:999px;background:var(--glass)!important;
+    -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);box-shadow:0 10px 30px rgba(10,15,40,.16)}
+  .tabbar::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/5);border-radius:999px;background:var(--pill);transform:translateX(calc(var(--i,0)*100%));transition:transform .38s cubic-bezier(.3,1.25,.5,1)}
+  .tabbar a{padding:9px 0 8px;gap:4px;border-radius:999px;color:var(--ink);transition:color .25s;-webkit-tap-highlight-color:transparent}
+  .tabbar a.on{color:var(--rose);background:none}
+  .tabbar svg{transition:transform .2s}.tabbar a:active svg{transform:scale(.88)}
+  .main [id^=page-]:not([hidden]){animation:pgIn .24s ease-out}
   .tabbar a.on svg{color:var(--rose)}.tabbar a.on:is([data-page=home],[data-page=chart],[data-page=profile]) svg{fill:currentColor}
   .bar{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:0;min-height:60px;padding-top:calc(8px + env(safe-area-inset-top))}
   .bar .burger,.bar .tbrand,.bar .clock,.bar .sessions{display:none!important}
@@ -304,3 +308,5 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .back,.help{border-radius:50%}.tg{border-radius:999px}
 /* Вкладки над графиком: последняя не обрезана, если экран узкий */
 @media (max-width:800px){#page-chart .work.solo{padding-top:0}#chart-card{background:var(--panel)}}
+@keyframes pgIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.main [id^=page-]{animation:none!important}.tabbar::before{transition:none}}
