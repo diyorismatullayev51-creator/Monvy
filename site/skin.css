@@ -342,3 +342,8 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .gv{display:none}.deriv .gv{display:inline}.deriv #volpane select,.deriv #volpane .vsel svg:last-child{display:none}
 .volpane,.dpane{margin-top:0}
 @media (max-width:800px){.volpane{height:130px}}
+/* Volume внизу «Графиков» */
+.volbox{margin-top:18px;border-top:1px solid var(--line)}.volbox .sect{margin:14px 16px 6px}
+#volfr{height:max(320px,calc(100svh - 280px))}#volfr iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+.embed,.embed body{touch-action:pan-x pan-y;overscroll-behavior:auto}.embed .bar{overscroll-behavior:auto}.embed .top,.embed .md,.embed .md-exness,.embed .hint{display:none!important}.embed .bar .help{margin-left:auto}
+@media (min-width:801px){.volbox{display:none}}

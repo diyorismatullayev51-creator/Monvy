@@ -777,7 +777,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=2">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=14">
+<link rel="stylesheet" href="skin.css?v=15">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -951,6 +951,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
                 </div>
               </div>
             </div>
+            <div class="volbox" id="volbox" hidden><h2 class="sect">Volume</h2><div id="volfr"></div></div>
           </div>
         </div>
       </div>
@@ -2307,9 +2308,10 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Панели «Объём» и «Дельта + CVD»: крестик закрывает, кнопка снизу возвращает
   const paneOn = k => load('monvy-pane-' + k) !== 'off';
   function paneShow(ana) {
-    const au = chartSymbol() === 'XAUUSD', v = paneOn('vol'), d = paneOn('delta') && !au;   // дельты по золоту нет
+    const au = chartSymbol() === 'XAUUSD', low = au && phone.matches;   // золото на телефоне: объём — в Volume внизу страницы
+    const v = paneOn('vol') && !low, d = paneOn('delta') && !au;   // дельты по золоту нет
     $('volpane').hidden = !ana || !v; $('deltapane').hidden = !ana || !d;
-    $('panebar').hidden = !ana || (v && (d || au));
+    $('panebar').hidden = !ana || low || (v && (d || au));
     $('panebar').querySelector('[data-pane=vol]').hidden = v;
     $('panebar').querySelector('[data-pane=delta]').hidden = d || au;
     if (lwReady) MyChart.panes(v, d);
@@ -2319,8 +2321,23 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     paneShow(!!current.bn);
   }));
 
+  // Volume внизу «Графиков» (телефон): грузится, когда до него долистали, и убирается при уходе со страницы
+  let volNear = false;
+  function volBox() {
+    const id = phone.matches && !$('page-chart').hidden && current.bn ? current.id : '';
+    $('volbox').hidden = !id;
+    const f = $('volfr').firstElementChild;
+    if (!id) { volNear = false; $('volfr').textContent = ''; return; }
+    if (!volNear || (f && f.dataset.id === id)) return;
+    const n = document.createElement('iframe'); n.title = 'Volume'; n.dataset.id = id; n.src = 'volume.html?embed=1&s=' + id;
+    $('volfr').replaceChildren(n);
+  }
+  new IntersectionObserver(e => { if (e.at(-1).isIntersecting) { volNear = true; volBox(); } }, { rootMargin: '0px 0px -110px' }).observe($('volfr'));
+  phone.addEventListener('change', volBox);
+
   let shownKey = '';
   function drawChart(keep) {
+    volBox();
     showAgent();
     const ana = !!current.bn, own = ana && view !== 'tv';
     $('view').hidden = !ana;
@@ -2345,7 +2362,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     $('fpb').hidden = true;   // футпринт — только на странице Volume
     if (ana && ensureLw()) {
       MyChart.toggle('ict', true);
-      if (chartSymbol() === 'XAUUSD') MyChart.panes(paneOn('vol'), false);
+      if (chartSymbol() === 'XAUUSD') MyChart.panes(paneOn('vol') && !phone.matches, false);
       else { MyChart.toggle('vp', vpOn()); MyChart.toggle('day', dayOn()); MyChart.panes(paneOn('vol'), paneOn('delta')); }
       MyChart.volMode($('vmode').value);
       // Переключили только вид (ICT ↔ TradingView) — данные те же, заново не качаем.
@@ -2417,6 +2434,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (isChart) { whlP.show(); whlT.show(); }
     document.body.classList.toggle('home', page.id !== 'chart');
     goldFeed();
+    volBox();
     MonvyDesk.route(page.id === 'tools' ? 'home' : page.id, current.id);
     MarketPlus.home(['home', 'tools', 'markets'].includes(page.id));
     if (isChart || page.id === 'news' || page.id === 'event') nwLoad();
