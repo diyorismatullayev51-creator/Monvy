@@ -295,8 +295,8 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   #chart-card .head{padding:0 16px 8px}
   .quote{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:1px 9px;width:100%;min-height:72px;padding:10px 12px;border:1px solid var(--line);border-radius:26px;background:var(--panel);box-shadow:var(--sh)}
   #ch-ic{grid-area:1/1/3/2;width:40px;height:40px}.quote .qsel{grid-area:1/2;justify-self:start}.quote .qsel select{font-size:17px;font-weight:700;padding-block:0;height:24px}
-  .quote #ch-dot{grid-area:1/3/3/4}.quote #ch-star{grid-area:1/4/3/5}.quote #ch-dots{grid-area:1/5/3/6}
-  .prow{grid-area:2/2;min-width:0;overflow:hidden}.quote .px{font:700 15px var(--num)}#ch-chg{font-size:12px}
+  .quote #ch-dot{grid-area:1/3}.quote #ch-star{grid-area:1/4/3/5}.quote #ch-dots{grid-area:1/5/3/6}
+  .prow{grid-area:2/2/3/4;min-width:0;overflow:hidden}.quote .px{font:700 15px var(--num)}#ch-chg{font-size:12px}
   .chart{height:max(300px,calc(100svh - 330px - env(safe-area-inset-top)))}
   #tfs{max-width:none;margin:8px 14px}
   .main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
