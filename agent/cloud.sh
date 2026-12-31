@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Один запуск агента Monvy: анализ (+ сделка, если включена) и запись итога в ветку agent-data,
 # откуда его читает сайт. Запускать из корня репозитория.
-# Запускается раз в час облачным агентом Claude и каждые 5 минут GitHub Actions (.github/workflows/agent.yml).
+# Запускается раз в час облачным агентом Claude и каждые 5 минут GitHub Actions (.github/workflows/agent.yml → agent/shift.js).
+# MONVY_NO_SAVE=1 — пробный запуск: всё посчитать, но в agent-data не отправлять.
 set -uo pipefail
 if [ -n "${GITHUB_TOKEN:-}" ]; then
   REPO="https://x-access-token:${GITHUB_TOKEN}@github.com/diyorismatullayev51-creator/Monvy"
@@ -15,6 +16,10 @@ code=0
 for try in 1 2 3; do
   MONVY_DATA_DIR="$AD/agent/data" NODE_USE_ENV_PROXY=1 node agent/run.js "$@" 2> >(grep -v -e UNDICI -e trace-warnings >&2)
   code=$?
+  # Журнал с потерянными записями в облако не попадёт, повтор одного сигнала — тоже
+  git -C "$AD" show HEAD:agent/data/journal.json > "$AD/.git/journal.was" 2>/dev/null
+  node agent/guard.js "$AD/.git/journal.was" "$AD/agent/data/journal.json" || exit 1
+  [ "${MONVY_NO_SAVE:-}" = 1 ] && { echo "Пробный запуск: итог не отправлен"; exit $code; }
   (
     cd "$AD"
     git add agent/data
@@ -28,4 +33,4 @@ for try in 1 2 3; do
   echo "Конфликт записи, повтор $try"
 done
 echo "ВНИМАНИЕ: не удалось сохранить итог в agent-data (push)"
-exit $code
+exit 1

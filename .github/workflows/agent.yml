@@ -1,20 +1,30 @@
 name: Monvy agent (5 min)
-# GitHub сильно задерживает расписание «каждые 5 минут» (бывает раз в час),
-# поэтому одна задача живёт ~50 минут и сама проверяет рынок каждые 5 минут.
-# Следующий запуск ждёт в очереди и стартует сразу после — проверки идут без пауз.
+# Смена бота: 5 часов, проверка рынка каждые 5 минут (agent/shift.js). В конце смена сама запускает следующую:
+# расписание GitHub ненадёжно (с 23.12 — 4 запуска в день), оно нужно для старта недели и восстановления после сбоев.
+# Остановить бота: переменная репозитория MONVY_AGENT_OFF=1 (и отменить текущую смену).
 on:
   schedule:
-    - cron: '*/10 * * * 1-5'
+    - cron: '7,22,37,52 * * * 1-5'
+    - cron: '7,22,37,52 20-23 * * 0'     # воскресенье вечером: смена ждёт понедельника 00:00 UTC
   workflow_dispatch:
+    inputs:
+      chain:
+        description: 'Номер смены подряд (заполняется сам)'
+        default: '1'
+      test:
+        description: 'Проба: две смены по 3 минуты, без записи данных'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
-  group: monvy-agent
+  group: monvy-agent${{ inputs.test && '-test' || '' }}
   cancel-in-progress: false
 jobs:
   run:
+    if: vars.MONVY_AGENT_OFF != '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 320
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,20 +32,32 @@ jobs:
           node-version: 22
       - name: Проверка рынка каждые 5 минут
         env:
+          TEST: ${{ inputs.test }}
+          MONVY_NO_SAVE: ${{ inputs.test && '1' || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           METAAPI_TOKEN: ${{ secrets.METAAPI_TOKEN }}
           MONVY_ACCOUNT: ${{ vars.MONVY_ACCOUNT }}
           MONVY_SYMBOL: ${{ vars.MONVY_SYMBOL }}
           MONVY_QUOTE_SYMBOL: ${{ vars.MONVY_QUOTE_SYMBOL }}
           MONVY_METAAPI_HOST: ${{ vars.MONVY_METAAPI_HOST }}
-          MONVY_TRADE: ${{ vars.MONVY_TRADE }}
+          MONVY_TRADE: ${{ !inputs.test && vars.MONVY_TRADE || '' }}
           MONVY_LOT: ${{ vars.MONVY_LOT }}
-        run: |
-          end=$(( $(date +%s) + 50*60 ))
-          while :; do
-            start=$(date +%s)
-            bash agent/cloud.sh || echo "Проверка не удалась — следующая через 5 минут"
-            next=$(( start + 300 ))
-            [ $next -ge $end ] && break
-            sleep $(( next - $(date +%s) > 0 ? next - $(date +%s) : 1 ))
-          done
+        run: node agent/shift.js run
+  # Отдельная задача: сработает, даже если смена упала или машина пропала. Отмена вручную смену не продолжает.
+  next:
+    needs: run
+    if: ${{ !cancelled() && needs.run.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Запустить следующую смену
+        env:
+          CHAIN: ${{ inputs.chain }}
+          TEST: ${{ inputs.test }}
+          MONVY_AGENT_OFF: ${{ vars.MONVY_AGENT_OFF }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node agent/shift.js next
