@@ -335,6 +335,9 @@ body.home .sessions,body.home .clock{display:none}
 .sgstat .statrow{border-top:1px solid var(--line);padding:10px 0 4px}
 #sg-stats b{white-space:nowrap;font-size:18px}
 .btnote{margin:6px 10px 4px;font-size:12px;line-height:1.4;color:var(--mute)}
+.nd{margin:12px 0 0}.nd div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.nd dt{color:var(--mute)}.nd dd{margin:0;font-weight:600;white-space:nowrap}
+.nd-list{list-style:none;margin:6px 0 0;padding:0}.nd-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.nd-list .up{color:var(--up)}.nd-list .dn{color:var(--down)}
+.nd-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.nd-btn{position:relative;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:0;border-radius:22px;background:var(--field);color:inherit;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}.nd-btn[hidden]{display:none}.nd-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.nd-btn:focus-within{outline:2px solid #3b6cf0;outline-offset:2px}
 a.scard{display:block;color:inherit;text-decoration:none}
 .scard .slot{position:absolute;right:34px;bottom:13px;color:var(--dim);font-size:12px}
 #tv-trade{width:min(94vw,900px);max-width:none;max-height:92vh;max-height:92dvh;margin:auto;padding:14px;overflow:auto;background:#0b0b0e;color:var(--ink,#f4f4f5);border:1px solid var(--line2);border-radius:18px}
@@ -1219,6 +1222,14 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         </details>
         <div class="card smod note"><p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p><p>Все стратегии: когда прибыль сделки дошла до 60 $, стоп ставится на 40 $ ниже лучшей прибыли и идёт за ценой.</p></div>
         <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
+        <details class="card smod" id="nas-demo"><summary><i class="nmb">N</i><span><b>NAS100 · Демо</b><small data-n="state">Демо не запущено</small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <p>Отдельный опыт на бумаге: сделок у брокера нет, в общий баланс и статистику золота он не входит. Результат в R, 1R это расстояние до стопа.</p>
+          <div class="nd-body" hidden><p class="btnote">Выгружено <span data-n="at" data-noi18n></span></p>
+            <dl class="nd"><div><dt>Сделок закрыто</dt><dd data-n="n"></dd></div><div><dt>В плюс</dt><dd data-n="win"></dd></div><div><dt>Средний результат</dt><dd data-n="avg"></dd></div><div><dt>Просадка</dt><dd data-n="dd"></dd></div><div><dt>Profit factor</dt><dd data-n="pf"></dd></div><div><dt>Отменено</dt><dd data-n="cancel"></dd></div><div><dt>Спред / проскальзывание, пунктов</dt><dd data-n="cost"></dd></div><div><dt>Позиция</dt><dd data-n="pos"></dd></div></dl>
+            <ul class="nd-list"></ul></div>
+          <div class="nd-act"><label class="nd-btn"><span>Загрузить файл демо</span><input type="file" accept=".json,application/json"></label><button type="button" class="nd-btn" data-n="clear" hidden>Убрать файл</button></div>
+          <p class="btnote" data-n="msg" role="status"></p>
+        </details>
         <a class="card lrow1" href="volume.html"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume · AMT</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
       </div>
     </section>
@@ -1426,6 +1437,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="trade-view.js?v=2"></script>
 <script src="why.js?v=1"></script>
 <script src="move.js?v=1"></script>
+<script src="nas-demo.js?v=1"></script>
 
 <script>
 {
