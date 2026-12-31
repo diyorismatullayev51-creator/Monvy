@@ -33,11 +33,11 @@ article{white-space:pre-wrap;align-self:flex-start;max-width:100%}article.me{ali
 article .when{display:block;color:var(--dim);font-size:13px}pre{white-space:pre-wrap;font-size:12px;color:var(--dim)}article details{margin-top:6px}
 .dots{display:flex;gap:5px;padding:8px 0}.dots i{width:8px;height:8px;border-radius:50%;background:var(--link);animation:dt 1.1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes dt{0%,60%,100%{opacity:.25}30%{opacity:1}}
 #lot{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:12px}#lot label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;border-bottom:1px solid var(--line)}#lot input{max-width:110px;text-align:right}#lot output{display:block;font-weight:650;font-size:17px;margin-top:10px}
-footer{flex:none;padding:6px 14px 10px;width:100%;max-width:708px;margin-inline:auto}#status{color:var(--warn);font-size:14px;text-align:center}footer small{display:block;text-align:center;color:var(--dim);font-size:12px;margin-top:7px}
+footer{flex:none;padding:6px 14px 10px;width:100%;max-width:708px;margin-inline:auto}#status{color:var(--warn);font-size:14px;text-align:center}#gate small{display:block;text-align:center;color:var(--dim);font-size:12px;margin-top:7px}
 .talk #hero{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<header><button class="round" hidden id="exit" aria-label="Выйти"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/></svg></button><span id="sp0"></span><h1>Monvy AI</h1><button class="round" hidden id="fresh" aria-label="Новый чат"><svg class="i" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M10 14l.6-3L18 3.6a1.7 1.7 0 0 1 2.4 2.4L13 13.4z"/></svg></button><span id="sp1"></span></header>
+<header><span id="sp0"></span><h1>Monvy AI</h1><button class="round" hidden id="fresh" aria-label="Новый чат"><svg class="i" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M10 14l.6-3L18 3.6a1.7 1.7 0 0 1 2.4 2.4L13 13.4z"/></svg></button><span id="sp1"></span></header>
 <main id="main">
 <div id="hero"><svg id="orb" viewBox="0 0 200 150" aria-hidden="true"><ellipse class="sh" cx="100" cy="140" rx="46" ry="4" fill="currentColor"/><g class="fl"><g class="tr"><g class="bl"><g transform="translate(100 66) scale(.108) translate(-966 -966)"><path fill="currentColor" d="M177 966C400 760 700 591 966 591S1532 760 1755 966C1532 1172 1232 1340 966 1340S400 1172 177 966Z"/><path class="st" d="M1264 722C1252 762 1250 806 1257 846C1262 878 1284 904 1318 915C1372 932 1430 947 1484 966L1277 1018L1187 1210C1198 1168 1200 1126 1193 1086C1187 1054 1168 1030 1136 1018C1082 1001 1020 985 966 966L1173 914Z"/></g></g></g></g></svg>
 <h2 id="ttl">Войди в аналитика</h2></div>
@@ -47,11 +47,11 @@ footer{flex:none;padding:6px 14px 10px;width:100%;max-width:708px;margin-inline:
 <label id="keep"><input type="checkbox" checked id="remember"> Запомнить на этом устройстве</label>
 <details id="new"><summary>Первый запуск: создать ключ</summary>
 <p>Ключ создаётся на твоём устройстве и никуда не отправляется. Сохрани его в «Пароли», затем добавь в Cloudflare как секрет OWNER_KEY.</p>
-<form id="make"><button class="pill">Создать и скопировать</button></form><input id="made" readonly hidden aria-label="Новый ключ"></details></div>
+<form id="make"><button class="pill">Создать и скопировать</button></form><input id="made" readonly hidden aria-label="Новый ключ"></details>
+<small>Gemma может ошибаться. Только чтение, сделки не открывает. Вопрос обрабатывает Cloudflare.</small></div>
 </main>
 <footer><div role="status" id="status"></div>
-<form id="ask" hidden><input id="q" maxlength="600" placeholder="Спросите Monvy" aria-label="Вопрос" autocomplete="off" enterkeyhint="send" required><button class="go round" aria-label="Спросить"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
-<small>Gemma может ошибаться. Только чтение, сделки не открывает. Вопрос обрабатывает Cloudflare.</small></footer>
+<form id="ask" hidden><input id="q" maxlength="600" placeholder="Спросите Monvy" aria-label="Вопрос" autocomplete="off" enterkeyhint="send" required><button class="go round" aria-label="Спросить"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></footer>
 <script>
 const el=id=>document.getElementById(id);
 const dark=matchMedia('(prefers-color-scheme:dark)');
@@ -74,12 +74,15 @@ const saved=()=>{try{return localStorage.getItem(store)||'';}catch{return '';}};
 const keep=s=>{try{s?localStorage.setItem(store,s):localStorage.removeItem(store);}catch{}};
 function lock(){
  session++;token='';previous=answer='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
- el('exit').hidden=true;el('ask').hidden=el('fresh').hidden=el('lot').hidden=true;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=false;el('new').open=false;
+ el('ask').hidden=el('fresh').hidden=el('lot').hidden=true;el('gate').hidden=el('sp1').hidden=false;el('new').open=false;
  el('lot').reset();el('res').textContent='Впиши счёт, риск и стоп';el('ttl').hidden=false;talk(false);document.body.classList.remove('busy');el('made').value='';el('made').hidden=true;el('log').replaceChildren();
 }
 function welcome(){el('ttl').hidden=true;}
 el('fresh').onclick=()=>{if(busy)return;previous=answer='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();};
-el('exit').onclick=()=>{keep('');lock();};window.addEventListener('pagehide',lock);window.addEventListener('pageshow',enter);
+// Выход: слово «выйти» в чате или «Отключить Monvy AI» в настройках сайта
+function forget(){keep('');lock();}
+addEventListener('message',e=>{if(parent!==window&&e.source===parent&&e.data==='monvy:forget'){forget();e.source.postMessage('monvy:forgotten',e.origin);}});
+window.addEventListener('pagehide',lock);window.addEventListener('pageshow',enter);
 function add(t,me=false){
  const node=document.createElement('article');node.textContent=t;if(me)node.className='me';
  const log=el('log');log.append(node);while(log.children.length>20)log.firstChild.remove();talk(true);down();return node;
@@ -110,7 +113,7 @@ async function run(question){
  if(r.status===401||r.status===403){keep('');lock();el('status').textContent='Проверь личный ключ и настройку сервиса.';return;}
  if(!r.ok)throw Error();
  const j=await r.json();if(session!==rev)return;
- dots?.remove();el('exit').hidden=el('ask').hidden=el('fresh').hidden=false;el('gate').hidden=el('sp0').hidden=el('sp1').hidden=true;if(login)keep(el('remember').checked?token:'');
+ dots?.remove();el('ask').hidden=el('fresh').hidden=false;el('gate').hidden=el('sp1').hidden=true;if(login)keep(el('remember').checked?token:'');
  el('status').textContent='';
  if(login)welcome();
  else if(question){show(j,false);previous=question;answer=j.text;}
@@ -133,6 +136,6 @@ el('make').onsubmit=async e=>{
  catch{el('made').select();el('status').textContent='Скопируй ключ из поля. Никому его не показывай.';}
 };
 el('ask').onsubmit=e=>{e.preventDefault();const t=el('q').value.trim();if(!t||busy)return;el('q').value='';
- // Эти слова открывают разборы и расчёт лота без обращения к модели
- if(/^разборы?$/i.test(t))run('');else if(/^(лот|размер сделки)$/i.test(t))calc();else run(t);};
+ // Эти слова выходят, открывают разборы и расчёт лота без обращения к модели
+ if(/^выйти$/i.test(t))forget();else if(/^разборы?$/i.test(t))run('');else if(/^(лот|размер сделки)$/i.test(t))calc();else run(t);};
 </script></html>`;

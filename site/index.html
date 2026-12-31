@@ -1020,8 +1020,23 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);size.disconnect();
           }
           const size=new ResizeObserver(fit);
-          function disconnect(){
-            if(!confirm('Отключить Monvy AI на этом устройстве? Адрес сервиса придётся ввести снова.'))return;
+          // Ключ лежит на адресе сервиса, стереть его может только сама страница чата
+          function forget(){
+            if(!box)build();
+            const frame=box.querySelector('iframe'),host=address;
+            return new Promise(done=>{
+              const ask=()=>frame.contentWindow?.postMessage('monvy:forget',host);
+              const got=e=>{if(e.source===frame.contentWindow&&e.origin===host&&e.data==='monvy:forgotten')end(true);};
+              const end=ok=>{clearInterval(again);clearTimeout(stop);removeEventListener('message',got);done(ok);};
+              const again=setInterval(ask,300),stop=setTimeout(end,6000,false);
+              addEventListener('message',got);ask();
+            });
+          }
+          let leaving=false;
+          async function disconnect(){
+            if(leaving||!confirm('Отключить Monvy AI на этом устройстве? Адрес сервиса и ключ придётся ввести снова.'))return;
+            leaving=true;const ok=await forget();leaving=false;
+            if(!ok&&!confirm('Сервис не ответил, ключ на устройстве не стёрт. Всё равно отключить?'))return;
             hide();box?.remove();box=null;address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();
           }
           function show(){
