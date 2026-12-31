@@ -1316,7 +1316,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="desk.js?v=4"></script>
 <script src="market-plus.js?v=3"></script>
 <script src="app.js?v=5"></script>
-<script src="swipe.js?v=1"></script>
+<script src="ios-haptics.js?v=1"></script>
+<script src="swipe.js?v=2"></script>
 <script src="chart.js?v=60"></script>
 <script src="trade-view.js?v=2"></script>
 <script src="why.js?v=1"></script>
@@ -2434,7 +2435,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 
   // Телефон: карточка пары и таймфреймы листаются в шапке графика, выбор идёт через те же кнопки
   const whlP = SwipePick($('whl-p'), pairs.map(p => ({ id: p.id, html: `<span class="gico">${MonvyApp.icon(p.id)}</span><span class="wt"><b>${QN[p.id][0]}<i></i></b><span><span class="wp"></span><em></em></span></span>` })), id => tabs.querySelector(`[data-id="${id}"]`).click());
-  const whlT = SwipePick($('whl-t'), tfList.map(t => ({ id: t, html: $('tfs').querySelector(`[data-tf="${t}"]`).textContent })), t => $('tfs').querySelector(`[data-tf="${t}"]`).click());
+  const whlT = SwipePick($('whl-t'), tfList.map(t => ({ id: t, html: $('tfs').querySelector(`[data-tf="${t}"]`).textContent })), t => $('tfs').querySelector(`[data-tf="${t}"]`).click(), true);
   whlP.set(current.id); whlT.set(tf); MonvyApp.cards();
 
   // ── Торговые сессии и часы ───────────────
