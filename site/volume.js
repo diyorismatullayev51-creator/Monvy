@@ -7,7 +7,14 @@
   // embed — Volume внизу страницы «Графики»: шапки нет, оповещения и цены ведёт сама страница
   const embed = new URLSearchParams(location.search).has('embed');
   const desk = embed ? { tick() {}, init() {}, route() {} } : MonvyDesk;
-  if (embed) { document.documentElement.classList.add('embed'); document.querySelector('.bar').append(document.getElementById('help')); }
+  if (embed) { document.documentElement.classList.add('embed'); document.querySelector('.bar').append(document.getElementById('help'));
+    // Кнопка размера: растягивает Volume сама страница (index.html, volBig)
+    const z = document.createElement('button'); z.id = 'vsize'; z.type = 'button'; z.setAttribute('aria-label', 'График на весь экран');
+    z.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="in" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+    z.onclick = () => parent.document.dispatchEvent(new Event('vol-size'));
+    document.getElementById('stage').append(z);
+    document.documentElement.classList.toggle('only', parent.document.body.classList.contains('vol-on'));
+  }
   let pair = new URLSearchParams(location.search).get('s');
   try { pair ||= localStorage.getItem('monvy-pair') || localStorage.getItem('monvy-vol-sym'); } catch {}
   if (!['btc','eth','xau'].includes(pair)) pair = 'xau';
