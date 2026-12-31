@@ -347,7 +347,7 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 #volfr{height:max(320px,calc(100svh - 280px))}#volfr iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 .embed,.embed body{touch-action:pan-x pan-y;overscroll-behavior:auto}.embed .bar{overscroll-behavior:auto}.embed .top,.embed .md,.embed .md-exness,.embed .hint{display:none!important}.embed .bar .help{margin-left:auto}
 #vol-tf{display:none}
-.vol-on{overflow:hidden}.vol-on .tabbar,.vol-on #whl-t{display:none!important}
+.vol-on{overflow:hidden}.vol-on .tabbar,.vol-on #whl-t{display:none!important}.vol-on #chart-card>:not(.head):not(.volbox),.vol-on .volbox .sect{visibility:hidden}.vol-on .volbox{border-color:transparent}
 .vol-on #volfr iframe{position:fixed;z-index:15;left:0;top:var(--vt,66px);width:100%;height:calc(100% - var(--vt,66px));box-sizing:border-box;border-bottom:calc(var(--bot,0px) + env(safe-area-inset-bottom)) solid var(--bg)}
 .vol-on #vol-tf{display:grid;grid-template-columns:repeat(3,1fr);align-self:center;height:40px;padding:3px}.vol-on #vol-tf button{padding:0;font:700 14px var(--f)}
 #vsize{position:absolute;z-index:3;left:8px;top:8px;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--ink)}
