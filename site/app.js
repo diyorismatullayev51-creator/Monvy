@@ -60,7 +60,7 @@ window.MonvyApp = (() => {
   let ws = null, wsKey = '', wsWait = 1000, wsTimer = 0, histAt = 0;
   function wanted() {
     if (document.hidden) return [];
-    const ids = page === 'home' ? picked : page === 'markets' ? Object.keys(M) : page === 'chart' ? [chartId] : [];
+    const ids = page === 'home' ? picked : page === 'markets' ? Object.keys(M) : page === 'chart' ? innerWidth <= 800 ? Object.keys(M) : [chartId] : [];
     return ids.filter(k => M[k] && M[k].s);
   }
   function feed(force) {
@@ -234,7 +234,15 @@ window.MonvyApp = (() => {
     $('ch-chg').textContent = Number.isFinite(diff) ? q.p >= 10000 ? pct(c) : `${diff >= 0 ? '+' : '−'}${num(Math.abs(diff), Math.min(M[chartId].d, 5))} (${pct(c)})` : '';
     $('ch-chg').className = side(c);
     $('ch-dot').className = q && q.live && now() - q.at < 30000 ? 'on' : '';
-    $('ch-star').setAttribute('aria-pressed', picked.includes(chartId)); $('ch-star').hidden = !m;
+    $('ch-star').setAttribute('aria-pressed', picked.includes(chartId)); $('ch-star').hidden = !m; cards();
+  }
+  // Карточки пар в шапке телефона: своя цена у каждой, чтобы при листании было видно соседнюю
+  function cards() {
+    document.querySelectorAll('#whl-p [data-w]').forEach(b => {
+      const id = b.dataset.w, c = M[id] ? chg(id) : NaN, q = Q[id], set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+      set(b.querySelector('.wp'), M[id] ? price(id) : 'TradingView'); set(b.querySelector('em'), pct(c)); b.querySelector('em').className = side(c);
+      b.querySelector('i:not(.mic,.fl)').className = q && q.live && now() - q.at < 30000 ? 'on' : '';
+    });
   }
   function chart(id) { chartId = id; if (page === 'chart') { feed(); head(); } }
 
@@ -292,7 +300,7 @@ window.MonvyApp = (() => {
     $('pk-list').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { toggle(b.dataset.pick); drawPick(); } };
     $('pk-q').oninput = drawPick;
     $('ch-star').onclick = () => { toggle(chartId); head(); };
-    $('ch-dots').onclick = () => { document.querySelectorAll('#ch-more .press [data-press]').forEach(b => { const s = $(b.dataset.press); b.hidden = s.hidden; b.setAttribute('aria-pressed', s.getAttribute('aria-pressed')); }); $('ch-more').showModal(); };
+    $('ch-dots').onclick = () => { document.querySelectorAll('#ch-more [data-press]:not([data-press=fs])').forEach(b => { const s = $(b.dataset.press); b.hidden = s.hidden; b.setAttribute('aria-pressed', s.getAttribute('aria-pressed')); }); $('ch-more').showModal(); };
     $('ch-more').onclick = e => { if (e.target === $('ch-more') || e.target.closest('.shx')) $('ch-more').close(); };
     $('pf-edit').onclick = () => { const f = $('pf-form'); f.hidden = !f.hidden; if (!f.hidden) { f.elements.n.value = name(); f.elements.n.focus(); } };
     $('pf-form').onsubmit = e => { e.preventDefault(); put('monvy-name', e.target.elements.n.value.trim().slice(0, 30)); e.target.hidden = true; person(); };
@@ -301,5 +309,5 @@ window.MonvyApp = (() => {
     addEventListener('online', () => { wsWait = 1000; feed(true); });
     setInterval(() => { if (document.hidden) return; if (page === 'home') { drawNews(); says(); } if (page === 'chart') head(); if (ws && now() - histAt > 3e5) feed(true); }, 30e3);
   }
-  return { init, route, quote, news, report, chart, big, has: id => Object.hasOwn(M, id), picked: () => picked, page: () => page, icon: id => ICON[id] };
+  return { cards, init, route, quote, news, report, chart, big, has: id => Object.hasOwn(M, id), picked: () => picked, page: () => page, icon: id => ICON[id] };
 })();

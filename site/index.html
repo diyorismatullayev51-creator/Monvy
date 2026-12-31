@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=30"></script>
+<script src="i18n.js?v=31"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -892,7 +892,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         <div class="col">
           <div class="card" id="chart-card">
             <div class="head">
-              <div class="quote"><span class="gico" id="ch-ic"></span><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="ch-t"></b><b id="q-name" hidden>Золото</b><span class="prow"><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><span id="ch-chg"></span></span><small id="q-src" hidden></small>
+              <div class="quote"><div class="wheels"><div class="whl" id="whl-p" role="group" aria-label="Инструмент"></div><div class="whl" id="whl-t" role="group" aria-label="Таймфрейм"></div></div><span class="gico" id="ch-ic"></span><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="prow"><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><span id="ch-chg"></span></span><small id="q-src" hidden></small>
                 <i id="ch-dot"></i><button type="button" id="ch-star" aria-label="Добавить в Ваши рынки" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></svg></button><button type="button" id="ch-dots" aria-label="Ещё"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
                 <span id="mt-chart" hidden><span id="mt-chart-bid">—</span><small id="mt-chart-time">MT5</small></span></div>
               <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="ideas" aria-selected="false">Идеи</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
@@ -920,7 +920,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
               <div class="legend mono" id="legend"></div>
               <button class="auto" id="auto" hidden title="Вернуть автомасштаб">Авто</button>
             </div>
-            <div class="wheels"><div class="whl" id="whl-p" role="group" aria-label="Инструмент"></div><div class="whl" id="whl-t" role="group" aria-label="Таймфрейм"></div></div>
             <div class="seg" id="tfs"></div>
             <div class="botpos" id="bot-pos" aria-label="Сделки бота" hidden></div>
             <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
@@ -1221,7 +1220,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     </section>
 
     <dialog id="ch-more" class="sheet md" aria-label="Ещё"><div class="shh"><b>График</b><button type="button" class="shx" aria-label="Закрыть">×</button></div>
-      <div class="list"><button type="button" data-press="fs"><i class="tile t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></i><b>График на весь экран</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="vol"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="ideas"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b>Идеи</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="bt"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></i><b>Бэктест</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="list"><button type="button" data-press="fs"><i class="tile t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></i><b>График на весь экран</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-press="ch-star" aria-pressed="false"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></svg></i><b class="no">Добавить в Ваши рынки</b><b class="yes">Убрать из Ваших рынков</b></button><button type="button" data-view="vol"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 10h14M4 14h7M4 18h11"/></svg></i><b>Volume</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="ideas"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><b>Идеи</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-view="bt"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></i><b>Бэктест</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <a href="#strategies"><i class="tile t7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></i><b>Стратегии</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><button type="button" data-md-tools="bell"><i class="tile t4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i><b>Оповещения о цене</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" data-md-tools="quotes"><i class="tile t6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg></i><b>Exness · цена из MT5</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <div class="press"><button type="button" data-press="vpb">Профиль объёма</button><button type="button" data-press="dayb">Дневной профиль</button></div></dialog>
     <dialog id="tv-trade" aria-labelledby="tvt-title">
@@ -2326,7 +2325,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     $('idea').hidden = true;
     goldFeed();
     $('q-name').textContent = current.label;
-    $('q-sel').value = current.id; $('ch-t').textContent = QN[current.id][0]; whlP.set(current.id); $('q-ic').textContent = QN[current.id][1];
+    $('q-sel').value = current.id; whlP.set(current.id); $('q-ic').textContent = QN[current.id][1];
     $('q-src').textContent = own ? chartSymbol() === 'XAUUSD' ? 'XAUUSD · Deriv' : `${current.name} · Binance` : `${current.symbol} · TradingView`;
     if (own) $('tv').innerHTML = ''; else drawTv();
     ['#tools .chip', '#dayb', '#vpb'].forEach(q => document.querySelectorAll(q).forEach(el => { el.hidden = el.id === 'vpb' || el.id === 'dayb' ? !own : false; }));
@@ -2369,10 +2368,10 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     drawSymbol();
   });
 
-  // Телефон: пары и таймфреймы листаются под графиком, выбор идёт через те же кнопки
-  const whlP = SwipePick($('whl-p'), pairs.map(p => ({ id: p.id, html: `<span class="mi">${MonvyApp.icon(p.id)}</span>${QN[p.id][0]}` })), id => tabs.querySelector(`[data-id="${id}"]`).click());
+  // Телефон: карточка пары и таймфреймы листаются в шапке графика, выбор идёт через те же кнопки
+  const whlP = SwipePick($('whl-p'), pairs.map(p => ({ id: p.id, html: `<span class="gico">${MonvyApp.icon(p.id)}</span><span class="wt"><b>${QN[p.id][0]}<i></i></b><span><span class="wp"></span><em></em></span></span>` })), id => tabs.querySelector(`[data-id="${id}"]`).click());
   const whlT = SwipePick($('whl-t'), tfList.map(t => ({ id: t, html: $('tfs').querySelector(`[data-tf="${t}"]`).textContent })), t => $('tfs').querySelector(`[data-tf="${t}"]`).click());
-  whlP.set(current.id); whlT.set(tf);
+  whlP.set(current.id); whlT.set(tf); MonvyApp.cards();
 
   // ── Торговые сессии и часы ───────────────
   function tick() {

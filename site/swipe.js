@@ -1,10 +1,10 @@
-/* Капсулы под графиком на телефоне: пара и таймфрейм листаются пальцем, в центре — выбранное. */
+/* Шапка графика на телефоне: карточка пары и таймфрейм рядом листаются пальцем. */
 window.SwipePick = function (box, items, onPick) {
   'use strict';
   box.innerHTML = '<div class="whs">' + items.map(x => `<button type="button" data-w="${x.id}">${x.html}</button>`).join('') + '</div>';
   const line = box.firstChild, btns = [...line.children];
   let cur = 0, aim = -1, touch = false, moved = false, timer = 0;
-  const step = () => btns[0].offsetWidth;
+  const step = () => btns[0].getBoundingClientRect().width;
   const near = () => Math.max(0, Math.min(btns.length - 1, Math.round(line.scrollLeft / step())));
   const mark = i => btns.forEach((b, k) => b.classList.toggle('on', k === i));
   const go = (i, smooth) => { aim = i; line.scrollTo({ left: i * step(), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' }); };
