@@ -5,6 +5,7 @@
 //   • после входа: стоп раньше тейка — «SL», тейк — «TP»; если оба в одной свече — считаем SL (честнее);
 //   • прибыль больше 1.5R (1.5 × расстояние до стопа) → стоп на вход (безубыток); если потом цена вернулась на вход — «Б/У», 0 $
 //     (раньше было «больше 5 $»: бэктест 2023–26 показал, что такой ранний БУ съедает ~75% прибыли — см. agent/sweep.js);
+//   • прибыль дошла до +60 $ → стоп в плюс, на 40 $ ниже лучшей прибыли, и дальше идёт за ценой (trailStop, для всех стратегий);
 //   • пока сигнал активен, новые сигналы агента — «повтор» и в статистику не идут.
 'use strict';
 
@@ -24,15 +25,26 @@ const LOT_MAX = 0.02, LOT_MIN = 0.01, LOT_RISK = 5;
 const lotFor = (sym, entry, stop) => Math.abs(entry - stop) * (CONTRACT[sym] || 100) * LOT_MAX > LOT_RISK ? LOT_MIN : LOT_MAX;
 const dayKey = t => new Date(t + 5 * 36e5).toISOString().slice(0, 10);   // день по Ташкенту (UTC+5)
 
+// Защита прибыли (31.12.2026, пользователь), для всех стратегий: лучшая прибыль сделки TRAIL.start $ и больше → стоп на TRAIL.gap $ ниже неё.
+// На истории 2023–26 (5 стратегий): +5971 $ и просадка 732 $ против +7216 $ и 1088 $ без неё; закрытие по +40 $ давало меньше.
+const TRAIL = { start: 60, gap: 40 };
+// move — лучший путь цены в плюс. Возвращает цену стопа или null, если до порога не дошли.
+function trailStop(e, move) {
+  const k = (CONTRACT[e.sym] || 100) * lotOf(e), best = move * k;
+  return best + 1e-9 >= TRAIL.start ? e.trade.entry + (e.trade.side === 'BUY' ? 1 : -1) * (best - TRAIL.gap) / k : null;
+}
+// Правило действует с первого запуска с ним (journal.trailAt): раньше набранную прибыль открытых сделок задним числом не фиксируем.
+const trailFrom = (journal, now) => Date.parse(journal.trailAt || (journal.trailAt = new Date(now).toISOString()));
+
 // Свечи 5m того же источника, по которому дан сигнал (старые сигналы без src — Binance PAXG)
 async function bars(from, to, src, tf = '5m') {
-  return (await candles(tf, { from }, src)).bars.filter(x => x.t <= to).map(x => ({ t: x.t, high: x.high, low: x.low }));
+  return (await candles(tf, { from }, src)).bars.filter(x => x.t <= to).map(x => ({ t: x.t, open: x.open, high: x.high, low: x.low }));
 }
 
 // Прогон одного сигнала по свечам. now — текущее время (незакрытая свеча тоже идёт в расчёт).
-function judge(ev, bs, now) {
+function judge(ev, bs, now, from = 0) {
   const t = ev.trade, d = t.side === 'BUY' ? 1 : -1, at = Date.parse(ev.at);
-  let filled = !!t.inZone, fillAt = filled ? at : null, be = false;
+  let filled = !!t.inZone, fillAt = filled ? at : null, be = false, best = 0, lock = null;   // lock — стоп в плюсе
   const beMove = BE_R * Math.abs(t.entry - t.stop);                          // сколько цене пройти в плюс, чтобы стоп ушёл на вход (1.5R)
   for (const x of bs) {
     if (x.t < at || marketClosed(x.t)) continue;
@@ -42,15 +54,21 @@ function judge(ev, bs, now) {
       if (d > 0 ? x.low <= t.entry : x.high >= t.entry) { filled = true; fillAt = x.t; } else continue;
     }
     // move — путь цены в $ за единицу (для денег на любом инструменте: $ = move × контракт × лот)
+    // Стоп в плюсе: цена вернулась к нему (при разрыве — по открытию свечи)
+    if (lock !== null && (d > 0 ? x.low <= lock : x.high >= lock)) {
+      const px = d > 0 ? Math.min(lock, x.open ?? lock) : Math.max(lock, x.open ?? lock), m = +((px - t.entry) * d).toFixed(2);
+      return { res: m > 0 ? 'tp' : 'sl', closedAt: x.t, fillAt, pips: Math.round(m / 0.1), r: +(m / Math.abs(t.entry - t.stop)).toFixed(2), move: m, px: +px.toFixed(2), why: 'trail' };
+    }
     // Стоп уже в безубытке: цена вернулась на вход — закрыто в 0
     if (be && (d > 0 ? x.low <= t.entry : x.high >= t.entry)) return { res: 'be', closedAt: x.t, fillAt, pips: 0, r: 0, move: 0 };
     if (!be && (d > 0 ? x.low <= t.stop : x.high >= t.stop)) return { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1, move: -Math.abs(t.entry - t.stop) };
     if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'tp', closedAt: x.t, fillAt, pips: t.targetPips, r: t.rr, move: Math.abs(t.target - t.entry) };
     // Прибыль в этой свече дошла до 5 $ → со следующей свечи стоп на входе (внутри свечи порядок цен неизвестен — честнее со следующей)
     if (!be && (d > 0 ? x.high - t.entry : t.entry - x.low) > beMove) be = true;
+    if (x.t >= from) { best = Math.max(best, d > 0 ? x.high - t.entry : t.entry - x.low); lock = trailStop(ev, best); }
   }
   if (!filled && now - at > WAIT) return { res: 'cancel', closedAt: at + WAIT };
-  return filled ? { res: 'open', fillAt, ...(be ? { be: true } : {}) } : { res: 'wait' };
+  return filled ? { res: 'open', fillAt, ...(be ? { be: true } : {}), ...(lock !== null ? { lock: +lock.toFixed(2) } : {}) } : { res: 'wait' };
 }
 
 // Обновляет ev.result у сигналов журнала. Ошибка сети — не страшно: досчитаем в следующий запуск.
@@ -71,7 +89,7 @@ async function settle(journal, now = Date.now()) {
   for (const e of [...ev].sort((p, q) => Date.parse(p.at) - Date.parse(q.at))) {
     const at = Date.parse(e.at), key = (e.sym || 'XAUUSD') + '|' + (e.origin || 'bot') + '|' + (e.tf || '');
     if (at < (activeUntil[key] ?? -Infinity)) { e.result = { res: 'dup' }; continue; }
-    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[bkey(e)]; if (!bs) continue; e.result = judge(e, bs, now); }
+    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[bkey(e)]; if (!bs) continue; e.result = judge(e, bs, now, trailFrom(journal, now)); }
     activeUntil[key] = e.result.closedAt || Infinity;
   }
 }
@@ -94,4 +112,4 @@ function closeDay(journal, now = Date.now()) {
   return { done: true, pnl };
 }
 
-module.exports = { settle, judge, dayPnl, closeDay, lotFor, DAY_TARGET, BE_USD, LOT };
+module.exports = { trailStop, trailFrom, TRAIL, settle, judge, dayPnl, closeDay, lotFor, DAY_TARGET, BE_USD, LOT };
