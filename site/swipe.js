@@ -31,7 +31,7 @@ window.SwipePick = function (box, items, onPick, haptic) {
   // он лежит поверх ленты и забирает касание, поэтому ленту здесь двигаем сами. Android: обычная вибрация.
   if (haptic) {
     let x0 = 0, l0 = 0, last = 0, drag = false, lx = 0, lt = 0, v = 0;
-    const h = window.hapticDrag ? hapticDrag(box) : null, ios = !!box.querySelector('[data-haptic-drag]');
+    const h = window.hapticDrag ? hapticDrag(box, true) : null, ios = !!box.querySelector('[data-haptic-drag]');
     const tick = () => { const i = near(); if (i === last) return; last = i; if (ios) h.trigger(); else if (touch && navigator.vibrate) navigator.vibrate(8); };
     if (!ios) { line.addEventListener('touchstart', () => { last = near(); }, { passive: true }); line.addEventListener('scroll', () => { if (touch && step()) tick(); }, { passive: true }); }
     else {
