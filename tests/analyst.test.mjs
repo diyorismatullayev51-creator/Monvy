@@ -70,7 +70,7 @@ test('Owner key is created on the device in the format the service accepts',asyn
 });
 test('Remembered key stays on the service address and logout deletes it',async()=>{
   const html=await (await worker.fetch(new Request(site),{})).text();
-  assert.match(html,/el\('exit'\)\.onclick=\(\)=>\{keep\(''\);lock\(\);\}/);
+  assert.match(html,/function forget\(\)\{keep\(''\);lock\(\);\}/);assert.match(html,/parent!==window&&e\.source===parent&&e\.data==='monvy:forget'/);
   const {readFile}=await import('node:fs/promises');
   assert.ok(!(await readFile(new URL('../site/index.html',import.meta.url),'utf8')).includes('monvy.owner.v1'));
 });
