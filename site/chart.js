@@ -1247,7 +1247,7 @@ window.MyChart = (() => {
     const zs = L.zone ? [{ ...L.zone, i: idxAt(L.zone.t), inv: idxAt(L.zone.t), end: -1 }] : [];
     const tm = new Date(L.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     return { ...r, trade: t, zones: zs, events: [], sweeps: [],
-      head: `${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · ${L.filled ? 'в сделке — ждём SL или TP' : 'ждём вход'} · с ${tm}` };
+      head: `${t.dir > 0 ? 'LONG' : 'SHORT'} · R:R ${t.rr.toFixed(2)} · ${L.filled ? 'вход сработал — ждём SL или TP' : 'ждём вход'} · с ${tm}` };
   }
   // Живая цена: закрылась ли зафиксированная сделка
   function lockTick(price) {
@@ -1363,6 +1363,7 @@ window.MyChart = (() => {
       const x1 = xa, x2 = Math.max(x1 + 20, xb);
       const ye = Y(t.entry), yt = Y(t.target), ys = Y(t.stop);
       if (ye !== null && yt !== null && ys !== null) {
+        ctx.globalAlpha = t.filled ? 1 : .45;                  // вход ещё не сработал — бокс бледный
         ctx.fillStyle = 'rgba(34,197,94,.22)'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye));
         ctx.fillStyle = 'rgba(239,68,68,.28)'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
         ctx.lineWidth = 1.5;
@@ -1381,6 +1382,11 @@ window.MyChart = (() => {
         pill(`SL ${f(t.stop)}`, near(ys, ye) ? ye + (ys < ye ? -24 : 24) : ys, '#ef4444', 'rgba(60,12,16,.95)');
         pill(`Entry ${f(t.entry)}`, ye, '#52525b', 'rgba(39,39,42,.95)');
         pill(`TP ${f(t.target)}`, yt, '#22c55e', 'rgba(8,48,24,.95)');
+        // Подпись под боксом: это разметка графика, а не сделка бота
+        ctx.globalAlpha = 1; ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'left';
+        const tag = `Идея ${tf} · ${t.filled ? 'вход сработал · не сделка бота' : 'не сделка'}`, tw = ctx.measureText(tag).width + 12;
+        const tx = Math.max(4, Math.min(x1, right - tw - 4)), ty = Math.max(12, Math.min(plotH() - 12, Math.max(yt, ys) + 26));
+        ctx.fillStyle = 'rgba(20,16,32,.92)'; ctx.fillRect(tx, ty - 10, tw, 20); ctx.fillStyle = '#c4b5fd'; ctx.fillText(tag, tx + 6, ty + 1);
       }
     }
     ctx.restore();

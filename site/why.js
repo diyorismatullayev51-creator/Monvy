@@ -1,0 +1,166 @@
+/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js
+   (сверку с ними делает tests/why.test.cjs). Только показ: в журнал, сделки и работу бота ничего не пишет. */
+(root => {
+  'use strict';
+  const REST = 'https://data-api.binance.vision/api/v3';
+  const MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
+  const HTF = { '1m': '1h', '5m': '4h', '15m': '4h' }, HTF_NAME = { '1h': '1ч', '4h': '4ч' };
+  const marketClosed = ms => { const d = new Date(ms), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); };
+  const f = v => (+v).toFixed(2);
+
+  // ── Свечи ──
+  const bar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], n: +k[8], buy: +k[9] });
+  async function get(sym, tf, from, to) {
+    const parts = [];
+    for (let s = from; s < to; s += 1000 * MS[tf]) parts.push(s);
+    const all = await Promise.all(parts.map(async s => {
+      const r = await fetch(`${REST}/klines?symbol=${sym}&interval=${tf}&startTime=${s}&endTime=${Math.min(to, s + 1000 * MS[tf]) - 1}&limit=1000`);
+      if (!r.ok) throw new Error('Binance ' + r.status);
+      return (await r.json()).map(bar);
+    }));
+    return all.flat();
+  }
+  // 300 дней часовых свечей нужны для EMA200 на 4h; держим в памяти 5 минут
+  let hist = null, histAt = 0;
+  function history(now = Date.now()) {
+    if (!hist || now - histAt > 3e5) {
+      histAt = now;
+      hist = get('PAXGUSDT', '1h', Math.floor((now - 300 * 864e5) / MS['1h']) * MS['1h'], now).catch(e => { hist = null; throw e; });
+    }
+    return hist;
+  }
+
+  // ── Правила стратегий ──
+  function toH4(h1) {
+    const out = [];
+    for (const x of h1) {
+      if (marketClosed(x.t)) continue;
+      const t = Math.floor(x.t / MS['4h']) * MS['4h'], l = out[out.length - 1];
+      if (l && l.t === t) { l.high = Math.max(l.high, x.high); l.low = Math.min(l.low, x.low); l.close = x.close; l.vol += x.vol; l.buy += x.buy; }
+      else out.push({ t, start: x.t, open: x.open, high: x.high, low: x.low, close: x.close, vol: x.vol, buy: x.buy });
+    }
+    return out;
+  }
+  const toH1 = h1 => h1.filter(x => !marketClosed(x.t)).map(x => ({ ...x, start: x.t }));
+  const chan = (b, i, n) => { let hi = -Infinity, lo = Infinity; for (let j = i - n; j < i; j++) { hi = Math.max(hi, b[j].high); lo = Math.min(lo, b[j].low); } return { hi, lo }; };
+  // Свинги (фрактал 3) и дивергенции CVD: div[i] = { d, stop, now, prev }; H и L — последние свинги
+  function swings(b) {
+    const div = Array(b.length).fill(null), cvd = []; let c = 0, H = null, L = null;
+    b.forEach(x => cvd.push(c += 2 * x.buy - x.vol));
+    for (let i = 6; i < b.length; i++) {
+      const k = i - 3, near = [k - 3, k - 2, k - 1, k + 1, k + 2, k + 3];
+      if (near.every(j => b[j].high < b[k].high)) {
+        const u = { k, v: b[k].high, c: cvd[k] };
+        if (H && k - H.k <= 60 && u.c > H.c && u.v < H.v) div[i] = { d: -1, stop: u.v + 0.2, now: u, prev: H };
+        H = u;
+      }
+      if (near.every(j => b[j].low > b[k].low)) {
+        const u = { k, v: b[k].low, c: cvd[k] };
+        if (L && k - L.k <= 60 && u.c < L.c && u.v > L.v) div[i] = { d: 1, stop: u.v - 0.2, now: u, prev: L };
+        L = u;
+      }
+    }
+    return { div, H, L };
+  }
+  function prep(b) {
+    const e200 = [], e20 = [], e100 = [], atr = [];
+    let e = b[0].close, q = e, s = e, a = null, p = e;
+    b.forEach(x => {
+      e200.push(e = x.close * 2 / 201 + e * (1 - 2 / 201)); e20.push(q = x.close * 2 / 21 + q * (1 - 2 / 21)); e100.push(s = x.close * 2 / 101 + s * (1 - 2 / 101));
+      const tr = Math.max(x.high - x.low, Math.abs(x.high - p), Math.abs(x.low - p));
+      atr.push(a = a === null ? tr : a + (tr - a) / 14); p = x.close;
+    });
+    return { e200, e20, e100, atr, ...swings(b) };
+  }
+  const trend = (b, q, i) => b[i].close > q.e200[i] && q.e200[i] > q.e200[i - 10] ? 1 : b[i].close < q.e200[i] && q.e200[i] < q.e200[i - 10] ? -1 : 0;
+  const side = (q, i) => Math.sign(q.e20[i] - q.e100[i]);
+  // Сигнал свечи i, вход — открытие следующей
+  function signal(kind, b, q, i) {
+    const nx = b[i + 1]; if (!nx || i < 210) return null;
+    const tr = kind === 'ema' ? side(q, i) : trend(b, q, i); if (!tr) return null;
+    let d, stop;
+    if (kind === 'ema') { if (side(q, i - 1) === tr) return null; d = tr; stop = nx.open - d * 3 * q.atr[i]; }
+    else if (kind === 'brk') { const c = chan(b, i, 20); d = b[i].close > c.hi ? 1 : b[i].close < c.lo ? -1 : 0; stop = nx.open - d * 2 * q.atr[i]; }
+    else { if (!q.div[i]) return null; ({ d, stop } = q.div[i]); }
+    if (d !== tr) return null;
+    const risk = (nx.open - stop) * d;
+    return risk <= Math.max(1.5, 0.3 * q.atr[i]) ? null : { d, entry: nx.open, stop, at: nx.start };
+  }
+
+  // ── Слова ──
+  const ok = text => ({ ok: true, text }), no = text => ({ ok: false, text }), info = text => ({ ok: null, text });
+  const divLines = (x, b) => x.d < 0
+    ? [ok(`Цена сделала максимум ${f(x.now.v)}, ниже прошлого ${f(x.prev.v)}`), ok('CVD при этом выше прошлого: покупали, но цена не выросла')]
+    : [ok(`Цена сделала минимум ${f(x.now.v)}, выше прошлого ${f(x.prev.v)}`), ok('CVD при этом ниже прошлого: продавали, но цена не упала')];
+  const trendLine = (b, q, i, d) => ok(d > 0 ? `Тренд вверх: цена ${f(b[i].close)} выше EMA200 ${f(q.e200[i])}` : `Тренд вниз: цена ${f(b[i].close)} ниже EMA200 ${f(q.e200[i])}`);
+  function explain(kind, b, q, i, d) {
+    if (kind === 'brk') { const c = chan(b, i, 20); return [
+      ok(d > 0 ? `Свеча 4h закрылась по ${f(b[i].close)}, выше максимума 20 прошлых свечей ${f(c.hi)}` : `Свеча 4h закрылась по ${f(b[i].close)}, ниже минимума 20 прошлых свечей ${f(c.lo)}`),
+      trendLine(b, q, i, d), info(`Стоп: 2 ATR от входа, это ${f(2 * q.atr[i])} $`)]; }
+    if (kind === 'ema') return [
+      ok(d > 0 ? `EMA20 пересекла EMA100 вверх: ${f(q.e20[i])} и ${f(q.e100[i])}` : `EMA20 пересекла EMA100 вниз: ${f(q.e20[i])} и ${f(q.e100[i])}`), info(`Стоп: 3 ATR от входа, это ${f(3 * q.atr[i])} $`)];
+    return [...divLines(q.div[i], b), trendLine(b, q, i, d), info('Стоп за этим экстремумом, тейк 2R')];
+  }
+
+  // Старшие ТФ на момент сделки: последняя свеча тогда была не закрыта, собираем её из мелких
+  function cut(big, small, ms, at) {
+    const t0 = Math.floor(at / ms) * ms, part = small.filter(x => x.t >= t0 && x.t < at), out = big.filter(x => x.t < t0);
+    if (part.length) out.push({ ...part[0], t: t0, time: t0 / 1000, high: Math.max(...part.map(x => x.high)), low: Math.min(...part.map(x => x.low)), close: part[part.length - 1].close,
+      vol: part.reduce((a, x) => a + x.vol, 0), buy: part.reduce((a, x) => a + x.buy, 0) });
+    return out;
+  }
+  async function ictBasis(ev, tf, bn) {
+    const at = Date.parse(ev.at), t = ev.trade, end = Math.floor(at / MS[tf]) * MS[tf], h = HTF[tf], hs = tf === '1m' ? '5m' : '15m';
+    const [b, big, fine, days, d15] = await Promise.all([get(bn, tf, end - 1000 * MS[tf], end), get(bn, h, end - 500 * MS[h], end), get(bn, hs, Math.floor(at / MS[h]) * MS[h], at), get(bn, '1d', end - 60 * MS['1d'], end), get(bn, '15m', Math.floor(at / 864e5) * 864e5, at)]);
+    const r = root.ICT.analyze(b, cut(big, fine, MS[h], at), cut(days, d15, MS['1d'], at), { htfName: ev.origin === 'chart' ? HTF_NAME[h] : '4H', now: new Date(at), ...(bn === 'PAXGUSDT' ? { maxStop: 15 } : {}) });
+    const x = r && r.trade;
+    return x && (x.dir > 0) === (t.side === 'BUY') && Math.abs(x.entry - t.entry) <= Math.max(.5, t.entry * 1e-4) ? r.checks : null;
+  }
+  // Основа для входа: пересчитываем правило по тем же свечам. Не сошлось со сделкой — честно возвращаем null
+  async function basis(ev, bn = 'PAXGUSDT') {
+    const at = Date.parse(ev.at), t = ev.trade, d = t.side === 'BUY' ? 1 : -1, near = (a, b) => Math.abs(a - b) < .02;
+    if (ev.h4) {
+      const h1 = (await history()).filter(x => x.t <= at), b = ev.tf === '4h' ? toH4(h1) : toH1(h1), i = b.findIndex(x => x.start === at) - 1;
+      if (i < 210) return null;
+      const q = prep(b), s = signal(ev.strat, b, q, i);
+      return s && s.d === d && near(s.entry, t.entry) ? explain(ev.strat, b, q, i, d) : null;
+    }
+    if (ev.origin === 'cvd') {
+      const tf = ev.tf || '1h', b = await get(bn, tf, at - 400 * MS[tf], at), i = b.length - 1, x = swings(b).div[i];
+      return x && x.d === d && near(b[i].close, t.entry) ? [...divLines(x, b), info('Стоп за этим экстремумом, тейк 2R')] : null;
+    }
+    for (const tf of ev.tf ? [ev.tf] : ['15m', '5m']) { const r = HTF[tf] && await ictBasis(ev, tf, bn); if (r) return r; }
+    return null;
+  }
+
+  // ── Чего стратегии ждут сейчас ──
+  function wait(kind, all, tf, now) {
+    const b = all.filter(x => x.t + MS[tf] <= now), i = b.length - 1, q = prep(b), px = all[all.length - 1].close;
+    const base = { kind, tf, bars: all.slice(-90), price: px, plan: null, levels: [] };
+    if (kind === 'brk') {
+      const c = chan(b, b.length, 20), d = trend(b, q, i);
+      if (!d) return { ...base, lines: [no(`Нет ясного тренда по EMA200 ${f(q.e200[i])}`), info('Пока тренда нет, вход запрещён')], levels: [c.hi, c.lo] };
+      const lv = d > 0 ? c.hi : c.lo;
+      return { ...base, d, lines: [trendLine(b, q, i, d), no(d > 0 ? `Ждём закрытие 4h выше ${f(lv)}, сейчас ${f(px)}` : `Ждём закрытие 4h ниже ${f(lv)}, сейчас ${f(px)}`)],
+        plan: { side: d > 0 ? 'BUY' : 'SELL', entry: lv, stop: lv - d * 2 * q.atr[i], target: 0 }, levels: [lv] };
+    }
+    if (kind === 'ema') {
+      const d = -side(q, i) || 1, gap = Math.abs(q.e20[i] - q.e100[i]);
+      return { ...base, d, lines: [info(d > 0 ? `EMA20 ниже EMA100 на ${f(gap)} $` : `EMA20 выше EMA100 на ${f(gap)} $`), no(d > 0 ? 'Ждём пересечение вверх, тогда BUY' : 'Ждём пересечение вниз, тогда SELL'), info(`Стоп будет 3 ATR от входа, это ${f(3 * q.atr[i])} $`)] };
+    }
+    const d = tf === '4h' ? trend(b, q, i) : 0, fresh = u => u && i - u.k <= 60, L = [];
+    if (tf === '4h') L.push(d ? trendLine(b, q, i, d) : no(`Нет ясного тренда по EMA200 ${f(q.e200[i])}`));
+    if (fresh(q.H) && (tf !== '4h' || d < 0)) L.push(no(`Для SELL: максимум ниже ${f(q.H.v)}, а CVD выше прошлого`));
+    if (fresh(q.L) && (tf !== '4h' || d > 0)) L.push(no(`Для BUY: минимум выше ${f(q.L.v)}, а CVD ниже прошлого`));
+    L.push(info('Стоп за этим экстремумом, тейк 2R'));
+    return { ...base, d, lines: L, levels: [fresh(q.H) && d <= 0 && q.H.v, fresh(q.L) && d >= 0 && q.L.v].filter(Boolean) };
+  }
+  async function ideas(now = Date.now()) {
+    const h1 = (await history(now)).filter(x => x.t <= now), a = toH1(h1), h4 = toH4(h1);
+    // CVD 1h бот считает по всем часам, включая выходные, как и здесь
+    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now) };
+  }
+
+  const api = { basis, ideas, wait, toH4, toH1, prep, signal, swings, marketClosed };
+  if (typeof module !== 'undefined') module.exports = api; else root.Why = api;
+})(typeof window === 'undefined' ? globalThis : window);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=27"></script>
+<script src="i18n.js?v=28"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -340,6 +340,13 @@ a.scard{display:block;color:inherit;text-decoration:none}
 #tv-trade::backdrop{background:rgba(0,0,0,.72)}#tv-trade p{margin:4px 0;font-size:14px}#tv-trade small{display:block;margin:6px 0 10px;color:var(--mute);font-size:12px}
 .tvt-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px}#tv-trade button{border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.06);color:inherit;font-family:inherit;font-size:14px;font-weight:600;padding:10px 14px;cursor:pointer}
 #tv-trade #tvt-x{width:44px;height:44px;padding:0;font-size:24px}.tvt-box{position:relative;height:min(52vh,460px);margin:8px 0}#tvt-chart{position:absolute;inset:0}#tvt-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:14px}#tvt-msg[hidden]{display:none}
+.idv{width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}.idv button{flex:none;padding:0 9px}.idnote{color:var(--mute);font-size:13px;margin:10px 2px}
+.sidea{display:block;width:100%;text-align:left;color:inherit;font-family:inherit;background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
+.sidea .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}.sidea .st{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}.sidea .st.on{color:#60a5fa;border-color:rgba(96,165,250,.5)}
+.sidea .lv{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px;font-size:13px;color:var(--mute)}.sidea .lv b{color:var(--ink,#f4f4f5);margin-left:5px}.sidea .go{display:block;margin-top:8px;font-size:13px;color:#a78bfa}
+#page-ideas{padding:10px 12px 0}
+.why{list-style:none;margin:8px 0 0;padding:0;font-size:13px;line-height:1.45}.why li{position:relative;padding:2px 0 2px 20px}.why li::before{position:absolute;left:2px;content:'·';color:var(--mute)}.why li.y::before{content:'✓';color:#22c55e}.why li.n::before{content:'○';color:#f5b041}
+#tvt-basis b{font-size:14px}#tvt-basis[hidden]{display:none}
 .botpos{display:flex;gap:8px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}.botpos[hidden]{display:none}.botpos button{flex:none;border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.05);color:inherit;font-family:inherit;font-size:12px;font-weight:600;padding:9px 12px;cursor:pointer}.botpos button[aria-pressed=true]{border-color:#60a5fa;background:rgba(96,165,250,.16)}
 .scbox{position:relative}.scard.hasbtn{padding-bottom:54px}
 .scbox .sclose{position:absolute;left:14px;bottom:12px;margin:0;z-index:3}
@@ -887,7 +894,7 @@ body,body::before{background:#000}
             <div class="head">
               <div class="quote"><span class="qic" id="q-ic"></span><label class="qsel"><select id="q-sel" aria-label="Инструмент"></select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><b id="q-name" hidden>Золото</b><span class="px" id="q-px">—</span><span class="ch" id="q-ch"></span><small id="q-src" hidden></small>
                 <span id="mt-chart" hidden><span id="mt-chart-bid">—</span><small id="mt-chart-time">MT5</small></span></div>
-              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
+              <div class="view" id="view" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="true">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="ideas" aria-selected="false">Идеи</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
               <div class="tabs" role="tablist" id="tabs" hidden></div>
             </div>
             <div class="tools" id="tools">
@@ -907,7 +914,6 @@ body,body::before{background:#000}
             </div>
             <div class="md md-chart" id="md-controls">
               <small id="md-source"></small>
-              <button data-theme-set>Белый фон</button>
               <button data-md-tools="bell">Оповещения</button>
             </div>
             <button class="md-exness" data-scope="chart" data-md-tools="quotes" hidden>Exness · подключить MT5</button>
@@ -945,6 +951,15 @@ body,body::before{background:#000}
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="page" id="page-ideas" hidden>
+      <div class="work solo"><div class="col">
+        <div class="view idv" id="view2" role="tablist" aria-label="Вид графика"><button data-v="own" aria-selected="false">Стратегия ICT</button><button data-v="vol" aria-selected="false">Volume</button><button data-v="ideas" aria-selected="true">Идеи</button><button data-v="bt" aria-selected="false">Бэктест</button></div>
+        <p class="idnote">Что видят стратегии бота по золоту. Это не сделки: в баланс не идут.</p>
+        <div id="ideas-now"></div>
+        <p class="idnote" id="idea-src"></p>
+      </div></div>
     </section>
 
     <section class="page" id="page-bot" hidden>
@@ -1121,7 +1136,8 @@ body,body::before{background:#000}
       <div class="tvt-head"><b id="tvt-title"></b><button type="button" id="tvt-x" aria-label="Закрыть">×</button></div>
       <p id="tvt-sum"></p><p id="tvt-out"></p>
       <div class="tvt-box"><div id="tvt-chart"></div><div id="tvt-msg" role="status"></div></div>
-      <p id="tvt-why"></p><small id="tvt-src"></small>
+      <p id="tvt-why"></p>
+      <div id="tvt-basis" hidden></div><small id="tvt-src"></small>
       <button type="button" id="tvt-live">Открыть живой график</button>
     </dialog>
     <dialog id="mp-help"><button class="mp" id="mp-close">Закрыть ×</button>
@@ -1201,8 +1217,9 @@ body,body::before{background:#000}
 <script src="desk-math.js?v=2"></script>
 <script src="desk.js?v=3"></script>
 <script src="market-plus.js?v=2"></script>
-<script src="chart.js?v=54"></script>
-<script src="trade-view.js?v=1"></script>
+<script src="chart.js?v=55"></script>
+<script src="trade-view.js?v=2"></script>
+<script src="why.js?v=1"></script>
 
 <script>
 {
@@ -1223,6 +1240,7 @@ body,body::before{background:#000}
   const pages = [
     { id: 'home',       name: 'Обзор',      svg: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
     { id: 'chart',      name: 'График',     svg: '<path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>' },
+    { id: 'ideas',      name: 'Идеи',       svg: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>' },
     { id: 'signals',    name: 'Сигналы',    svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>' },
     { id: 'bot',        name: 'Бот',        svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
     { id: 'strategies', name: 'Стратегии',  svg: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>' },
@@ -1547,8 +1565,11 @@ body,body::before{background:#000}
   // ICT — свой график (библиотека TradingView) со стратегией на нём; TradingView — настоящий форекс-график без стратегии
   // Вид TradingView убран (пользователь: бесполезный). Виджет TradingView остаётся только для пар без своего графика (Nasdaq, DXY, форекс).
   let view = 'own';
+  $('view2').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v === 'own') location.hash = '#chart'; else if (b.dataset.v !== 'ideas') $('view').querySelector(`[data-v="${b.dataset.v}"]`).click(); });
   $('view').addEventListener('click', e => {
     const b = e.target.closest('button');
+    if (b && b.dataset.v === 'ideas') { location.hash = '#ideas'; return; }
     if (b && b.dataset.v === 'vol') { if (!['xau','btc','eth'].includes(current.id)) return alert('Volume доступен для XAUUSD, BTCUSDT и ETHUSDT'); location.href = 'volume.html?s=' + current.id; return; }
     if (b && b.dataset.v === 'bt') { location.href = 'backtest.html'; return; }
     if (!b || b.dataset.v === view) return;
@@ -1564,7 +1585,7 @@ body,body::before{background:#000}
       agentLast = r.ok ? await r.json() : null;
     } catch (e) { agentLast = null; }
     MarketPlus.status(agentLast?.at);
-    showAgent();
+    showAgent(); renderIdeas();
     if (journal) renderSignals();
   }
   function showAgent() {
@@ -1739,14 +1760,14 @@ body,body::before{background:#000}
   // Текущая цена золота (PAXG) для плавающего P&L активных сделок на странице сигналов
   let sgPx = {};
   async function sgPrice() {
-    if (document.hidden || $('page-signals').hidden) return;
+    if (document.hidden || ['signals', 'ideas', 'chart'].every(id => $('page-' + id).hidden)) return;
     try {
       const j = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols=' + encodeURIComponent('["PAXGUSDT","BTCUSDT","ETHUSDT"]')).then(r => r.json());
       if (Array.isArray(j)) { j.forEach(x => { if (+x.price) sgPx[x.symbol] = +x.price; }); renderSignals(); }
     } catch (e) { /* нет сети */ }
   }
   setInterval(sgPrice, 15000);
-  setInterval(() => { if (!document.hidden && ['#chart','#signals','#stats'].includes(location.hash)) loadJournal(); }, 60000);
+  setInterval(() => { if (!document.hidden && ['#chart','#signals','#stats','#ideas'].includes(location.hash)) loadJournal(); }, 60000);
   window.addEventListener('hashchange', () => setTimeout(sgPrice, 300));
   setTimeout(sgPrice, 2000);
 
@@ -1937,9 +1958,53 @@ body,body::before{background:#000}
     const name = (STRATS.find(x => x[0] === stratOf(ev)) || [, 'Прочее'])[1].replace(/ (\(|15m и ).*$/, '');
     TradeView.open({ bn: SYMS[sy].bn, side: t.side, entry: +t.entry, stop: slNow(ev), target: +t.target || 0, fill: +r.fillAt, end: done ? +r.closedAt : 0,
       exit: +r.px || +t.entry + move * d, res: r.res, manual: !!r.manual, fmt, money: v => usdS(v * d * SYMS[sy].c * lotE(ev)),
+      basis: window.Why ? () => Why.basis(ev, SYMS[sy].bn) : null, note: ev.head,
       title: `${displayPair(sy)} ${t.side} · ${name}${done ? ' · ' + usdS(money(ev)) : ''}` });
     return true;
   }
+  // ── Идеи: что пять стратегий бота видят сейчас. ICT берём готовым из решения бота, остальные считает why.js по тем же правилам ──
+  let ideaData = null, ideaErr = false, ideaAt = 0;
+  const IDEAS = [['ict', 'ICT 15m'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h']];
+  async function loadIdeas() {
+    renderIdeas();
+    if (!window.Why || Date.now() - ideaAt < 6e4) return;
+    ideaAt = Date.now();
+    try { ideaData = await Why.ideas(); ideaErr = false; } catch (e) { ideaErr = true; ideaAt = 0; }
+    renderIdeas();
+  }
+  setInterval(() => { if (!document.hidden && location.hash === '#ideas') loadIdeas(); }, 60e3);
+  const ideaTrade = k => [...(journal && journal.events || [])].reverse().find(e => e.trade && +e.trade.entry && symOf(e) === 'XAUUSD' && stratOf(e) === k && e.result && ['open', 'wait'].includes(e.result.res));
+  const whyList = L => `<ul class="why">${L.map(x => `<li class="${x.ok === true ? 'y' : x.ok === false ? 'n' : ''}">${escH(x.text)}</li>`).join('')}</ul>`;
+  function renderIdeas() {
+    if (location.hash !== '#ideas') return;
+    const shut = mktClosed();
+    $('ideas-now').innerHTML = IDEAS.map(([k, name]) => {
+      const ev = ideaTrade(k), d = k === 'ict' ? null : ideaData && ideaData[k], a = k === 'ict' ? agentLast : null;
+      let st = shut ? 'Рынок закрыт' : 'Ждёт', on = false, sd = '', lv = '', lines = [];
+      if (ev) { const t = safeTrade(ev.trade), open = ev.result.res === 'open', px = sgPx.PAXGUSDT; on = true; sd = t.side;
+        st = open ? 'Бот в сделке' : 'Лимит стоит';
+        lv = `<span>Вход<b>${fmt(t.entry)}</b></span><span>SL<b>${fmt(slNow(ev))}</b></span><span>TP<b>${tpTxt(t)}</b></span>`;
+        if (open && px && !shut) lines.push({ ok: null, text: `Сейчас ${usdS((px - t.entry) * (t.side === 'BUY' ? 1 : -1) * 100 * lotE(ev))}` });
+        if (open && manClosed[ekey(ev)]) lines.push({ ok: null, text: 'Ты эту сделку закрыл, бот ведёт дальше' });
+        lines.push({ ok: null, text: 'Новый вход только после закрытия этой сделки' });
+      } else if (a) { const t = a.trade && safeTrade(a.trade); if (t && t.entry) { sd = t.side; st = 'Сигнал'; on = true; lv = `<span>Вход<b>${fmt(t.entry)}</b></span><span>SL<b>${fmt(t.stop)}</b></span><span>TP<b>${fmt(t.target)}</b></span>`; }
+        lines = [{ ok: null, text: String(a.head || '') }, ...(a.checks || []).map(c => ({ ok: c[0] === '✓', text: c.slice(2) }))];
+      } else if (d) { lines = d.lines;
+        if (d.plan) { sd = d.plan.side; lv = `<span>Вход ≈<b>${fmt(d.plan.entry)}</b></span><span>SL ≈<b>${fmt(d.plan.stop)}</b></span><span>TP<b>по сигналу</b></span>`; }
+      } else lines = [{ ok: null, text: k !== 'ict' && ideaErr ? 'Не удалось загрузить свечи. Попробую ещё раз через минуту.' : 'Считаю…' }];
+      return `<button type="button" class="sidea" data-idea="${k}"><span class="top"><b>${name}</b>${sd ? `<span class="sbadge ${sd.toLowerCase()}">${sd}</span>` : ''}<span class="st${on ? ' on' : ''}">${st}</span></span>${lv ? `<span class="lv">${lv}</span>` : ''}${whyList(lines)}<span class="go">Показать на графике ›</span></button>`;
+    }).join('');
+    $('idea-src').textContent = 'Свечи Binance PAXGUSDT, по ним считает бот. На Deriv и в MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
+  }
+  $('ideas-now').addEventListener('click', e => {
+    const b = e.target.closest('[data-idea]'); if (!b) return;
+    const k = b.dataset.idea, ev = ideaTrade(k), d = ideaData && ideaData[k]; tradeGo = 'xau';
+    if (ev && showTrade(ev, 'xau')) return;
+    if (d && window.TradeView) return TradeView.idea({ title: IDEAS.find(x => x[0] === k)[1], tf: d.tf, bars: d.bars, plan: d.plan, levels: d.levels, lines: d.lines, fmt });
+    if (current.id !== 'xau') tabs.querySelector('[data-id="xau"]').click();      // ICT размечен на живом графике
+    const f15 = document.querySelector('#page-chart [data-tf="15m"]'); if (f15 && tf !== '15m') f15.click();
+    location.hash = '#chart';
+  });
   $('tvt-x').onclick = () => TradeView.close();
   $('tv-trade').addEventListener('close', () => TradeView.close());
   $('tvt-live').onclick = () => { TradeView.close(); const b = tabs.querySelector(`[data-id="${tradeGo}"]`); if (b && tradeGo !== current.id) b.click(); location.hash = '#chart'; };
@@ -1989,7 +2054,7 @@ body,body::before{background:#000}
   let chartTr = [];
   function renderSignals() {
     const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
-    syncChartPos(ev);
+    syncChartPos(ev); renderIdeas();
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const rowsForUI=week.filter(e => e.trade && ['tp','sl','be'].includes(e.result?.res)).map(e => ({
       strategy: STRATS.find(x=>x[0]===stratOf(e))?.[1] || 'Прочее', pair: SYMS[symOf(e)].bn, key:symOf(e), estimated:!(+e.trade.lot), outcome: e.result.res,
@@ -2216,11 +2281,11 @@ body,body::before{background:#000}
     const id = location.hash.slice(1);
     const page = pages.find(p => p.id === id) || pages[0];
     document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id));
-    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id || (a.dataset.page === 'home' && (page.id === 'strategies'))));
+    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.page === page.id || (a.dataset.page === 'home' && (page.id === 'strategies')) || (a.dataset.page === 'chart' && page.id === 'ideas')));
     $('crumb').textContent = page.name;
     const isChart = page.id === 'chart';
     if (!isChart) setFull(false);
-    ['home', 'chart', 'signals', 'bot', 'strategies', 'stats', 'settings'].forEach(id => { $('page-' + id).hidden = page.id !== id; });
+    ['home', 'chart', 'ideas', 'signals', 'bot', 'strategies', 'stats', 'settings'].forEach(id => { $('page-' + id).hidden = page.id !== id; });
     $('page-other').hidden = true;
     if (isChart && !ready) { drawSymbol(); ready = true; }
     document.body.classList.toggle('home', page.id !== 'chart');
@@ -2230,6 +2295,7 @@ body,body::before{background:#000}
     if (isChart) nwLoad();
     if (page.id === 'home') { loadMarkets(); nwLoad(); }
     if (page.id === 'settings') fillSets();
+    if (page.id === 'ideas') loadIdeas();
     loadJournal();
     window.scrollTo(0, 0);
   }
