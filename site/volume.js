@@ -1,5 +1,5 @@
 /* Monvy · Volume — чистый график AMT + поток ордеров на canvas.
-   Данные: Deriv XAUUSD (тики) и Binance BTCUSDT / ETHUSDT (свечи 1m с объёмом покупок по рынку + каждая сделка aggTrade).
+   Данные: Deriv XAUUSD (тики), Deriv OTC_NDX (NAS100, свечи и тики) и Binance BTCUSDT / ETHUSDT (свечи 1m с объёмом покупок по рынку + каждая сделка aggTrade).
    Рисуем: свечи, растущую зону стоимости дня (VAH/VAL) и POC, профиль покупок/продаж,
    пузыри крупных сделок, поглощение, футпринт (цифры) при приближении. */
 (() => {
@@ -17,8 +17,9 @@
   }
   let pair = new URLSearchParams(location.search).get('s');
   try { pair ||= localStorage.getItem('monvy-pair') || localStorage.getItem('monvy-vol-sym'); } catch {}
-  if (!['btc','eth','xau'].includes(pair)) pair = 'xau';
-  const cryptoPair = pair !== 'xau';
+  if (!['btc','eth','xau','nas'].includes(pair)) pair = 'xau';
+  // Три вида данных: крипта — настоящий объём Binance, золото — оценка по GoldFeed, NAS100 — только движение своей цены (NasFeed)
+  const nasPair = pair === 'nas', cryptoPair = pair === 'btc' || pair === 'eth';
   try { localStorage.setItem('monvy-vol-sym', pair); localStorage.setItem('monvy-pair', pair); } catch {}
   const MKT_CLOSED = (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return !cryptoPair && ((w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23)); })();
   const SYM = cryptoPair ? pair.toUpperCase()+'USDT' : 'PAXGUSDT', REST = 'https://data-api.binance.vision/api/v3', WS = 'wss://data-stream.binance.vision/stream?streams=';
@@ -233,6 +234,7 @@
   // Золото: сторон сделок нет, поэтому большой объём (оценка) и почти нет хода — GoldFeed.absorbed
   let absMarks = [];
   function markAbs() {
+    if (nasPair) { absMarks = []; return; }   // без сделок поглощение не подтвердить
     if (!cryptoPair) { absMarks = GoldFeed.absorbed(bars).map(m => ({ ...m, p: m.buy ? bars[m.i].l : bars[m.i].h })); return; }
     absMarks = []; let s = 0; const q = [];
     for (let i = 0; i < bars.length; i++) {
@@ -772,13 +774,27 @@
     req();
   }));
   $('help').onclick = () => $('sheet').classList.add('on');
-  $('sym').textContent = (cryptoPair ? pair.toUpperCase()+'USDT' : 'XAUUSD') + ' \u00b7 Volume';
-  const nextPair = {xau:'btc',btc:'eth',eth:'xau'}[pair];
+  $('sym').textContent = (cryptoPair ? pair.toUpperCase()+'USDT' : nasPair ? 'NAS100' : 'XAUUSD') + ' \u00b7 Volume';
+  const nextPair = {xau:'nas',nas:'btc',btc:'eth',eth:'xau'}[pair];
   $('symsw').textContent = nextPair.toUpperCase();
   $('symsw').onclick = () => { const u = new URL(location.href); u.searchParams.set('s',nextPair); location.href = u; };
   if (cryptoPair) {
     $('flow-src').textContent = 'Binance · USDT';
     $('mt-help').textContent = SYM+' · Binance';
+  } else if (nasPair) {
+    $('flow-src').textContent = 'Deriv';
+    $('mt-volume').hidden = false;
+    $('st').textContent = 'NAS100 · Deriv…';
+    document.querySelectorAll('#sheet p:not(#mt-help)').forEach(p=>p.hidden=true);
+    $('mt-help').textContent = 'NAS100 по котировкам Deriv OTC_NDX. Сделок и биржевого объёма Nasdaq в этом потоке нет. Показана расчётная активность по цене: путь цены внутри каждой минуты в пунктах. Зона, профиль и VWAP построены по ней, это оценки. Дельты, футпринта и поглощения нет. Стратегии эти оценки не используют.';
+    const tag = document.createElement('b');
+    tag.textContent = 'Расчётная активность по цене. Зона, профиль и VWAP — оценки'; tag.id = 'est';
+    $('stage').append(tag);
+    for (const k of ['va','vp','vw']) document.querySelector('[data-k="'+k+'"]').title = 'Оценка по движению цены';
+    for (const k of ['bub','imb','fp','abs']) {
+      show[k] = false;
+      document.querySelector('[data-k="'+k+'"]').style.display='none';
+    }
   } else {
     $('flow-src').textContent = 'Deriv · USD';
     $('mt-volume').hidden = false;
@@ -866,6 +882,27 @@
     } catch (e) {}
   }
   async function init(again) {
+    if (nasPair) {
+      let loaded = false;
+      NasFeed.subscribe(q => {
+        if (q.kind === 'live') desk.tick('nas', +q.value, q.last*1000, q.generation);
+        $('mt-volume').textContent = q.status || 'Deriv';
+        $('mt-volume').dataset.feed = q.kind;
+        const rows = NasFeed.minutes().map(x => { const v = NasFeed.path(x); return {...x, v, b:v/2}; });
+        if (!rows.length) { $('st').textContent = q.kind === 'waiting' ? 'NAS100 · Deriv…' : q.status; return; }
+        const keep = loaded, at = Math.floor(view.right), anchor = keep && bars[at]?.t, first = m1[0]?.t;
+        m1 = rows;
+        rebuild(keep);
+        if (!keep || rows[0].t < first) {               // пришла история: показываем последние свечи
+          loaded = true; view.bw = Math.max(7, plotW() / 45); restoreWidth(); view.right = bars.length + 2; yInit = false;
+        } else if (anchor) {
+          const i = bars.findIndex(x => x.t === anchor);
+          if (i >= 0) view.right = i + view.right % 1;
+        }
+        setPx(m1.at(-1).c);
+      }, true);
+      return;
+    }
     if (!cryptoPair) {
       let hist = [], gen = -1;                          // минутные свечи Deriv: больше суток, тики дают только последние 2 часа
       const loadHist = () => GoldFeed.candles('1m',5000).then(k => { hist = k.map(x => ({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4]})); }).catch(() => {});
