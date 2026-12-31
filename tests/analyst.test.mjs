@@ -74,3 +74,20 @@ test('Remembered key stays on the service address and logout deletes it',async()
   const {readFile}=await import('node:fs/promises');
   assert.ok(!(await readFile(new URL('../site/index.html',import.meta.url),'utf8')).includes('monvy.owner.v1'));
 });
+test('Phone quotes fill only missing prices, stale and broken ones are ignored, reasons are reported',async t=>{
+  const env=fixture(),run=env.AI.run;let sent;env.AI.run=async(m,o)=>{sent=o.messages;return run(m,o)};
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('last.json'))return Response.json({at:new Date().toISOString(),symbol:'PAXGUSDT',price:51.5,head:'тест'});
+    if(url.includes('ETHUSDT'))return Response.json([{T:Date.now(),p:'77'}]);
+    return new Response('',{status:451});
+  });
+  const n=Date.now(),chat=async quotes=>(await (await worker.fetch(new Request(site+'/chat',{method:'POST',headers:{origin:site,authorization:'Bearer '+key},
+    body:JSON.stringify({question:'2+2?',previous:'Привет',reply:'Привет!',quotes})}),env)).json()).data;
+  let d=await chat({XAUUSD:{p:3580,t:n},BTCUSDT:{p:49000,t:n-90000},ETHUSDT:{p:1,t:n}});
+  assert.equal(d.prices['XAUUSD Deriv'].price,3580);assert.equal(d.prices['BTCUSDT Binance'],null);assert.equal(d.prices['ETHUSDT Binance'].price,77);
+  assert.ok(d.missing.some(x=>x.startsWith('BTCUSDT: HTTP 451')));assert.ok(!d.missing.some(x=>x.startsWith('ETHUSDT')));
+  assert.deepEqual(sent.at(-1),{role:'user',content:'2+2?'});assert.equal(sent.at(-2).content,'Привет!');
+  assert.ok(!JSON.stringify(sent).includes('PAXG'));assert.ok(!JSON.stringify(sent).includes('51.5'));
+  d=await chat({XAUUSD:{p:-5,t:n},BTCUSDT:'x'});assert.equal(d.prices['XAUUSD Deriv'],null);
+  assert.equal((await chat(null)).prices['BTCUSDT Binance'],null);
+});
