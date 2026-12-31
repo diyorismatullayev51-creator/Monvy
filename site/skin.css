@@ -248,10 +248,9 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 #ch-chg{font:600 13px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 #mt-chart{display:none!important}
 .prow>*{flex:none}.prow{display:flex;align-items:baseline;gap:7px;white-space:nowrap}.quote .px{display:inline;margin:0;font:700 20px var(--num);font-variant-numeric:tabular-nums}
-.rail{display:none}.orb{display:block;width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#b7a7f0 40%,#6a55c9)}
 #tfs{display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px 14px;padding:4px;border-radius:999px;box-shadow:var(--sh)}#tfs button{height:40px;padding:0;border-radius:999px;font:700 14px var(--f)}
 #tfs [aria-pressed=true]{box-shadow:0 4px 12px rgba(47,96,228,.35)}
-.card.full #tfs,.card.full .rail,.card.full #md-controls,.card.full .botpos{display:none!important}
+.card.full #tfs,.card.full #md-controls,.card.full .botpos{display:none!important}
 .sheet{width:min(520px,100vw);max-width:none;margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:0;border-radius:28px 28px 0 0;background:var(--panel);color:var(--ink)}.sheet::backdrop{background:rgba(0,0,0,.45)}
 .shh{display:flex;align-items:center;justify-content:space-between;font-size:20px;margin-bottom:6px}.md .shx{width:38px;height:38px;border-radius:50%;font-size:20px}
 .sheet .list>*{min-height:52px!important;padding:0!important;border-radius:0!important;color:var(--ink)!important}.sheet .list b{text-decoration:none}.sheet a{text-decoration:none!important}
@@ -268,15 +267,14 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .themes3 .li{background:var(--a),#f6f6f8}.themes3 .da{background:var(--a),#0b0b0d}
 .themes3 .sys{background:var(--a),linear-gradient(90deg,#f6f6f8 50%,#0b0b0d 50%)}
 
-/* Нижнее меню: плавающая стеклянная капсула */
+/* Нижнее меню: ровная полоса, активный раздел в квадрате */
 @media (max-width:800px){
   .hwrap{gap:14px;padding:8px 16px 24px}
   .bar{padding:8px 16px;border-bottom:0}
   .bar .burger{width:44px;height:44px}
-  .tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom)*.6);max-width:520px;margin:0 auto;gap:0;padding:5px;border:1px solid var(--glass-line);border-radius:999px;background:var(--glass);
-    -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);box-shadow:0 10px 30px rgba(10,15,40,.16)}
-  .tabbar a{padding:9px 0 8px;gap:4px;border-radius:999px;color:var(--ink);font-size:11px;font-weight:600;letter-spacing:-.01em}
-  .tabbar a.on{color:var(--rose);background:var(--glass-on);box-shadow:inset 0 0 0 1px var(--glass-line)}
+  .tabbar{border-top:1px solid var(--line)!important;background:color-mix(in srgb,var(--bg) 88%,transparent)!important}
+  .tabbar a{border-radius:14px;color:var(--dim)}
+  .tabbar a.on{color:var(--ink);background:var(--acc-bg)}
   .tabbar a.on svg{color:var(--rose)}.tabbar a.on:is([data-page=home],[data-page=chart],[data-page=profile]) svg{fill:currentColor}
   .bar{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:0;min-height:60px;padding-top:calc(8px + env(safe-area-inset-top))}
   .bar .burger,.bar .tbrand,.bar .clock,.bar .sessions{display:none!important}
@@ -285,7 +283,7 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   [data-page=event] #crumb,[data-page=markets] #crumb{opacity:1}[data-page=markets] .htitle.big{display:none}
   [data-page=home] .hwrap,[data-page=bot] .hwrap,[data-page=strategies] .hwrap,[data-page=profile] .hwrap{padding-top:0}
   [data-page=markets] .tabbar{display:none}[data-page=markets] .main{padding-bottom:0}
-  /* График: карточка цены сверху, столбик кнопок слева, таймфреймы капсулой снизу */
+  /* График: карточка цены сверху, таймфреймы капсулой снизу */
   [data-page=chart] .main>.bar{display:none}
   #page-chart{padding-top:calc(8px + env(safe-area-inset-top))}
   #chart-card:not(.full){border:0;border-radius:0;box-shadow:none;background:var(--bg)}
@@ -296,8 +294,6 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   .quote #ch-dot{grid-area:1/3/3/4}.quote #ch-star{grid-area:1/4/3/5}.quote #ch-dots{grid-area:1/5/3/6}
   .prow{grid-area:2/2;min-width:0;overflow:hidden}.quote .px{font:700 15px var(--num)}#ch-chg{font-size:12px}
   .chart{height:max(300px,calc(100svh - 330px - env(safe-area-inset-top)))}
-  #chart-card:not(.full) .rail{display:grid;gap:0;position:absolute;left:12px;top:6px;z-index:4;width:44px;padding:5px 0;border-radius:24px;background:var(--panel);box-shadow:0 6px 20px rgba(20,25,50,.12);overflow:visible}
-  .md.rail>*{display:grid;place-items:center;width:44px;height:42px;min-height:0;padding:0;background:none;color:var(--ink)!important}.rail svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #tfs{max-width:none;margin:8px 14px}
   .main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 }
