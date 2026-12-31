@@ -417,3 +417,10 @@ button.md-exness,.mchip.add,.spill{border-radius:999px;background:var(--gl-t),va
 /* Глаз Monvy во вкладке: контур, а в открытой вкладке залит, как на аватаре */
 .es,.ef{stroke:none!important}.es{fill:currentColor!important}.ef{fill:none!important}
 .tabbar:not(.lift) a.on .ef,.nav a.on .ef{fill:currentColor!important}.tabbar:not(.lift) a.on :is(.es,.eo),.nav a.on :is(.es,.eo){display:none}
+/* Уведомления: одна строка на событие, новые отмечены точкой */
+#al-list{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}.ald{margin:10px 4px 0;color:var(--mute);font:600 13px var(--f)}
+.alr{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;color:var(--ink);text-decoration:none;position:relative;border-radius:20px}
+.alr .coin{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#111}
+.alb{flex:1;min-width:0}.alt{display:flex;align-items:center;gap:8px}.alt b{font-size:15.5px}.alt small{margin-left:auto;color:var(--mute);font-size:12.5px}
+.alr .sbadge{margin:0;font-size:12.5px}.alr .sres{margin:6px 0 4px;font-size:14.5px}.alv{display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--mute);font-size:12px}
+.alr.new::before{content:"";position:absolute;left:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--rose)}

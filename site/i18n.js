@@ -200,6 +200,8 @@
     ["ИИ", "AI", "YZ"],
     ["Журнал", "Journal", "Günlük"],
     ["Журнал сделок", "Trade journal", "İşlem günlüğü"],
+    ["Уведомления", "Notifications", "Bildirimler"], ["Сигналы и сделки бота, демо", "Bot signals and trades, demo", "Botun sinyalleri ve işlemleri, demo"], ["Уведомлений пока нет.", "No notifications yet.", "Henüz bildirim yok."],
+    ["Вход в сделку", "Trade opened", "İşleme girildi"], ["Новый сигнал, ждём вход", "New signal, waiting for entry", "Yeni sinyal, giriş bekleniyor"], ["Цена дошла, вход в сделку", "Price reached, trade opened", "Fiyat ulaştı, işleme girildi"],
     ["Выбор рынков", "Choose markets", "Piyasa seçimi"],
     ["Обзор рынка", "Market overview", "Piyasa özeti"],
     ["Серебро", "Silver", "Gümüş"],
