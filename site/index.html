@@ -969,73 +969,87 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 
     <section class="page" id="page-bot" hidden>
       <div class="hwrap">
-        <div class="hello"><h1 class="htitle big">ИИ-бот</h1><p>Сам следит за золотом, только демо-счёт</p></div>
+        <div class="hello"><h1 class="htitle big" data-noi18n>Monvy</h1></div>
+        <!-- Состояние бота на экране не показываем: блоки нужны скриптам, сделки видны в журнале -->
+        <div style="display:none">
         <div class="card hero">
           <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,92,246,.12)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
           <div><h2 id="mp-status">Проверка…</h2><p id="ab-sub">Плановая проверка каждые 5 минут по будням.</p></div>
         </div>
+        </div>
         <section class="card" id="private-analyst" style="margin:12px 0;padding:16px">
           <b style="font-size:17px">Monvy AI</b>
           <p style="font-size:13px;margin:10px 0">Чат о рынке и разборы в 09:00, 14:00 и 20:00 по Ташкенту. Только чтение.</p>
-          <button hidden type="button" id="analyst-open" style="width:100%;min-height:50px;border-radius:25px;background:#2156d8;color:white;font-weight:600">Открыть чат</button>
           <form id="analyst-host">
             <label style="font-size:13px">Адрес твоего сервиса Cloudflare
               <input type="url" required placeholder="https://monvy-private.…" style="font:inherit;font-size:16px;color:inherit;width:100%;padding:10px;background:transparent;border:1px solid #8494ab;border-radius:12px;margin:8px 0">
             </label>
             <button type="submit" style="padding:10px 14px;border-radius:12px;background:#2156d8;color:white">Подключить</button>
           </form>
-          <button hidden type="button" id="analyst-remove" style="padding:8px;color:inherit">Отключить сервис</button>
         </section>
         <script>
         (()=>{
           const section=document.getElementById('private-analyst'), form=document.getElementById('analyst-host');
-          const open=document.getElementById('analyst-open'), remove=document.getElementById('analyst-remove');
+          
           const key='monvy.ai.host.v1';
           let address='';
           try{address=localStorage.getItem(key)||'';}catch{}
           const valid=s=>/^https:\/\/monvy-private\.[a-z0-9-]+\.workers\.dev$/.test(s);
           let box=null;
           const page=section.closest('.page'), view=window.visualViewport;
-          function mount(){form.hidden=valid(address);remove.hidden=open.hidden=!form.hidden;}
+          let from='#home';
+          addEventListener('hashchange',e=>{const old=new URL(e.oldURL).hash;if(location.hash==='#bot'&&old!=='#bot')from=old||'#home';});
+          // Вкладка сразу открывает чат. При уходе он прячется, а не закрывается: переписка остаётся до закрытия приложения
+          function mount(){section.hidden=valid(address);if(!page.hidden&&section.hidden)show();else hide();}
           // Клавиатура айфона уменьшает видимую область: чат занимает её целиком, и строка ввода остаётся на виду
-          function fit(){if(box&&view&&view.scale===1){box.style.top=view.offsetTop+'px';box.style.height=view.height+'px';box.style.paddingBottom=view.height<innerHeight-100?'0':'env(safe-area-inset-bottom)';}}
-          function close(){
-            if(!box)return;
-            box.remove();box=null;document.documentElement.style.overflow='';
-            view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);removeEventListener('keydown',esc);open.focus();
+          function fit(){if(box&&!box.hidden&&view&&view.scale===1){box.style.top=view.offsetTop+'px';box.style.height=view.height+'px';box.style.paddingBottom=view.height<innerHeight-100?'0':'env(safe-area-inset-bottom)';}}
+          function hide(){
+            if(!box||box.hidden)return;
+            box.hidden=true;box.style.display='none';document.documentElement.style.overflow='';
+            view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);removeEventListener('keydown',esc);
           }
-          function esc(e){if(e.key==='Escape')close();}
-          open.onclick=()=>{
-            if(box||!valid(address))return;
+          const leave=()=>{location.hash=from;};
+          function esc(e){if(e.key==='Escape')leave();}
+          function show(){
+            if(!box)build();else if(!box.hidden)return;
+            box.hidden=false;box.style.display='flex';document.documentElement.style.overflow='hidden';
+            view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);addEventListener('keydown',esc);fit();
+          }
+          function build(){
             const light=window.MonvyTheme?.light!==false;
-            box=document.createElement('div');box.id='analyst-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Monvy AI');
-            box.style.cssText='position:fixed;z-index:300;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:'+(light?'#f5f5f7':'#000');
-            const x=document.createElement('button');x.type='button';x.textContent='‹ Назад';
-            x.style.cssText='align-self:flex-start;min-height:44px;padding:0 18px;font-size:16px;font-weight:600;background:none;color:'+(light?'#2f5fe0':'#8fadff');
-            x.onclick=close;
+            box=document.createElement('div');box.hidden=true;box.id='analyst-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Monvy AI');
+            box.style.cssText='position:fixed;z-index:300;left:0;top:0;width:100%;height:100%;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:'+(light?'#f5f5f7':'#000');
+            const bar=document.createElement('div'),x=document.createElement('button'),off=document.createElement('button');
+            bar.style.cssText='display:flex;justify-content:space-between';x.type=off.type='button';x.textContent='‹ Назад';off.textContent='⋯';off.setAttribute('aria-label','Отключить сервис');
+            x.style.cssText=off.style.cssText='min-height:44px;padding:0 18px;font-size:16px;font-weight:600;background:none;color:'+(light?'#2f5fe0':'#8fadff');
+            x.onclick=leave;
+            off.onclick=()=>{
+              if(!confirm('Отключить Monvy AI на этом устройстве? Адрес сервиса придётся ввести снова.'))return;
+              hide();box.remove();box=null;address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();
+            };
             const frame=document.createElement('iframe');
             frame.title='Личный аналитик Monvy';frame.src=address+(light?'#light':'#dark');frame.referrerPolicy='no-referrer';
             frame.style.cssText='flex:1;min-height:0;width:100%;border:0;background:none';
-            box.append(x,frame);document.body.append(box);document.documentElement.style.overflow='hidden';
-            view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);addEventListener('keydown',esc);x.focus();
-          };
+            bar.append(x,off);box.append(bar,frame);document.body.append(box);
+          }
           form.onsubmit=e=>{
             e.preventDefault();
             const url=form.querySelector('input').value.trim().replace(/\/$/,'');
             if(!valid(url))return alert('Используй адрес своего Worker monvy-private на workers.dev');
             address=url;try{localStorage.setItem(key,url);}catch{}mount();
           };
-          remove.onclick=()=>{address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();};
           mount();
-          new MutationObserver(()=>{if(page.hidden)close();}).observe(page,{attributes:true,attributeFilter:['hidden']});
+          new MutationObserver(mount).observe(page,{attributes:true,attributeFilter:['hidden']});
         })();
         </script>
+        <div style="display:none">
         <div class="card botsay" id="ov-sig">
             <div class="aihead"><b>Журнал бота</b><span class="pill" id="ov-when">—</span></div>
             <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
           </div>
         <div class="card hmcard"><b class="hmt">Открытые сделки</b><div class="sgact" id="hm-open"><p>Загружаю…</p></div></div>
         <div class="card kv" id="ab-kv"></div>
+        </div>
       </div>
     </section>
 
@@ -1405,7 +1419,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     { id: 'chart',      name: 'Графики',     svg: '<path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>' },
     { id: 'ideas',      name: 'Идеи',       svg: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>' },
     { id: 'signals',    name: 'Журнал',    svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>' },
-    { id: 'bot',        name: 'ИИ',        svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
+    { id: 'bot',        name: 'Monvy',        svg: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>' },
     { id: 'strategies', name: 'Стратегии',  svg: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>' },
     { id: 'stats',      name: 'Статистика', svg: '<path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/>' },
     { id: 'profile',    name: 'Профиль',    svg: '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>' },
@@ -1430,7 +1444,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   $('nav').innerHTML = pages.filter(p => p.side !== 0).map(p =>
     `<a href="#${p.id}" data-page="${p.id}" data-tip="${p.name}">${icon(p.svg)}<span class="lbl">${p.name}</span>${p.soon ? '<span class="soon lbl">скоро</span>' : ''}</a>`
   ).join('');
-  const TABS = [['home', 'Рынки', '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>'], ['chart', 'Графики', '<path d="M8 3v4M8 16v5M16 4v3M16 15v5"/><rect x="5.5" y="7" width="5" height="9" rx="1.2"/><rect x="13.5" y="7" width="5" height="8" rx="1.2"/>'], ['bot', 'ИИ', '<ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'], ['strategies', 'Стратегии', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'], ['profile', 'Профиль', '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>']];
+  const TABS = [['home', 'Рынки', '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>'], ['chart', 'Графики', '<path d="M8 3v4M8 16v5M16 4v3M16 15v5"/><rect x="5.5" y="7" width="5" height="9" rx="1.2"/><rect x="13.5" y="7" width="5" height="8" rx="1.2"/>'], ['bot', 'Monvy', '<ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'], ['strategies', 'Стратегии', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'], ['profile', 'Профиль', '<circle cx="12" cy="7.5" r="4.5"/><path d="M4 21c0-5 3.5-7.5 8-7.5s8 2.5 8 7.5z"/>']];
   const TAB_OF = { markets: 'home', news: 'home', event: 'home', ideas: 'chart', signals: 'profile', stats: 'profile', settings: 'profile', tools: 'profile' };
   $('tabbar').innerHTML = TABS.map(([id, name, svg]) => `<a href="#${id}" data-page="${id}">${icon(svg)}<span>${name}</span></a>`).join('');
   LiquidTab($('tabbar'));
