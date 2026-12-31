@@ -315,6 +315,7 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   .wt{min-width:0;white-space:nowrap}.wt b{display:flex;align-items:center;gap:7px;font-size:16.5px;line-height:22px}.wt i{width:7px;height:7px;border-radius:50%;background:var(--mute)}.wt i.on{background:var(--up)}
   .wt>span{display:flex;align-items:baseline;gap:6px;margin-top:2px}.wp{font:700 14px var(--num);font-variant-numeric:tabular-nums}.wt em{font:600 12px var(--num)}.wt em.up{color:var(--up)}.wt em.down{color:var(--down)}
   #chart-card:not(.full) .md-chart{touch-action:pan-x pan-y!important}
+  #chart-card:not(.full) .chart{touch-action:pan-y}
   .main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 }
 @media (max-width:350px){.mcard .pr{font-size:14px!important}.mcard .ch{padding:3px 5px;font-size:10.5px}.pk{gap:8px;padding:10px}.pk .gico{width:36px;height:36px}.pkb{width:30px;height:30px}.tiles a{padding:9px}.tiles b{font-size:11px}.wt em{display:none}.wheels{grid-template-columns:minmax(0,1fr) 84px}.tabbar{left:12px;right:12px}.gprice .pr{font-size:29px}.md.quick button[data-md-tools],.md.quick a{padding:12px 8px;font-size:12px}.three b{font-size:16px;white-space:nowrap}.mcard .pr{font-size:17px}}

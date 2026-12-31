@@ -192,7 +192,7 @@ window.MyChart = (() => {
     new ResizeObserver(redraw).observe(host);
     // Свободное движение как в TradingView: потянули вверх-вниз — выключаем автомасштаб, и график едет за пальцем
     let p0 = null;
-    host.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY }; });
+    host.addEventListener('pointerdown', e => { p0 = byPage ? null : { x: e.clientX, y: e.clientY }; });
     host.addEventListener('pointermove', e => {
       if (!p0 || (e.pointerType === 'mouse' && !e.buttons)) return;
       const dx = Math.abs(e.clientX - p0.x), dy = Math.abs(e.clientY - p0.y);
@@ -1428,6 +1428,13 @@ window.MyChart = (() => {
     if (dlegend) dlegend.innerHTML = '';
   }
 
+  // Телефон, обычный экран: палец вверх-вниз листает страницу, влево-вправо двигает график. В полном экране график свободный.
+  let byPage = false;
+  function pageScroll(on) {
+    if (!chart || on === byPage) return; byPage = on;
+    chart.applyOptions({ handleScroll: { vertTouchDrag: !on }, handleScale: { axisPressedMouseMove: { time: true, price: !on } } });
+    if (on) chart.priceScale('right').applyOptions({ autoScale: true });
+  }
   function resetScale() {
     chart.priceScale('right').applyOptions({ autoScale: true });
     if (data.length) chart.timeScale().scrollToRealTime();
@@ -1547,5 +1554,5 @@ window.MyChart = (() => {
     return fpMode ? 'off' : 'on';
   }
 
-  return { mount, load, stop, pause, toggle, show, resetScale, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks, setTeam, setBare };
+  return { mount, load, stop, pause, toggle, show, resetScale, pageScroll, volMode, barTime, fullAxis, panes, setPosition, setTrades, footprint, divMarks, setTeam, setBare };
 })();
