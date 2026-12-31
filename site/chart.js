@@ -103,6 +103,7 @@ window.MyChart = (() => {
     });
     candles = chart.addCandlestickSeries({
       upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down,
+      priceLineColor: LIVE, priceLineStyle: 1,   // линия цены — синие точки, плашку рисует countdown()
       // Автомасштаб захватывает стоп и тейк идеи — сделка сразу видна целиком, как позиция в TradingView.
       // И открытую сделку бота (вход / стоп / тейк), иначе её линии могут оказаться за краем экрана.
       autoscaleInfoProvider: base => {
@@ -388,23 +389,30 @@ window.MyChart = (() => {
     if (show.ict) lockTick(p);
     if (!tickRaf) tickRaf = requestAnimationFrame(() => { tickRaf = 0; emit(); redraw(); countdown(); });
   }
+  // Плашка цены: цена и под ней время до конца свечи. Лежит поверх метки библиотеки, та по-прежнему раздвигает соседние.
+  const LIVE = '#3762f4';
   let cdEl = null;
   function countdown() {
     if (!cdEl) {
-      cdEl = document.createElement('div');
-      cdEl.style.cssText = 'position:absolute;right:0;z-index:5;pointer-events:none;font:600 11px/16px "Inter Tight",Inter,system-ui,sans-serif;color:#fff;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 3px 3px';
+      cdEl = document.createElement('div'); cdEl.className = 'px-now';
+      cdEl.style.cssText = `position:absolute;z-index:5;pointer-events:none;box-sizing:border-box;padding:2px 0 3px 7px;border-radius:4px;background:${LIVE};color:#fff;font:500 13px/18px Inter,system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums`;
+      cdEl.innerHTML = '<div></div><div style="font-size:12px;line-height:14px;opacity:.75"></div>';
       host.appendChild(cdEl);
     }
     const b = data[data.length - 1];
     const y = b && candles ? candles.priceToCoordinate(b.close) : null;
-    if (!b || y === null || !host.clientWidth || y < 0 || y > host.clientHeight - 40) { cdEl.hidden = true; return; }
-    if (Date.now()<b.t || Date.now()>=b.t+TF_MS[tf] || (gold() && GoldFeed.state.kind!=='live')) {cdEl.hidden=true;return;}
-    let left = Math.ceil((b.t + TF_MS[tf] - Date.now()) / 1000);
+    const pane = host.clientHeight - (chart ? chart.timeScale().height() : 0);
+    if (!b || y === null || !host.clientWidth || y < 0 || y > pane) { cdEl.hidden = true; return; }
+    const live = Date.now() >= b.t && Date.now() < b.t + TF_MS[tf] && !(gold() && GoldFeed.state.kind !== 'live');
+    const left = Math.ceil((b.t + TF_MS[tf] - Date.now()) / 1000);
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, z = n => String(n).padStart(2, '0');
-    cdEl.textContent = h ? `${h}:${z(m)}:${z(sec)}` : `${z(m)}:${z(sec)}`;
-    cdEl.style.width = chart.priceScale('right').width() + 'px';
-    cdEl.style.top = Math.round(y + 9) + 'px';
-    cdEl.style.background = b.close >= b.open ? C.up : C.down;
+    const [whole, frac] = candles.priceFormatter().format(b.close).split('.');
+    cdEl.children[0].textContent = whole.replace(/\B(?=(\d{3})+$)/g, '\u202f') + (frac ? ',' + frac : '');
+    cdEl.children[1].textContent = h ? `${h}:${z(m)}:${z(sec)}` : `${z(m)}:${z(sec)}`;
+    cdEl.children[1].hidden = !live || y + 26 > pane;
+    const w = chart.priceScale('right').width();
+    cdEl.style.left = host.clientWidth - w + 'px'; cdEl.style.width = w - 5 + 'px';
+    cdEl.style.top = Math.round(y - 11) + 'px';
     cdEl.hidden = false;
   }
   setInterval(() => { if (!document.hidden && data.length && onScreen()) countdown(); }, 1000);
