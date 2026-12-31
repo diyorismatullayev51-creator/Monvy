@@ -5,12 +5,14 @@
 //           Стоп за свингом ±0.2 $, тейк 2R.
 //   • ema — 1h: EMA20 пересекла EMA100, вход по направлению. Стоп 3×ATR14, тейка нет: выход на обратном пересечении.
 // Вход — цена открытия следующей свечи. Безубытка и лимита дня нет: в бэктесте их тоже не было.
+// С 31.12.2026: прибыль от 60 $ → стоп на 40 $ ниже лучшей (trailStop в outcome.js).
 // Подбор на 2023–2025, проверка на отложенном годе (25.12.2025–25.12.2026, спред 0.3 $, лот 0.01):
 //   brk 20 сделок, PF 2.41, +857 $; cvd 28 сделок, PF 1.71, +906 $. Сделок мало — удачу исключить нельзя.
 //   ema 77 сделок, PF 1.81, +991 $. Метка события h4: true — «свои правила» (без безубытка и цели дня), в том числе у ema на 1h.
 'use strict';
 const { candles } = require('./feed.js');
 const { marketClosed } = require('./market.js');
+const { trailStop, trailFrom } = require('./outcome.js');
 
 const H4 = 144e5, H1 = 36e5, LOT = 0.01, MIN = 1.5, WARM = 210;
 const LATE = 2 * 36e5;                       // опоздали с проверкой больше чем на 2 часа — сигнал пропускаем
@@ -86,7 +88,7 @@ function signal(kind, b, q, i) {
 
 // Итог сделки: стоп и тейк — по мелким свечам (стоп раньше тейка, разрыв — по худшей цене), выход по сигналу (канал, обратное пересечение EMA) — по закрытию свечи.
 // b — бары таймфрейма стратегии, q — prep(b), ms — длина бара; done(i) — закрыта ли свеча i.
-function judge(ev, bs, b, q, ms, done) {
+function judge(ev, bs, b, q, ms, done, from = 0) {
   const t = ev.trade, d = t.side === 'BUY' ? 1 : -1, at = Date.parse(ev.at), risk = Math.abs(t.entry - t.stop);
   const end = (px, closedAt, why) => {
     const m = +((px - t.entry) * d).toFixed(2);
@@ -100,13 +102,16 @@ function judge(ev, bs, b, q, ms, done) {
     else { const c = chan(b, i, 20); out = d > 0 ? b[i].close < c.lo : b[i].close > c.hi; }
     if (out) exit = { t: b[i].t + ms, px: b[i].close };
   }
+  let best = 0, lock = null;                                                 // lock — стоп в плюсе
   for (const x of bs) {
     if (x.t < at || marketClosed(x.t)) continue;
     if (exit && x.t >= exit.t) break;
+    if (lock !== null && (d > 0 ? x.low <= lock : x.high >= lock)) return end(d > 0 ? Math.min(lock, x.open) : Math.max(lock, x.open), x.t, 'trail');
     if (d > 0 ? x.low <= t.stop : x.high >= t.stop) return end(d > 0 ? Math.min(t.stop, x.open) : Math.max(t.stop, x.open), x.t, 'stop');
     if (t.target && (d > 0 ? x.high >= t.target : x.low <= t.target)) return end(t.target, x.t, 'target');
+    if (x.t >= from) { best = Math.max(best, d > 0 ? x.high - t.entry : t.entry - x.low); lock = trailStop(ev, best); }
   }
-  return exit ? end(exit.px, exit.t, 'signal') : { res: 'open', fillAt: at };
+  return exit ? end(exit.px, exit.t, 'signal') : { res: 'open', fillAt: at, ...(lock !== null ? { lock: +lock.toFixed(2) } : {}) };
 }
 
 // Обновляет открытые сделки и добавляет новые. Меняет journal.events и journal.h4 / journal.h1 (какую свечу уже проверили).
@@ -123,7 +128,7 @@ async function h4Run(journal, now = Date.now()) {
     const b = g.tf === '4h' ? toH4(h1) : h1.filter(x => !marketClosed(x.t)).map(x => ({ ...x, start: x.t }));
     if (b.length < WARM + 20) throw new Error('мало истории ' + g.tf);
     const q = prep(b), done = i => i < b.length - 1 || b[i].t + g.ms <= now || closed;
-    for (const e of open) e.result = judge(e, bs, b, q, g.ms, done);
+    for (const e of open) e.result = judge(e, bs, b, q, g.ms, done, trailFrom(journal, now));
     if (!fresh(g) || b[b.length - 1].t !== start(g)) continue;               // новая свеча ещё не появилась — проверим в следующий раз
     for (const kind of g.kinds) {
       if (journal.events.some(e => e.h4 && e.strat === kind && isOpen(e))) continue;

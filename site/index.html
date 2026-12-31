@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=21"></script>
+<script src="i18n.js?v=22"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -999,6 +999,7 @@ body,body::before{background:#000}
           <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
           <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
           <p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p>
+          <p>Все стратегии: когда прибыль сделки дошла до 60 $, стоп ставится на 40 $ ниже лучшей прибыли и идёт за ценой.</p>
         </div>
         <div class="card strat on" id="cvd-card">
           <div class="strow"><svg class="sic" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><b>CVD-дивергенция (1h)</b><span class="tag2 dim">эксперимент</span><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
@@ -1733,7 +1734,7 @@ body,body::before{background:#000}
     const t = safeTrade(ev.trade), sy = symOf(ev), id = SYMS[sy].id, [ic, bg] = COIN[id];
     const btn = closeBtn(ev);
     return (btn ? '<div class="scbox">' : '') + `<a class="scard${btn ? ' hasbtn' : ''}" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${displayPair(sy)}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
-      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${tpTxt(t)}</b></span><span>SL<b>${fmt(t.stop)}</b></span></div>${resLine(ev.result, ev)}<small class="slot">лот ${lotE(ev)}</small>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>` + (btn ? btn + '</div>' : '');
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${tpTxt(t)}</b></span><span>SL<b>${fmt(slNow(ev))}</b></span></div>${resLine(ev.result, ev)}<small class="slot">лот ${lotE(ev)}</small>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>` + (btn ? btn + '</div>' : '');
   }
   // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
   // Виртуальный лот для подсчёта денег: из Настроек, иначе 0.04. Золото: 1 лот = 100 унций → 1 пипс (0.1 $) = 10 $ × лот.
@@ -1745,7 +1746,10 @@ body,body::before{background:#000}
   // Лот сделки: у новых (с 17.12) записан ботом — 0.02 или 0.01 (если стоп широкий); у старых — из Настроек / 0.04
   const lotE = e => (e && e.trade && +e.trade.lot) || vLot();
   const money = e => { const r = e.result || {}; return r.move !== undefined ? +r.move * SYMS[symOf(e)].c * lotE(e) : (+r.pips || 0) * 10 * lotE(e); };
+  // Текущий стоп: если бот уже перенёс его в плюс (result.lock) — он, иначе исходный
+  const slNow = e => (e.result && e.result.res === 'open' && +e.result.lock) || +e.trade.stop;
   function resLine(r, e) {
+    if (r && r.why === 'trail') return `<p class="sres ${r.res === 'tp' ? 'tp' : 'sl'}">Стоп в плюсе · ${usdS(money(e))} · ${+r.r > 0 ? '+' : '−'}${Math.abs(+r.r).toFixed(2)}R</p>`;
     if (!r) return '<p class="sres">Итог считается…</p>';
     if (r.manual) return r.res === 'cancel' ? '<p class="sres man">Ордер отменён вручную</p>' : `<p class="sres man">Закрыто вручную по ${fmt(r.px)} · ${usdS(money(e))}</p>`;
     if (r.why === 'signal' || r.why === 'channel') return `<p class="sres ${r.res === 'tp' ? 'tp' : 'sl'}">Выход по сигналу · ${usdS(money(e))} · ${+r.r > 0 ? '+' : '−'}${Math.abs(+r.r).toFixed(2)}R</p>`;
@@ -1754,7 +1758,7 @@ body,body::before{background:#000}
       wait: ['', 'Ждём вход (лимит)'], cancel: ['', 'Отменён — цена не дошла до входа'] }[r.res];
     if (r.res === 'open') { const t = safeTrade(e.trade), sy = symOf(e), px = sgPx[SYMS[sy].bn];
       if (t && px && mktClosed()) return '<p class="sres">В сделке · рынок золота закрыт, прибыль не считаем</p>';
-      if (t && px) { const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * lotE(e); return `<p class="sres ${v >= 0 ? 'tp' : 'sl'}">В сделке · сейчас ${usdS(v)}${r.be ? ' · стоп в Б/У' : ''}</p>`; } }
+      if (t && px) { const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * lotE(e); return `<p class="sres ${v >= 0 ? 'tp' : 'sl'}">В сделке · сейчас ${usdS(v)}${r.lock ? ` · стоп на ${usdS((+r.lock - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * lotE(e))}` : r.be ? ' · стоп в Б/У' : ''}</p>`; } }
     return m ? `<p class="sres ${m[0]}">${m[1]}</p>` : '';
   }
   // Статистика по закрытым сигналам (TP/SL). Ничего не выдумываем: нет закрытых — «—».
@@ -1816,7 +1820,7 @@ body,body::before{background:#000}
   function syncChartPos(ev) {
     const live = ev.filter(x => x.trade && +x.trade.entry && symOf(x) === 'XAUUSD' && ['open', 'wait'].includes((x.result && x.result.res) || 'wait'));
     const e = live.find(x => !x.h4) || live[0];   // сделка 4h может жить неделями — короткие сделки важнее
-    chartPos = e ? { side: e.trade.side, entry: +e.trade.entry, stop: +e.trade.stop, target: +e.trade.target, h4: !!e.h4, tf: e.h4 ? (e.tf === '1h' ? '1h' : '4h') : '', wait: !(e.result && e.result.res === 'open') } : null;
+    chartPos = e ? { side: e.trade.side, entry: +e.trade.entry, stop: slNow(e), target: +e.trade.target, h4: !!e.h4, tf: e.h4 ? (e.tf === '1h' ? '1h' : '4h') : '', wait: !(e.result && e.result.res === 'open') } : null;
     if (window.MyChart && MyChart.setPosition) MyChart.setPosition(chartPos);
     // Точки входа и выхода бота: вход зелёный, выход красный только по стопу (тейк и безубыток — зелёные)
     chartTr = ev.filter(x => x.trade && symOf(x) === 'XAUUSD' && x.origin !== 'chart' && x.result && x.result.fillAt)
@@ -1863,7 +1867,7 @@ body,body::before{background:#000}
       const tday = x => new Date(x).toLocaleDateString('ru-RU', { timeZone: 'Asia/Tashkent' }), today = tday(Date.now());
       const dayP = sig.reduce((a, e) => { const r = e.result; return r && !e.h4 && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && tday(r.closedAt) === today ? a + money(e) : a; }, 0);
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
-      $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · у 4h и EMA свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
+      $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h и EMA свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
       // Активные сделки бота: ждут вход по лимиту или уже в сделке (плавающий P&L по цене PAXG)
       const act = sig.filter(e => !e.result || e.result.res === 'open' || e.result.res === 'wait');
