@@ -974,35 +974,51 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <svg class="ava" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ag" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#8fb3c0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="rgba(139,92,246,.12)"/><rect x="14" y="18" width="36" height="28" rx="12" fill="url(#ag)"/><rect x="19" y="24" width="26" height="15" rx="7" fill="#06080b"/><circle cx="26" cy="31.5" r="3" fill="#22d3ee"/><circle cx="38" cy="31.5" r="3" fill="#22d3ee"/><path d="M32 18v-6" stroke="#8fb3c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="10" r="3" fill="#22d3ee"/></svg>
           <div><h2 id="mp-status">Проверка…</h2><p id="ab-sub">Плановая проверка каждые 5 минут по будням.</p></div>
         </div>
-        <details class="card" id="private-analyst" style="margin:12px 0;padding:14px">
-          <summary style="font-weight:600;cursor:pointer">Личный аналитик · чат и разборы</summary>
-          <p style="font-size:13px;margin:10px 0">Только чтение · 09:00, 14:00 и 20:00 по Ташкенту</p>
+        <section class="card" id="private-analyst" style="margin:12px 0;padding:16px">
+          <b style="font-size:17px">Monvy AI</b>
+          <p style="font-size:13px;margin:10px 0">Чат о рынке и разборы в 09:00, 14:00 и 20:00 по Ташкенту. Только чтение.</p>
+          <button hidden type="button" id="analyst-open" style="width:100%;min-height:50px;border-radius:25px;background:#2156d8;color:white;font-weight:600">Открыть чат</button>
           <form id="analyst-host">
             <label style="font-size:13px">Адрес твоего сервиса Cloudflare
               <input type="url" required placeholder="https://monvy-private.…" style="font:inherit;font-size:16px;color:inherit;width:100%;padding:10px;background:transparent;border:1px solid #8494ab;border-radius:12px;margin:8px 0">
             </label>
             <button type="submit" style="padding:10px 14px;border-radius:12px;background:#2156d8;color:white">Подключить</button>
           </form>
-          <div id="analyst-box"></div>
           <button hidden type="button" id="analyst-remove" style="padding:8px;color:inherit">Отключить сервис</button>
-        </details>
+        </section>
         <script>
         (()=>{
           const section=document.getElementById('private-analyst'), form=document.getElementById('analyst-host');
-          const box=document.getElementById('analyst-box'), remove=document.getElementById('analyst-remove');
+          const open=document.getElementById('analyst-open'), remove=document.getElementById('analyst-remove');
           const key='monvy.ai.host.v1';
           let address='';
           try{address=localStorage.getItem(key)||'';}catch{}
           const valid=s=>/^https:\/\/monvy-private\.[a-z0-9-]+\.workers\.dev$/.test(s);
-          function mount(){
-            box.replaceChildren();
-            form.hidden=valid(address);remove.hidden=!form.hidden;
-            if(!section.open||!form.hidden)return;
-            const frame=document.createElement('iframe');
-            frame.title='Личный аналитик Monvy';frame.src=address;frame.referrerPolicy='no-referrer';
-            frame.style.cssText='display:block;width:100%;height:490px;border:0;border-radius:15px';
-            box.append(frame);
+          let box=null;
+          const page=section.closest('.page'), view=window.visualViewport;
+          function mount(){form.hidden=valid(address);remove.hidden=open.hidden=!form.hidden;}
+          // Клавиатура айфона уменьшает видимую область: чат занимает её целиком, и строка ввода остаётся на виду
+          function fit(){if(box&&view&&view.scale===1){box.style.top=view.offsetTop+'px';box.style.height=view.height+'px';box.style.paddingBottom=view.height<innerHeight-100?'0':'env(safe-area-inset-bottom)';}}
+          function close(){
+            if(!box)return;
+            box.remove();box=null;document.documentElement.style.overflow='';
+            view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);removeEventListener('keydown',esc);open.focus();
           }
+          function esc(e){if(e.key==='Escape')close();}
+          open.onclick=()=>{
+            if(box||!valid(address))return;
+            const light=window.MonvyTheme?.light!==false;
+            box=document.createElement('div');box.id='analyst-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Monvy AI');
+            box.style.cssText='position:fixed;z-index:300;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:'+(light?'#f5f5f7':'#000');
+            const x=document.createElement('button');x.type='button';x.textContent='‹ Назад';
+            x.style.cssText='align-self:flex-start;min-height:44px;padding:0 18px;font-size:16px;font-weight:600;background:none;color:'+(light?'#2f5fe0':'#8fadff');
+            x.onclick=close;
+            const frame=document.createElement('iframe');
+            frame.title='Личный аналитик Monvy';frame.src=address+(light?'#light':'#dark');frame.referrerPolicy='no-referrer';
+            frame.style.cssText='flex:1;min-height:0;width:100%;border:0;background:none';
+            box.append(x,frame);document.body.append(box);document.documentElement.style.overflow='hidden';
+            view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);addEventListener('keydown',esc);x.focus();
+          };
           form.onsubmit=e=>{
             e.preventDefault();
             const url=form.querySelector('input').value.trim().replace(/\/$/,'');
@@ -1010,9 +1026,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             address=url;try{localStorage.setItem(key,url);}catch{}mount();
           };
           remove.onclick=()=>{address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();};
-          section.ontoggle=mount;
-          new MutationObserver(()=>{if(section.closest('section').hidden)section.open=false;})
-            .observe(section.closest('section'),{attributes:true,attributeFilter:['hidden']});
+          mount();
+          new MutationObserver(()=>{if(page.hidden)close();}).observe(page,{attributes:true,attributeFilter:['hidden']});
         })();
         </script>
         <div class="card botsay" id="ov-sig">
