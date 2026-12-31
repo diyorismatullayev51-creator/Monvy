@@ -339,7 +339,11 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .scbox{position:relative}.scard.hasbtn{padding-bottom:54px}
 .scbox .sclose{position:absolute;left:14px;bottom:12px;margin:0;z-index:3}
 .sclose{margin-top:8px;padding:7px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.sclose.sc-wait{border-color:var(--line2);background:rgba(255,255,255,.05);color:var(--mute)}
 .sres.man{color:#a78bfa}
+.sgmine{color:#a78bfa!important}.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
+.sgmove button{padding:9px 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.mvrow{display:flex;gap:8px;margin-top:8px}.mvrow input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font-size:16px;font-family:inherit}
 .scard{position:relative;padding:12px 34px 12px 14px}
 .scard .top{gap:12px}
 .scard .top small{margin-left:0;color:var(--mute);font-size:12px;white-space:nowrap}
@@ -1000,7 +1004,13 @@ body,body::before{background:#000}
         <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="be">Б/У</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <p class="md-journal" role="status" hidden></p>
-        <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
+        <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p>
+          <p id="sg-mine" class="sgmine" hidden></p>
+          <details class="sgmove"><summary>Мои закрытия в Safari и в приложении</summary>
+            <p>Safari и приложение с иконки хранят их отдельно. Там, где закрывал: «Скопировать». Там, где их нет: вставь код и нажми «Добавить».</p>
+            <button type="button" id="mv-copy">Скопировать</button>
+            <div class="mvrow"><input id="mv-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Код"><button type="button" id="mv-add">Добавить</button></div>
+            <p id="mv-msg" role="status"></p></details><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
       </div>
     </section>
 
@@ -1793,26 +1803,46 @@ body,body::before{background:#000}
     if (ictOff()) ictWin[ictWin.length - 1][1] = Date.now(); else ictWin.push([Date.now(), null]);
     saveIct(); paintIct(); renderSignals();
   });
-  // Своя отметка «я вышел»: хранится только в этом браузере. Счёт, статистику и статус сделки считает журнал бота,
-  // иначе в Safari и в приложении с иконки получаются разные балансы.
+  // Ручное закрытие сделок демо-счёта: хранится на этом телефоне (localStorage), бот об этом не знает
   const ekey = e => e.id || (e.at + '|' + symOf(e));
   let manClosed = {}; try { manClosed = JSON.parse(localStorage.getItem('monvy-closed') || '{}'); } catch (e) { /* приватный режим */ }
   const saveClosed = () => { try { localStorage.setItem('monvy-closed', JSON.stringify(manClosed)); } catch (e) {} };
-  const myExit = e => { const m = manClosed[ekey(e)]; return m && !m.wait && m.px ? m : null; };
-  function myLine(e) {
-    const m = myExit(e); if (!m) return '';
-    const t = safeTrade(e.trade), v = (m.px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[symOf(e)].c * lotE(e);
-    return `<p class="sres man">Моя отметка: выход по ${fmt(m.px)} · ${usdS(v)}</p>`;
+  // Итог с учётом ручного закрытия: «в сделке» → закрыта по цене нажатия; «ждёт вход» → отменена.
+  // Если бот успел увидеть TP/SL раньше нажатия — остаётся его итог.
+  function withManual(e) {
+    const m = manClosed[ekey(e)], r = e.result; if (!m || !e.trade) return e;
+    if (r && ['tp', 'sl', 'be', 'cancel'].includes(r.res) && r.closedAt && r.closedAt <= m.at) return e;
+    if (m.wait) return { ...e, result: { res: 'cancel', closedAt: m.at, manual: true } };
+    const t = safeTrade(e.trade), move = (m.px - t.entry) * (t.side === 'BUY' ? 1 : -1);
+    return { ...e, result: { res: move >= 0 ? 'tp' : 'sl', manual: true, closedAt: m.at, px: m.px, move, pips: symOf(e) === 'XAUUSD' ? Math.round(move / .1) : 0, r: t.entry !== t.stop ? move / Math.abs(t.entry - t.stop) : 0 } };
+  }
+  // Перенос закрытий между Safari и приложением с иконки: у них разная память, поэтому код копирует сам пользователь
+  const packClosed = () => 'MONVY1.' + btoa(JSON.stringify(Object.entries(manClosed).map(([k, m]) => [k, m.at, m.wait ? 0 : m.px])));
+  // null — код не подходит; иначе число добавленных. Берём только сделки из журнала бота, свои закрытия не перезаписываем
+  function unpackClosed(code) {
+    let rows; try { rows = JSON.parse(atob(String(code).trim().replace(/^MONVY1\./, ''))); } catch (e) { return null; }
+    if (!Array.isArray(rows)) return null;
+    let n = 0;
+    for (const row of rows) {
+      const [k, at, px] = Array.isArray(row) ? row : [];
+      const ev = (journal && journal.events || []).find(e => e.trade && +e.trade.entry && ekey(e) === k);
+      if (!ev || !(at > Date.parse(ev.at)) || at > Date.now() + 6e5 || !(px === 0 || (px > 0 && Math.abs(px / ev.trade.entry - 1) < .5)) || Object.hasOwn(manClosed, k)) continue;
+      manClosed[k] = px ? { at, px } : { at, wait: true }; n++;
+    }
+    if (n) saveClosed();
+    return n;
   }
   function closeBtn(ev) {
-    if (!ev.result || ev.result.res !== 'open') return '';
-    return `<button class="sclose" data-close="${escH(ekey(ev))}">${myExit(ev) ? 'Убрать отметку' : 'Отметить мой выход'}</button>`;
+    const r = ev.result, st = r ? r.res : 'wait';
+    if (st === 'open') return `<button class="sclose" data-close="${escH(ekey(ev))}">Закрыть позицию</button>`;
+    if (st === 'wait') return `<button class="sclose sc-wait" data-close="${escH(ekey(ev))}" data-wait="1">Отменить ордер</button>`;
+    return '';
   }
   function sigCard2(ev) {
     const t = safeTrade(ev.trade), sy = symOf(ev), id = SYMS[sy].id, [ic, bg] = COIN[id];
     const btn = closeBtn(ev);
     return (btn ? '<div class="scbox">' : '') + `<a class="scard${btn ? ' hasbtn' : ''}" href="#chart" data-go="${id}"><div class="top"><span class="coin" style="background:${bg}">${ic}</span><b>${displayPair(sy)}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}${trend(t.side === 'BUY')}<small>${escH(when(ev.at))}</small></div>` +
-      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${tpTxt(t)}</b></span><span>SL<b>${fmt(slNow(ev))}</b></span></div>${resLine(ev.result, ev)}${myLine(ev)}<small class="slot">лот ${lotE(ev)}</small>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>` + (btn ? btn + '</div>' : '');
+      `<div class="irow"><span>Вход<b>${fmt(t.entry)}</b></span><span>TP<b>${tpTxt(t)}</b></span><span>SL<b>${fmt(slNow(ev))}</b></span></div>${resLine(ev.result, ev)}<small class="slot">лот ${lotE(ev)}</small>${'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'}</a>` + (btn ? btn + '</div>' : '');
   }
   // Итог сигнала (считает агент по ценам PAXG): TP / SL / в сделке / ждёт входа / отменён
   // Лот для старых сделок без записанного лота: один для всех устройств, Настройки на счёт не влияют. Золото: 1 лот = 100 унций → 1 пипс (0.1 $) = 10 $ × лот.
@@ -1829,6 +1859,7 @@ body,body::before{background:#000}
   function resLine(r, e) {
     if (r && r.why === 'trail') return `<p class="sres ${r.res === 'tp' ? 'tp' : 'sl'}">Стоп в плюсе · ${usdS(money(e))} · ${+r.r > 0 ? '+' : '−'}${Math.abs(+r.r).toFixed(2)}R</p>`;
     if (!r) return '<p class="sres">Итог считается…</p>';
+    if (r.manual) return r.res === 'cancel' ? '<p class="sres man">Ордер отменён вручную</p>' : `<p class="sres man">Закрыто вручную по ${fmt(r.px)} · ${usdS(money(e))}</p>`;
     if (r.why === 'signal' || r.why === 'channel') return `<p class="sres ${r.res === 'tp' ? 'tp' : 'sl'}">Выход по сигналу · ${usdS(money(e))} · ${+r.r > 0 ? '+' : '−'}${Math.abs(+r.r).toFixed(2)}R</p>`;
     const gold = symOf(e) === 'XAUUSD', v = (r.res === 'tp' || r.res === 'sl') ? usdS(money(e)) : '';
     const m = { tp: ['tp', `TP ✓ ${gold ? '+' + +r.pips + 'п · ' : ''}${v} · +${(+r.r).toFixed(2)}R`], sl: ['sl', `SL ✗ ${gold ? Math.abs(+r.pips) + 'п · ' : ''}${v} · −1R`], be: ['be', 'Б/У — стоп был на входе · 0 $'], open: ['', 'В сделке — ждём TP или SL'],
@@ -1868,11 +1899,11 @@ body,body::before{background:#000}
       e.preventDefault(); e.stopPropagation();
       const k = cb.dataset.close, ev = (journal && journal.events || []).find(x => ekey(x) === k); if (!ev) return;
       const sy = symOf(ev), t = safeTrade(ev.trade);
-      if (myExit(ev)) delete manClosed[k];
+      if (cb.dataset.wait) { if (!confirm(`Отменить ордер ${displayPair(sy)} ${t.side} по ${fmt(t.entry)}?`)) return; manClosed[k] = { at: Date.now(), wait: true }; }
       else {
         const px = sgPx[SYMS[sy].bn]; if (!px) { alert('Нет текущей цены — подожди пару секунд и нажми ещё раз.'); return; }
         const v = (px - t.entry) * (t.side === 'BUY' ? 1 : -1) * SYMS[sy].c * lotE(ev);
-        if (!confirm(`Отметить мой выход?\n${displayPair(sy)} ${t.side} · ${fmt(px)} · ${usdS(v)}\nБот свою сделку не закроет, баланс не изменится.`)) return;
+        if (!confirm(`Закрыть ${displayPair(sy)} ${t.side} по ${fmt(px)}? Итог: ${usdS(v)}`)) return;
         manClosed[k] = { at: Date.now(), px };
       }
       saveClosed(); renderSignals(); return;
@@ -1885,6 +1916,17 @@ body,body::before{background:#000}
   $('sg-filter').onclick = e => {
     const b = e.target.closest('button');
     if (b) { sigPair = b.dataset.pair; renderSignals(); }
+  };
+  $('mv-copy').onclick = async () => {
+    if (!Object.keys(manClosed).length) { $('mv-msg').textContent = 'Здесь ручных закрытий нет.'; return; }
+    const code = packClosed();
+    try { await navigator.clipboard.writeText(code); $('mv-msg').textContent = 'Код скопирован.'; }
+    catch (e) { $('mv-code').value = code; $('mv-code').select(); $('mv-msg').textContent = 'Скопируй код из поля.'; }
+  };
+  $('mv-add').onclick = () => {
+    const n = journal ? unpackClosed($('mv-code').value) : null;
+    $('mv-msg').textContent = !journal ? 'Данные ещё загружаются, подожди пару секунд.' : n === null ? 'Код не подходит. Скопируй его целиком.' : n ? `Добавлено закрытий: ${n}` : 'Новых закрытий в коде нет.';
+    if (n) { $('mv-code').value = ''; renderSignals(); }
   };
   $('sg-status').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -1906,7 +1948,7 @@ body,body::before{background:#000}
   }
   let chartTr = [];
   function renderSignals() {
-    const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).reverse();
+    const ev = (journal && journal.events || []).filter(e => !ictHidden(e)).map(withManual).reverse();
     syncChartPos(ev);
     const week = ev.filter(e => new Date(e.at) >= STAT_FROM), c = counts(week), all = counts(ev);
     const rowsForUI=week.filter(e => e.trade && ['tp','sl','be'].includes(e.result?.res)).map(e => ({
@@ -1938,7 +1980,7 @@ body,body::before{background:#000}
       return g.length ? `<h4 class="sggrp g-${k}">${name}<span>${g.length}</span></h4>` + g.slice(0, 30).map(sigCard2).join('') : '';
     }).join('') ||
       `<p class="sig-empty">Сигналов пока нет. Агент проверяет золото каждые 5 минут по будням и покажет здесь BUY/SELL, как только найдёт сетап.</p>`;
-    { // Виртуальный демо-счёт: 100 $ + итог закрытых сделок (TP/SL) с 16.12.
+    { // Виртуальный демо-счёт: 100 $ + итог закрытых сделок (TP/SL) с 16.12 при лоте из Настроек (по умолчанию 0.04).
       const sig = week.filter(e => e.trade && +e.trade.entry && !(e.result && e.result.res === 'dup'));
       const k = r => sig.filter(e => e.result && e.result.res === r).length;
       const pnl = sig.reduce((a, e) => a + (e.result && (e.result.res === 'tp' || e.result.res === 'sl') ? money(e) : 0), 0);
@@ -1949,6 +1991,10 @@ body,body::before{background:#000}
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
       $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h и EMA свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
+      const mine = sig.filter(e => e.result && e.result.manual && e.result.res !== 'cancel'), raw = new Map((journal && journal.events || []).map(e => [ekey(e), e]));
+      const own = mine.reduce((a, e) => { const b = raw.get(ekey(e)); return a + money(e) - (['tp', 'sl'].includes(b.result && b.result.res) ? money(b) : 0); }, 0);
+      $('sg-mine').hidden = !mine.length || sigPair !== 'all';
+      $('sg-mine').textContent = `Закрыто тобой: ${mine.length} · у бота без них ${(bal - own).toFixed(2)} $`;
       const single=sigPair!=='all';
       $('sg-demo').querySelector('.sghead b').textContent=single?displayPair(sigPair)+' · вклад с 16 декабря':'Демо-счёт · 100 $ · с 16 декабря';
       if(single) {
