@@ -1,7 +1,7 @@
 /* Внешний вид сайта: цвета, карточки, нижнее меню. Подключается ПОСЛЕ theme.js, поэтому цвета здесь
    не пересчитываются: тёмные значения — в :root, светлые — в :root.light. Логики тут нет. */
 :root{
-  --bg:#0b0b0d; --panel:#17181c; --panel2:#212227; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --bg:#000; --panel:#17181c; --panel2:#212227; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
   --ink:#f5f5f7; --mute:#b3b4bd; --dim:#8f909a;
   --rose:#7ea2ff; --rose2:#3562e3; --grad:linear-gradient(#3562e3,#3562e3); --on:#fff;
   --acc-bg:rgba(84,130,255,.18); --acc-line:rgba(110,150,255,.5);
@@ -261,8 +261,8 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .themes3 i{display:block;height:54px;margin-bottom:10px;border-radius:14px;border:1px solid var(--line2);
   --a:linear-gradient(#4c83ff,#4c83ff) 10px 26px/40% 7px no-repeat,linear-gradient(#9b9ca5,#9b9ca5) 10px 12px/58% 7px no-repeat}
 .themes3 i{border:0!important;box-shadow:inset 0 0 0 1px var(--line2)}
-.themes3 .li{background:var(--a),#f6f6f8}.themes3 .da{background:var(--a),#0b0b0d}
-.themes3 .sys{background:var(--a),linear-gradient(90deg,#f6f6f8 50%,#0b0b0d 50%)}
+.themes3 .li{background:var(--a),#f6f6f8}.themes3 .da{background:var(--a),#000}
+.themes3 .sys{background:var(--a),linear-gradient(90deg,#f6f6f8 50%,#000 50%)}
 
 /* Нижнее меню: стеклянная капсула, овал плавно переезжает к активному разделу */
 @media (max-width:800px){
