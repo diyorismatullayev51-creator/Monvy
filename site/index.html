@@ -1393,20 +1393,15 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Телефон: график 45% экрана, кнопка раскрывает его на весь экран — остаются только пара и таймфрейм. Одинаково для всех пар.
   // Плавная смена размера: раскладка меняется один раз, а браузер двигает готовые снимки (View Transitions). Старый iOS — короткое проявление.
   let glideNow = null;
-  // inner — где внутри el начинается сам график: у Volume над ним кнопки, снимки совмещаются по графику, а не по кнопкам.
-  function glide(el, change, inner = () => 0) {
+  // still — без полёта: график ниже на странице (Volume) не едет вверх, а проявляется сразу на своём месте.
+  function glide(el, change, still) {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return change();
     if (!document.startViewTransition) { change(); el()?.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 280, easing: 'ease' }); return; }
     glideNow?.skipTransition();
-    const name = n => el()?.style.setProperty('view-transition-name', n);
+    const name = n => { if (!still) el()?.style.setProperty('view-transition-name', n); };
     name('glide');
-    const y0 = inner(); let d = 0, moves = [];
-    const t = glideNow = document.startViewTransition(() => { change(); name('glide'); d = y0 - inner(); });
-    t.ready.then(() => {
-      if (!d) return;
-      const move = (n, a, b) => document.documentElement.animate({ transform: [`translateY(${a}px)`, `translateY(${b}px)`] }, { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both', pseudoElement: `::view-transition-${n}(glide)` });
-      moves = [move('old', 0, -d), move('new', d, 0)];
-    }).catch(() => {}); t.finished.catch(() => {}).finally(() => { moves.forEach(m => m.cancel()); if (glideNow === t) { glideNow = null; name('none'); } });
+    const t = glideNow = document.startViewTransition(() => { change(); name('glide'); });
+    t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (glideNow === t) { glideNow = null; name('none'); } });
   }
   function setBig(on) {
     $('chart-card').classList.toggle('big', on); document.body.classList.toggle('big-on', on); $('ch-size').setAttribute('aria-pressed', on);
@@ -2353,7 +2348,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   }
   document.addEventListener('vol-size', () => glide(() => $('volfr').firstElementChild, () => {
     volBig(!document.body.classList.contains('vol-on')); $('volfr').firstElementChild?.contentWindow.__vol?.fit();
-  }, () => $('volfr').firstElementChild?.contentDocument?.getElementById('vsize')?.parentElement.getBoundingClientRect().top || 0));
+  }, true));
   $('vol-tf').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('volfr').firstElementChild?.contentDocument?.querySelector(`#tfs [data-tf="${b.dataset.t}"]`)?.click(); volTf(); } });
   // Volume внизу «Графиков» (телефон): грузится, когда до него долистали, и убирается при уходе со страницы
   let volNear = false;
