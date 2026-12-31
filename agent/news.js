@@ -5,7 +5,10 @@ const fs = require('fs'), path = require('path');
 const URL_ = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
 async function newsScan(dir) {
   const f = path.join(dir, 'news.json');
-  try { if (Date.now() - fs.statSync(f).mtimeMs < 30 * 6e4) return 'свежие'; } catch (e) { /* файла ещё нет */ }
+  // Смотрим дату внутри файла: время самого файла после git clone всегда «сейчас»
+  let age = NaN;
+  try { age = Date.now() - Date.parse(JSON.parse(fs.readFileSync(f, 'utf8')).at); } catch (e) { /* файла ещё нет или он битый */ }
+  if (age >= 0 && age < 30 * 6e4) return 'свежие';
   const r = await fetch(URL_, { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('news ' + r.status);
   const j = await r.json();

@@ -1,0 +1,32 @@
+name: Monvy news calendar
+# Календарь Forex Factory для сайта. Не связан с ботом: своя ветка news-data, свои запуски, сделки не трогает.
+# Остановить: переменная репозитория MONVY_NEWS_OFF=1
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'news/**'
+      - 'agent/news.js'
+      - '.github/workflows/news.yml'
+permissions:
+  contents: write
+concurrency:
+  group: monvy-news
+  cancel-in-progress: false
+jobs:
+  run:
+    if: vars.MONVY_NEWS_OFF != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Обновить календарь
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node news/update.js

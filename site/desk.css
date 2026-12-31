@@ -27,6 +27,7 @@ button.md-exness{display:block;white-space:pre-line;text-align:left;width:100%;f
 .md-tile{display:grid;gap:1px;align-content:center;background:#18181f;border-radius:12px;padding:9px}
 .md-tile strong{font-size:17px;font-weight:600}
 .md-tile small{margin:0}
+.md-tile .md-span{font-size:10.5px;line-height:1.3}
 .md-up,.md [data-side=up]{color:#65dfb1}
 .md-down,.md [data-side=down]{color:#ff91ae}
 .md [data-side=up]{background:rgba(46,202,150,var(--power,.18))}
