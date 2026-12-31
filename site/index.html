@@ -1867,14 +1867,14 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Текущая цена золота (PAXG) для плавающего P&L активных сделок на странице сигналов
   let sgPx = {};
   async function sgPrice() {
-    if (document.hidden || ['signals', 'ideas', 'chart'].every(id => $('page-' + id).hidden)) return;
+    if (document.hidden || ['signals', 'ideas', 'chart', 'bot'].every(id => $('page-' + id).hidden)) return;
     try {
       const j = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols=' + encodeURIComponent('["PAXGUSDT","BTCUSDT","ETHUSDT"]')).then(r => r.json());
       if (Array.isArray(j)) { j.forEach(x => { if (+x.price) sgPx[x.symbol] = +x.price; }); renderSignals(); }
     } catch (e) { /* нет сети */ }
   }
   setInterval(sgPrice, 15000);
-  setInterval(() => { if (!document.hidden && ['#chart','#signals','#stats','#ideas'].includes(location.hash)) loadJournal(); }, 60000);
+  setInterval(() => { if (document.hidden) return; loadJournal(); if (location.hash === '#bot') loadAgent(); }, 60000);
   window.addEventListener('hashchange', () => setTimeout(sgPrice, 300));
   setTimeout(sgPrice, 2000);
 
