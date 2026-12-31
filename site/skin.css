@@ -298,12 +298,15 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
   #ch-ic{grid-area:1/1/3/2;width:40px;height:40px}.quote .qsel{grid-area:1/2;justify-self:start}.quote .qsel select{font-size:17px;font-weight:700;padding-block:0;height:24px}
   .quote #ch-dot{grid-area:1/3}.quote #ch-star{grid-area:1/4/3/5}
   .prow{grid-area:2/2/3/4;min-width:0;overflow:hidden}.quote .px{font:700 15px var(--num)}#ch-chg{font-size:12px}
-  /* График 45% экрана; .big — почти до нижнего меню (70–75%). По самому графику палец двигает график, страницу листает всё остальное */
+  /* График 45% экрана; .big — весь экран: только пара, таймфрейм и график. По самому графику палец двигает график, страницу листает всё остальное */
   .chart{height:max(260px,48vh);height:max(260px,48lvh);transition:height .25s ease-out}
-  .big .chart{height:max(300px,calc(100svh - 188px - env(safe-area-inset-top) - env(safe-area-inset-bottom)*.6))}
+  .big .chart{height:calc(100svh - 66px - var(--bot,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .big>:not(.head):not(.chart),.big-on .tabbar{display:none!important}
+  .big-on{overflow:hidden}.big-on .main{padding-bottom:0}
   #ch-size{display:grid;place-items:center;position:absolute;z-index:6;right:86px;bottom:36px;width:38px;height:38px;padding:0;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--ink)}
   #ch-size svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#ch-size[aria-pressed=false] .in,#ch-size[aria-pressed=true] .out{display:none}
   #auto{top:auto;bottom:36px;right:132px;height:38px}
+  .own #ch-size{inset:8px auto auto 8px}.own #auto{inset:8px auto auto 54px}
   /* Карточка пары листается целиком, рядом таймфрейм */
   .quote .qsel,.quote #ch-ic,.quote .prow,.quote #ch-dot,.quote #ch-star,#tfs{display:none}
   .quote{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;padding:3px 8px 3px 4px}
@@ -330,4 +333,4 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 @media (max-width:800px){#page-chart .work.solo{padding-top:0}#chart-card{background:var(--panel)}}
 @keyframes pgIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.main [id^=page-]{animation:none!important}.tabbar::before{transition:none}}
-@media (display-mode:standalone){html:has(#page-chart){overscroll-behavior-y:none}}
+@media (display-mode:standalone){html:has(#page-chart){overscroll-behavior-y:none;--bot:20px}}
