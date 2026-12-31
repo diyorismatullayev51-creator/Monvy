@@ -355,7 +355,7 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .embed .legend{left:54px;top:14px}
 @media (min-width:801px){.volbox{display:none}}
 /* Смена размера графика: снимок едет на новое место, фон проявляется */
-::view-transition-group(*){animation-duration:.22s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:ease}
 ::view-transition-group(glide){overflow:clip}
-::view-transition-old(glide),::view-transition-new(glide){height:100%;object-fit:none;object-position:0 0;animation-duration:.16s}
+::view-transition-old(glide),::view-transition-new(glide){height:100%;object-fit:none;object-position:0 0;animation-duration:.32s;animation-timing-function:ease}
