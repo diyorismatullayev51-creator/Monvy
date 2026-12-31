@@ -1,9 +1,12 @@
-/* Чёрный или белый фон. Все цвета сайта написаны под чёрный: для белого они пересчитываются здесь —
+/* Светлое или тёмное оформление. Все цвета сайта написаны под чёрный: для белого они пересчитываются здесь —
    и в стилях, и на холстах графиков. Подключать последним в <head>. Выбор хранится в браузере. */
 window.MonvyTheme = (() => {
   'use strict';
-  let light = false;
-  try { light = localStorage.getItem('monvy-theme') === 'light'; } catch (e) { /* приватный режим */ }
+  // Режим: light, dark или system (как в телефоне). Пока человек не выбрал сам — светлый.
+  let mode = 'light';
+  try { const m = localStorage.getItem('monvy-theme'); if (m === 'dark' || m === 'system') mode = m; } catch (e) { /* приватный режим */ }
+  const isLight = m => m === 'system' ? !(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) : m === 'light';
+  const light = isLight(mode);
   const RE = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*(?:,\s*[\d.]+\s*)?\)|\bwhite\b/gi;
   const parse = s => {
     if (/^white$/i.test(s)) s = '#fff';
@@ -60,13 +63,15 @@ window.MonvyTheme = (() => {
     return ctx;
   }
   function set(name) {
-    if ((name === 'light') === light) return;
+    if (name === mode) return;
     try { localStorage.setItem('monvy-theme', name); } catch (e) { return; }
-    location.reload();
+    mode = name;
+    if (isLight(name) !== light) location.reload(); else mark();
   }
   if (light) {
     document.documentElement.classList.add('light');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#ffffff');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#f4f4f6');
+    document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')?.setAttribute('content', 'default');
     for (const n of document.head.querySelectorAll('style, link[rel=stylesheet]')) {
       if (n.nodeName === 'STYLE') { n.textContent = css(n.textContent); continue; }
       let text; try { text = [...n.sheet.cssRules].map(r => r.cssText).join('\n'); } catch (e) { continue; }   // чужие стили (шрифты)
@@ -76,11 +81,9 @@ window.MonvyTheme = (() => {
   }
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-theme-set]');
-    if (b) set(b.dataset.themeSet || (light ? 'dark' : 'light'));
+    if (b) set(b.dataset.themeSet);
   });
-  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-theme-set]').forEach(b => {
-    if (b.dataset.themeSet) b.setAttribute('aria-pressed', String((b.dataset.themeSet === 'light') === light));
-    else b.textContent = light ? 'Чёрный фон' : 'Белый фон';
-  }));
+  function mark() { document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode))); }
+  document.addEventListener('DOMContentLoaded', mark);
   return { light, color, css, canvas, set };
 })();

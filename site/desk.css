@@ -1,12 +1,12 @@
 /* All controls belong to the website. Keep original page geometry and colours. */
-.md,.md-exness,#md-next,.md-toast{--d-border:var(--line2,#303039);--d-accent:#bcafff;--d-text:var(--ink,#f5f5fb);--d-muted:var(--mute,#a1a1aa);color:var(--d-text);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.md,.md-exness,#md-next,.md-toast{--d-border:var(--line2,#303039);--d-accent:#b5c7f9;--d-text:var(--ink,#f5f5fb);--d-muted:var(--mute,#a1a1aa);color:var(--d-text);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .md,.md *,.md-exness{box-sizing:border-box}
 .md :is(button,input,select),button.md-exness{border:1px solid var(--d-border);background:#15151c;color:var(--d-text);padding:8px 11px;border-radius:11px;min-height:38px;font:inherit;cursor:pointer;max-width:100%;min-width:0;touch-action:manipulation}
 .md :is(input,select){font-size:16px;color-scheme:dark}
-.md :is(input,button,select,summary):focus-visible,button.md-exness:focus-visible{outline:2px solid #a78bfa;outline-offset:1px}
+.md :is(input,button,select,summary):focus-visible,button.md-exness:focus-visible{outline:2px solid #8fabf6;outline-offset:1px}
 .md [hidden],.md-exness[hidden],.md-toast:empty,.md small:empty,#md-next:empty{display:none!important}
 .md button:disabled{opacity:.48;cursor:default}
-.md button[aria-pressed=true],.md button:active,#md-days button[aria-pressed=true]{color:#e7e0ff;box-shadow:inset 0 0 0 1px #b6a3ff;background:#30254f}
+.md button[aria-pressed=true],.md button:active,#md-days button[aria-pressed=true]{color:#e2e9fd;box-shadow:inset 0 0 0 1px #aabff8;background:#25304f}
 .md-home,.md-stats,#md-dialog{background:var(--panel,#101014);border:1px solid var(--d-border);border-radius:18px;min-width:0;padding:13px}
 .md :is(small,p),.md-age{display:block;color:var(--d-muted,#aaaaba);font-size:12px;line-height:1.48;margin:6px 0}
 .md-age{font-size:10px;line-height:1.25;margin-bottom:0}
@@ -21,7 +21,7 @@
 .md a{color:var(--d-accent);text-decoration:underline}
 .md-actions,.md-grid,#md-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
 .md-actions button,.md button[data-md-tools],.md-home .md-exness{color:var(--d-accent)}
-button.md-exness{display:block;white-space:pre-line;text-align:left;width:100%;font-size:12px;line-height:1.45;color:#c7bcff;background:rgba(132,108,232,.08);border:1px solid rgba(173,147,255,.24);padding:7px 11px}
+button.md-exness{display:block;white-space:pre-line;text-align:left;width:100%;font-size:12px;line-height:1.45;color:#c1d0fa;background:rgba(108,141,232,.08);border:1px solid rgba(155,180,247,.24);padding:7px 11px}
 #chart-card>.md-exness,.app>.md-exness{margin:0 10px 4px;width:calc(100% - 20px);flex:none}
 #chart-card.full>.md-exness,.md-focus .md-exness,.md-focus .top,.md-focus .bar{display:none}
 .md-tile{display:grid;gap:1px;align-content:center;background:#18181f;border-radius:12px;padding:9px}
@@ -40,10 +40,10 @@ button.md-exness{display:block;white-space:pre-line;text-align:left;width:100%;f
 #md-dialog label{font-size:12px;color:var(--d-muted);display:block}
 #md-dialog input,#md-dialog select{display:block;width:100%;margin:3px 0 8px;min-height:42px}
 #md-dialog output,#md-notice,#md-next{display:block;color:var(--d-accent);margin:7px 0;font-size:13px}
-#md-dialog form button:first-of-type{background:#6445d7;color:white}
+#md-dialog form button:first-of-type{background:#456cd7;color:white}
 #md-alert-list .md-row{border-top:1px solid var(--d-border);padding-top:8px;font-size:12px}
 #md-link-msg{white-space:pre-line}
-.md-toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);background:#28203e;border:1px solid #8570ed;color:white;padding:13px 16px;border-radius:15px;z-index:99999;width:min(90vw,440px);pointer-events:none}
+.md-toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);background:#20283e;border:1px solid #7091ed;color:white;padding:13px 16px;border-radius:15px;z-index:99999;width:min(90vw,440px);pointer-events:none}
 #md-net{display:block;font-size:26px;letter-spacing:-.03em}
 #md-line svg{width:100%;max-height:168px;display:block}
 #md-days{display:grid;gap:3px;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
@@ -56,7 +56,7 @@ button.md-exness{display:block;white-space:pre-line;text-align:left;width:100%;f
 .md-chart>*,.md-vol>*{flex:none}
 .md-chart small,.md-vol small{font-size:11px;margin:0 auto 0 0}
 .md-chart button,.md-vol button{min-height:34px;font-size:12px;padding:5px 9px}
-#md-time{min-width:42px;text-align:center;font-size:12px;color:#dbcfff}
+#md-time{min-width:42px;text-align:center;font-size:12px;color:#d3ddfb}
 #chart-card.full .tools{touch-action:pan-x}
 #chart-card.full .tools button{touch-action:manipulation}
 #chart-card.full .fs{display:grid!important;position:sticky;right:0;background:var(--panel);z-index:8}

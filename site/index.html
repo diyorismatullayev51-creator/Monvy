@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=28"></script>
+<script src="i18n.js?v=29"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -16,12 +16,12 @@
 <meta name="description" content="Торговый терминал: живые графики XAU/USD, Nasdaq и DXY, торговые сессии, теханализ, календарь и новости.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter+Tight:wght@300;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#07070b; --panel:#101016; --panel2:#17171f; --line:#202029; --line2:#2e2e3a;
   --ink:#f2f2f3; --mute:#a1a1aa; --dim:#71717a;
-  --rose:#a066ff; --rose2:#7c3aed; --grad:linear-gradient(90deg,#7c3aed,#9d4dff); --on:#fff; --cy:#22d3ee; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
+  --rose:#7194f4; --rose2:#3a6aed; --grad:linear-gradient(90deg,#3a6aed,#5a83f2); --on:#fff; --cy:#22d3ee; --dusk:#8f7aa8; --up:#4fd1a5; --down:#ff6b7f;
   --rail:76px; --wide:236px; --right:340px; --r:16px;
 }
 *{box-sizing:border-box;min-width:0}
@@ -29,8 +29,8 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.10),transparent 60%),
-    radial-gradient(700px 400px at -10% 110%,rgba(139,92,246,.06),transparent 60%),
+    radial-gradient(900px 500px at 85% -10%,rgba(96,135,242,.10),transparent 60%),
+    radial-gradient(700px 400px at -10% 110%,rgba(96,135,242,.06),transparent 60%),
     linear-gradient(var(--bg),var(--bg));
 }
 a{color:inherit;text-decoration:none}
@@ -51,7 +51,7 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .nav a,.toggle{position:relative;display:flex;align-items:center;gap:14px;height:46px;padding:0 13px;border-radius:12px;color:var(--mute);font-weight:500;white-space:nowrap}
 .nav svg,.toggle svg{flex:none;width:22px;height:22px}
 .nav a:hover,.toggle:hover{background:var(--panel2);color:var(--ink)}
-.nav a.on{background:linear-gradient(90deg,rgba(139,92,246,.25),rgba(139,92,246,.05));color:var(--ink)}
+.nav a.on{background:linear-gradient(90deg,rgba(96,135,242,.25),rgba(96,135,242,.05));color:var(--ink)}
 .nav a.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--rose)}
 .nav a.on svg{color:var(--rose)}
 .lbl{opacity:0;transition:opacity .15s}
@@ -61,7 +61,7 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .langs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 4px 0}
 .langs button{flex:none;width:38px;height:30px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--mute);font:600 12px/1 Inter,sans-serif;cursor:pointer}
 .langs.themes{margin-top:8px}.langs.themes button{font-size:16px}
-.langs button.on,.langs button[aria-pressed=true]{background:rgba(139,92,246,.22);border-color:rgba(139,92,246,.6);color:var(--ink)}
+.langs button.on,.langs button[aria-pressed=true]{background:rgba(96,135,242,.22);border-color:rgba(96,135,242,.6);color:var(--ink)}
 .side .bottom{margin-top:auto;display:flex;flex-direction:column;gap:4px}
 .toggle svg{transition:transform .2s}
 .app.open .toggle svg{transform:rotate(180deg)}
@@ -112,10 +112,10 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .seg{display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .seg button{min-width:38px;height:32px;padding:0 10px;border-radius:7px;color:var(--mute);font-size:13px;font-weight:600}
 .seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:#5b21b6;color:#fff;box-shadow:0 0 0 1px #8b5cf6 inset,0 0 12px rgba(139,92,246,.45)}
+.seg button[aria-pressed=true]{background:#2149b6;color:#fff;box-shadow:0 0 0 1px #6087f2 inset,0 0 12px rgba(96,135,242,.45)}
 .chip{display:flex;align-items:center;gap:7px;height:38px;padding:0 11px;border-radius:10px;border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:600}
 .chip i{width:10px;height:10px;border-radius:3px;background:var(--line2)}
-.chip[aria-pressed=true]{color:var(--ink);border-color:#8b5cf6;box-shadow:0 0 10px rgba(139,92,246,.3)}
+.chip[aria-pressed=true]{color:var(--ink);border-color:#6087f2;box-shadow:0 0 10px rgba(96,135,242,.3)}
 .chip[aria-pressed=true] i{background:var(--c)}
 .status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
 .status i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
@@ -244,7 +244,7 @@ body.fs-on{overflow:hidden}
 .mcard svg{display:block;width:100%;height:28px;margin-top:4px}
 .aisig{padding:14px 16px}
 .aihead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.pill{padding:2px 10px;border-radius:9px;background:rgba(139,92,246,.14);color:var(--rose);font-size:13px;font-weight:600}
+.pill{padding:2px 10px;border-radius:9px;background:rgba(96,135,242,.14);color:var(--rose);font-size:13px;font-weight:600}
 .bigside{display:block;width:150px;margin:4px auto 12px;padding:9px 0;border-radius:14px;text-align:center;font-size:20px;font-weight:700}
 .bigside.buy{background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff}
 .bigside.sell{background:linear-gradient(90deg,#ef4444,#dc2626);color:#fff}
@@ -271,10 +271,10 @@ body.fs-on{overflow:hidden}
 .statrow small{display:block;color:var(--mute);font-size:12px}
 .statrow b{font:600 20px/1.3 "Inter Tight",sans-serif}
 .strat{padding:14px 16px}
-.strat.on{border-color:rgba(139,92,246,.5);box-shadow:0 0 22px rgba(139,92,246,.1)}
+.strat.on{border-color:rgba(96,135,242,.5);box-shadow:0 0 22px rgba(96,135,242,.1)}
 .strat p{margin:6px 0 0;color:var(--mute);font-size:13px}
 .strow{display:flex;align-items:center;gap:8px}
-.tag2{padding:1px 8px;border-radius:8px;border:1px solid rgba(160,102,255,.55);color:var(--rose);font-size:11px}
+.tag2{padding:1px 8px;border-radius:8px;border:1px solid rgba(113,148,244,.55);color:var(--rose);font-size:11px}
 .tag2.dim{border-color:var(--line2);color:var(--dim)}
 .tgl{margin-left:auto;flex:none;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;border:0;padding:0;cursor:pointer}
 button.tgl{-webkit-appearance:none;appearance:none}
@@ -301,14 +301,14 @@ button.tgl{-webkit-appearance:none;appearance:none}
 .how ol{margin:6px 0 0;padding-left:20px}
 .idea-link{color:var(--rose);font-size:12px}
 .tbrand{display:flex;align-items:center;gap:10px;font:600 22px/1 "Inter Tight",sans-serif;color:var(--ink)}
-.blogo{width:30px;height:26px;fill:var(--rose);filter:drop-shadow(0 0 6px rgba(160,102,255,.6))}
-.pro{margin-left:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(160,102,255,.7);background:rgba(139,92,246,.1);color:var(--rose);font-weight:700;font-size:13px;letter-spacing:.5px;box-shadow:0 0 12px rgba(139,92,246,.3)}
+.blogo{width:30px;height:26px;fill:var(--rose);filter:drop-shadow(0 0 6px rgba(113,148,244,.6))}
+.pro{margin-left:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(113,148,244,.7);background:rgba(96,135,242,.1);color:var(--rose);font-weight:700;font-size:13px;letter-spacing:.5px;box-shadow:0 0 12px rgba(96,135,242,.3)}
 body.home .sessions,body.home .clock{display:none}
 .nwc{padding:14px 14px 10px}
 .nwh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nwf{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.nwf span{flex:1}
 .nwf button{background:var(--card2,#1b1f27);color:var(--ink);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;font-size:12px}
-.nwf button.on{background:#6d4cf0;border-color:#6d4cf0;color:#fff}
+.nwf button.on{background:#4c78f0;border-color:#4c78f0;color:#fff}
 .nwl{max-height:420px;overflow:auto}
 .nwd{font-size:11px;color:#9aa6b2;text-transform:uppercase;margin:10px 0 4px}
 .nwr{display:grid;grid-template-columns:44px 34px 12px 1fr;gap:8px;align-items:start;padding:7px 0;border-top:1px solid rgba(255,255,255,.05);font-size:13px}
@@ -320,7 +320,7 @@ body.home .sessions,body.home .clock{display:none}
 .mcard .pr{font:600 15px/1.3 "Inter Tight",sans-serif}
 .sgstat{padding:12px 6px 6px}
 .ctag+.ctag{margin-left:4px}
-.ctag{padding:2px 7px;border-radius:6px;background:rgba(139,92,246,.18);color:#c4b5fd;font-size:11px;font-weight:600;white-space:nowrap}
+.ctag{padding:2px 7px;border-radius:6px;background:rgba(96,135,242,.18);color:#b9caf9;font-size:11px;font-weight:600;white-space:nowrap}
 .sgact{border-top:1px solid var(--line);margin:4px 8px 0;padding:10px 0 2px}
 .sgact h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink)}
 .sgact .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--panel2);margin-bottom:6px;font-size:13px}
@@ -343,7 +343,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .idv{width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}.idv button{flex:none;padding:0 9px}.idnote{color:var(--mute);font-size:13px;margin:10px 2px}
 .sidea{display:block;width:100%;text-align:left;color:inherit;font-family:inherit;background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
 .sidea .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}.sidea .st{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}.sidea .st.on{color:#60a5fa;border-color:rgba(96,165,250,.5)}
-.sidea .lv{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px;font-size:13px;color:var(--mute)}.sidea .lv b{color:var(--ink,#f4f4f5);margin-left:5px}.sidea .go{display:block;margin-top:8px;font-size:13px;color:#a78bfa}
+.sidea .lv{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px;font-size:13px;color:var(--mute)}.sidea .lv b{color:var(--ink,#f4f4f5);margin-left:5px}.sidea .go{display:block;margin-top:8px;font-size:13px;color:#8fabf6}
 #page-ideas{padding:10px 12px 0}
 .why{list-style:none;margin:8px 0 0;padding:0;font-size:13px;line-height:1.45}.why li{position:relative;padding:2px 0 2px 20px}.why li::before{position:absolute;left:2px;content:'·';color:var(--mute)}.why li.y::before{content:'✓';color:#22c55e}.why li.n::before{content:'○';color:#f5b041}
 #tvt-basis b{font-size:14px}#tvt-basis[hidden]{display:none}
@@ -352,8 +352,8 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .scbox .sclose{position:absolute;left:14px;bottom:12px;margin:0;z-index:3}
 .sclose{margin-top:8px;padding:7px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
 .sclose.sc-wait{border-color:var(--line2);background:rgba(255,255,255,.05);color:var(--mute)}
-.sres.man{color:#a78bfa}
-.sgmine{color:#a78bfa!important}.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
+.sres.man{color:#8fabf6}
+.sgmine{color:#8fabf6!important}.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
 .sgmove button{padding:9px 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font:600 13px inherit;font-family:inherit;cursor:pointer}
 .mvrow{display:flex;gap:8px;margin-top:8px}.mvrow input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font-size:16px;font-family:inherit}
 .scard{position:relative;padding:12px 34px 12px 14px}
@@ -374,7 +374,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .sgst{margin-top:8px}
 .chips2 .cnt{margin-left:6px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.08);font-size:11px}
 .sggrp span{padding:1px 8px;border-radius:8px;background:rgba(255,255,255,.08);color:var(--mute);font-size:12px;font-weight:600}
-.sggrp.g-open{color:#a78bfa}.sggrp.g-tp{color:var(--up)}.sggrp.g-sl{color:var(--down)}.sggrp.g-cancel{color:var(--mute)}.sggrp.g-be{color:#f5c542}
+.sggrp.g-open{color:#8fabf6}.sggrp.g-tp{color:var(--up)}.sggrp.g-sl{color:var(--down)}.sggrp.g-cancel{color:var(--mute)}.sggrp.g-be{color:#f5c542}
 .chev{position:absolute;right:10px;top:50%;width:20px;height:20px;margin-top:-10px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
 .irow{display:flex;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}
 .irow span{flex:1;white-space:nowrap}
@@ -383,7 +383,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .ptitle{display:flex;align-items:center;gap:14px;margin:6px 2px 2px}
 .ptitle h3{margin:0;font:600 22px/1.2 "Inter Tight",sans-serif}
 .ptitle small{color:var(--mute);font-size:14px}
-.sic{flex:none;width:24px;height:24px;fill:none;stroke:var(--rose);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(160,102,255,.55))}
+.sic{flex:none;width:24px;height:24px;fill:none;stroke:var(--rose);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(113,148,244,.55))}
 .sic.big{width:34px;height:34px}
 .strow b{font-size:17px}
 .kpis2{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;padding-right:24px;text-align:center}
@@ -391,12 +391,12 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .kpis2 small{display:block;color:var(--mute);font-size:13px}
 .kpis2 b{font-weight:600;font-size:16px}
 .kpis2 .chev{right:-6px}
-.mlogo{width:34px;height:34px;filter:drop-shadow(0 0 8px rgba(160,102,255,.55))}
+.mlogo{width:34px;height:34px;filter:drop-shadow(0 0 8px rgba(113,148,244,.55))}
 .tbrand b{font:600 20px/1 "Inter Tight",sans-serif;white-space:nowrap}
 .botpill{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:16px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.1);color:#4ade80;font-size:13px;font-weight:600;white-space:nowrap;margin-left:auto}
 .botpill i,.aib-st i,.gdot{flex:none;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
 .bell svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pro{margin-left:0;border-color:#a066ff;color:#fff;background:rgba(139,92,246,.12)}
+.pro{margin-left:0;border-color:#7194f4;color:#fff;background:rgba(96,135,242,.12)}
 .qic{flex:none;align-self:center;display:grid;place-items:center;width:34px;height:30px;font-size:24px}
 .qsel{position:relative;display:flex;align-items:center;align-self:center}
 .qsel select{appearance:none;-webkit-appearance:none;background:none;border:0;color:var(--ink);font:600 24px/1.1 "Inter Tight",sans-serif;padding-right:26px}
@@ -406,7 +406,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .quote .px{margin-left:auto}
 .ctabs{order:2;width:100%;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .ctabs a{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:14px;font-weight:500}
-.ctabs a.on{background:linear-gradient(180deg,#5b21b6,#4c1d95);border-color:#a066ff;box-shadow:0 0 14px rgba(139,92,246,.5)}
+.ctabs a.on{background:linear-gradient(180deg,#2149b6,#1d3d95);border-color:#7194f4;box-shadow:0 0 14px rgba(96,135,242,.5)}
 .ctabs svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .head .view{order:3}
 .head .tabs{order:4}
@@ -441,7 +441,7 @@ body.fs-on{position:fixed;inset:0;width:100%}
 .vsel select option{background:var(--panel)}
 .vsel svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2}
 .vsel svg:last-child{position:absolute;right:6px;pointer-events:none}
-.vsel .vic{stroke:#a066ff}
+.vsel .vic{stroke:#7194f4}
 .vsel>span{font:500 13px Inter,sans-serif;color:var(--ink);white-space:nowrap}
 .volpane,.dpane{margin-top:10px;border-top:1px solid var(--line2)}
 .volpane .host,.dpane .host{left:0 !important}
@@ -454,8 +454,8 @@ body.fs-on{position:fixed;inset:0;width:100%}
 .aib-top{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel)}
 .aib-ava{flex:none;width:36px;height:36px}
 .aib-st{display:flex;align-items:center;gap:7px;margin:0 auto;padding:4px 12px;border-radius:14px;background:rgba(34,197,94,.1);color:#4ade80;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aib-st.wait{background:rgba(139,92,246,.12);color:#c4b5fd}
-.aib-st.wait i{background:#a78bfa;box-shadow:0 0 8px #a78bfa}
+.aib-st.wait{background:rgba(96,135,242,.12);color:#b9caf9}
+.aib-st.wait i{background:#8fabf6;box-shadow:0 0 8px #8fabf6}
 .aib-time{color:var(--mute);font-size:14px}
 .aib-ref svg{width:24px;height:24px;fill:none;stroke:#60a5fa;stroke-width:2.2;stroke-linecap:round}
 .aib-row{display:grid;grid-template-columns:1.2fr repeat(5,1fr);align-items:center;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);text-align:center}
@@ -481,7 +481,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 .brow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bbtn{height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-weight:600;font-size:14px}
 .bbtn:hover{border-color:var(--mute)}
-.bbtn.pri{background:var(--grad);border-color:transparent;color:var(--on);box-shadow:0 0 18px rgba(139,92,246,.4)}
+.bbtn.pri{background:var(--grad);border-color:transparent;color:var(--on);box-shadow:0 0 18px rgba(96,135,242,.4)}
 .bbtn.danger{color:var(--down);border-color:rgba(255,107,127,.4)}
 .bbtn.ghost{background:none}
 .bbtn:disabled{opacity:.5;cursor:default}
@@ -605,9 +605,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
   .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--dim);font-size:11px;font-weight:500}
   .tabbar svg{width:23px;height:23px}
   .tabbar a{position:relative;border-radius:14px;padding:6px 0}
-  .tabbar a.on{color:#c4a1ff;background:rgba(139,92,246,.16)}
+  .tabbar a.on{color:#a8bdf8;background:rgba(96,135,242,.16)}
   .tabbar a .gdot{position:absolute;top:4px;left:calc(50% + 8px)}
-  .tabbar a.on svg{filter:drop-shadow(0 0 6px rgba(160,102,255,.75))}
+  .tabbar a.on svg{filter:drop-shadow(0 0 6px rgba(113,148,244,.75))}
   .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   body.fs-on .tabbar{display:none}
   .hwrap{padding:12px 10px 20px}
@@ -620,14 +620,14 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--pane
 :root{
   --bg:#08080c; --panel:#111118; --panel2:#191922; --line:rgba(255,255,255,.065); --line2:rgba(255,255,255,.11);
   --ink:#f5f5f7; --mute:#b4b4bf; --dim:#8b8b97;
-  --rose:#a27bff; --rose2:#7c3aed; --grad:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 100%);
-  --acc-bg:rgba(162,123,255,.14); --acc-line:rgba(162,123,255,.45);
+  --rose:#85a3f5; --rose2:#3a6aed; --grad:linear-gradient(135deg,#6087f2 0%,#2857d9 100%);
+  --acc-bg:rgba(133,163,245,.14); --acc-line:rgba(133,163,245,.45);
   --up:#34d399; --down:#fb7185; --r:18px;
   --sh:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px -12px rgba(0,0,0,.6);
   --num:"Inter Tight",Inter,system-ui,sans-serif;
 }
 body{font:15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
-body::before{background:radial-gradient(1000px 520px at 90% -12%,rgba(139,92,246,.12),transparent 62%),radial-gradient(700px 420px at -10% 110%,rgba(139,92,246,.05),transparent 60%),linear-gradient(var(--bg),var(--bg))}
+body::before{background:radial-gradient(1000px 520px at 90% -12%,rgba(96,135,242,.12),transparent 62%),radial-gradient(700px 420px at -10% 110%,rgba(96,135,242,.05),transparent 60%),linear-gradient(var(--bg),var(--bg))}
 h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--ink)}
 .card,.scard,.mcard,.bkpi div{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008)) ,var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
 /* Заголовки страниц и разделов */
@@ -655,7 +655,7 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
 .view button,.tabs button,.seg button,.ovtf button,.chips2 button{color:var(--mute);font-weight:600;transition:background .15s,color .15s}
 .view button[aria-selected=true],.tabs button[aria-selected=true]{background:var(--acc-bg);color:#fff;box-shadow:0 0 0 1px var(--acc-line) inset}
 .tabs button[aria-selected=true] b,.tabs button[aria-selected=true] small{color:#fff}
-.seg button[aria-pressed=true],.ovtf button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px -4px rgba(124,58,237,.8)}
+.seg button[aria-pressed=true],.ovtf button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px -4px rgba(58,106,237,.8)}
 .view button,.tabs button,.seg button{border-radius:10px}
 .chips2 button{height:36px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.02)}
 .chips2 button[aria-pressed=true]{background:var(--acc-bg);border-color:var(--acc-line);color:#fff}
@@ -678,21 +678,21 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
 .bigside.buy{background:rgba(52,211,153,.14);color:var(--up);box-shadow:0 0 0 1px rgba(52,211,153,.4) inset}
 .bigside.sell{background:rgba(251,113,133,.14);color:var(--down);box-shadow:0 0 0 1px rgba(251,113,133,.4) inset}
 .pill,.online{border-radius:999px;padding:3px 10px;font-size:12.5px}
-.pill{background:var(--acc-bg);color:#d6c6ff}
-.tag2{border-radius:999px;padding:1px 9px;border-color:var(--acc-line);color:#d6c6ff}
+.pill{background:var(--acc-bg);color:#cad7fb}
+.tag2{border-radius:999px;padding:1px 9px;border-color:var(--acc-line);color:#cad7fb}
 .tag2.dim{color:var(--dim);border-color:var(--line2)}
 /* Карточки рынков */
 .mcard{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),var(--panel);padding:12px 14px}
 .mcard b{font-size:12px;letter-spacing:.04em;color:var(--mute);font-weight:600}
 .mcard .pr{font-size:17px;margin-top:2px}
-.strat.on{border-color:var(--acc-line);box-shadow:var(--sh),0 0 0 1px rgba(162,123,255,.15)}
+.strat.on{border-color:var(--acc-line);box-shadow:var(--sh),0 0 0 1px rgba(133,163,245,.15)}
 .tgl.on{background:var(--rose2)}
 /* Поля и кнопки */
 .idea-set input:not([type]),.idea-set input[inputmode],.bconn input{height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink);font:500 16px var(--num);font-variant-numeric:tabular-nums}
-.idea-set input:focus,.bconn input:focus{outline:none;border-color:var(--acc-line);box-shadow:0 0 0 3px rgba(162,123,255,.18)}
+.idea-set input:focus,.bconn input:focus{outline:none;border-color:var(--acc-line);box-shadow:0 0 0 3px rgba(133,163,245,.18)}
 .idea-set label{font-size:12px;color:var(--mute);gap:6px}
 .idea-set{gap:12px}
-.idea-set button,.bbtn.pri{height:46px;border-radius:12px;background:var(--grad);font-weight:600;letter-spacing:.01em;box-shadow:0 10px 24px -10px rgba(124,58,237,.8)}
+.idea-set button,.bbtn.pri{height:46px;border-radius:12px;background:var(--grad);font-weight:600;letter-spacing:.01em;box-shadow:0 10px 24px -10px rgba(58,106,237,.8)}
 .bbtn{border-radius:12px;border-color:var(--line2);background:rgba(255,255,255,.04)}
 .hrow a,.idea-link{color:var(--rose)}
 /* Верхняя панель и нижнее меню — стекло */
@@ -716,7 +716,7 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
   .vpb{padding:0 9px;height:32px;font-size:12px}
   .fs{width:32px;height:32px}
 }
-input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
+input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 /* Закрыть / вернуть панели объёма и дельты */
 .pcl{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line2);background:rgba(16,16,22,.95);color:var(--mute);pointer-events:auto}
 .pcl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
@@ -760,9 +760,6 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .strt .up{color:#22c55e}.strt .down{color:#ef4444}
 .strt i{display:block;font-style:normal;color:var(--dim);font-size:12px}
 /* ══ Полностью чёрная тема: только цвета фона, функции не меняются ══ */
-:root{--bg:#000;--panel:#000;--panel2:#0d0d10}
-body,body::before{background:#000}
-.side,.card,.scard,.mcard,.bkpi div{background:#000!important}
 .bar,.tabbar{background:rgba(0,0,0,.86)!important}
 .idea,.fs,.vpb,.auto,.vsel{background:rgba(0,0,0,.92)!important}
 #mt-card small,#mt-chart small{display:block;color:var(--mute);font:500 11px/1.35 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -777,9 +774,10 @@ body,body::before{background:#000}
 #legend{right:80px;width:fit-content;max-width:calc(100% - 88px);background:#080b10db;border-radius:5px;padding:3px 5px;flex-wrap:wrap}
 @media(max-width:540px){#legend,#legend .lgt{font-size:10px}#legend span{white-space:normal}}
 </style>
-<link rel="stylesheet" href="market-plus.css?v=1">
-<link rel="stylesheet" href="desk.css?v=3">
-<script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="market-plus.css?v=2">
+<link rel="stylesheet" href="desk.css?v=4">
+<script src="theme.js?v=2"></script>
+<link rel="stylesheet" href="skin.css?v=1">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -974,12 +972,30 @@ body,body::before{background:#000}
 
     <section class="page" id="page-home" hidden>
       <div class="hwrap">
-        <div class="mcards" id="mkts">
-          <button class="mcard" id="mt-card" data-go="xau"><b id="mt-gold">XAUUSD</b><span class="pr" id="mt-card-bid">—</span><small id="mt-card-time">Deriv</small><span class="trail" id="mt-trail"></span></button>
+        <h3 class="htitle big">Главная</h3>
+        <div class="card gcard">
+          <button type="button" id="mt-card" data-go="xau" aria-label="Золото: открыть график">
+            <span class="ghead"><svg class="gico" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22"/><path d="M13 16h18l4 12H9z"/><path d="M16 19.5h12l1.8 5.5H14.2z"/></svg>
+              <span class="gname"><b>Золото</b><small id="mt-gold">XAUUSD</small></span>
+              <svg class="gfs" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V5h4M19 9V5h-4M5 15v4h4M19 15v4h-4"/></svg></span>
+            <span class="gprice"><span class="pr" id="mt-card-bid">—</span><span class="gch" id="g-ch" hidden></span></span>
+            <span class="gline" id="g-line"></span>
+            <small id="mt-card-time">Deriv</small><span class="trail" id="mt-trail"></span>
+          </button>
+          <div class="gsay" id="ov-sig">
+            <div class="aihead"><b>Что видит бот</b><span class="pill" id="ov-when">—</span></div>
+            <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
+          </div>
         </div>
+        <div class="quick md">
+          <button data-md-tools="lot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><span>Риск и лот</span></button>
+          <button data-md-tools="bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Оповещения</span></button>
+          <a href="#ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Идеи</span></a>
+        </div>
+        <div class="mcards" id="mkts"></div>
+        <div class="card hmcard"><b class="hmt">Открытые сделки</b><div class="sgact" id="hm-open"><p>Загружаю…</p></div></div>
         <div class="md md-home">
           <button class="md-exness" data-md-tools="quotes">Exness · подключить MT5</button>
-          <div class="md-actions"><button data-md-tools="bell">Оповещения</button><button data-md-tools="lot">Риск и лот</button></div>
           <details id="md-sessions"><summary>Сессии · Ташкент</summary>
             <div id="md-hours"></div><small>Ориентировочные часы по будням с учётом летнего времени, без праздничных исключений. Точка отмечает активную сессию.</small>
           </details>
@@ -1008,18 +1024,13 @@ body,body::before{background:#000}
           </details>
         </div>
         <p class="hsub">XAUUSD · Deriv, тиковый объём. Демо агента · Binance PAXGUSDT. Цены могут отличаться от Exness.</p>
-        <div class="card aisig" id="ov-sig">
-          <div class="aihead"><b>⚡ Торговый сигнал (AI)</b><span class="pill" id="ov-when">—</span></div>
-          <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
-        </div>
-        <div class="card hmcard"><b class="hmt">Открытые сделки</b><div class="sgact" id="hm-open"><p>Загружаю…</p></div></div>
         <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
       </div>
     </section>
 
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
-        <div class="hrow"><h3 class="htitle">⚡ Торговые сигналы</h3><span class="online" id="sg-online">Проверка…</span></div>
+        <div class="hrow"><h3 class="htitle big">Торговые сигналы</h3><span class="online" id="sg-online">Проверка…</span></div>
         <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT</p>
         <div class="chips2" id="sg-filter" hidden></div>
         <div class="chips2 sgst" id="sg-status"><button aria-pressed="true" data-s="all">Все</button><button aria-pressed="false" data-s="open">Активные</button><button aria-pressed="false" data-s="wait">Ожидание</button><button aria-pressed="false" data-s="tp">TP</button><button aria-pressed="false" data-s="sl">SL</button><button aria-pressed="false" data-s="be">Б/У</button><button aria-pressed="false" data-s="cancel">Отменённые</button></div>
@@ -1067,7 +1078,7 @@ body,body::before{background:#000}
 
     <section class="page" id="page-stats" hidden>
       <div class="hwrap">
-        <h3 class="htitle">Статистика агента</h3>
+        <h3 class="htitle big">Статистика агента</h3>
         <p class="md-journal" role="status" hidden></p>
         <div class="md md-stats">
           <div class="md-row"><b>Инструмент</b>
@@ -1110,7 +1121,9 @@ body,body::before{background:#000}
 
     <section class="page" id="page-settings" hidden>
       <div class="hwrap">
-        <h3 class="htitle">Настройки</h3>
+        <h3 class="htitle big">Настройки</h3>
+        <div class="card themes3"><b class="hmt">Оформление</b><div role="group" aria-label="Оформление">
+          <button type="button" data-theme-set="system"><i class="sys"></i>Системное</button><button type="button" data-theme-set="light"><i class="li"></i>Светлое</button><button type="button" data-theme-set="dark"><i class="da"></i>Тёмное</button></div></div>
         <p class="hsub">Риск, лот, стоп и тейк для расчёта сделки на графике. Хранятся только в этом браузере.</p>
         <div class="card setcard" id="set-host">
           <form class="idea-set" id="idea-set">
@@ -1620,7 +1633,7 @@ body,body::before{background:#000}
   const spark = (vals, up) => {
     const lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
     const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 72).toFixed(1)},${(28 - (v - lo) / k * 26).toFixed(1)}`).join(' ');
-    return `<svg viewBox="0 0 72 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? '#4fd1a5' : '#ff6b7f'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+    return `<svg viewBox="0 0 72 30" preserveAspectRatio="none" aria-hidden="true"><g style="color:var(--${up ? 'up' : 'down'})"><polygon points="0,30 ${pts} 72,30" fill="currentColor" opacity=".12"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>`;
   };
   // A live trail is built only from verified terminal ticks. No synthetic PAXG return.
   const goldTicks = [];
@@ -1635,7 +1648,7 @@ body,body::before{background:#000}
       $(id).dataset.feed = q.kind;
       $(id).title = q.title;
       if (id === 'mt-card') {
-        $('mt-card-bid').textContent = q.value;
+        $('mt-card-bid').textContent = +q.value > 0 ? fmt(+q.value) : q.value; drawGold(+q.value);
         $('mt-card-time').textContent = q.src + ' · ' + q.status;
       } else {
         if (view === 'own') $('mt-chart-time').textContent = q.src + ' · ' + q.status;
@@ -1654,6 +1667,25 @@ body,body::before{background:#000}
       el.innerHTML = spark(goldTicks, q.live.bid >= goldTicks[0]);
     else el.textContent = 'Ask ' + q.live.ask.toFixed(q.live.digits);
   }
+  // Линия золота за последние 24 торговых часа: свечи Deriv 15m, последняя точка — текущая цена
+  let goldDay = null, goldDayAt = 0, goldSeen = '';
+  async function loadGoldDay() {
+    if (Date.now() - goldDayAt < 3e5) return;
+    goldDayAt = Date.now();
+    try { goldDay = await GoldFeed.candles('15m', 96); goldSeen = ''; drawGold(+GoldFeed.state.value); } catch (e) { goldDayAt = Date.now() - 24e4; }
+  }
+  function drawGold(now) {
+    if (!goldDay || goldDay.length < 20) return;
+    const v = goldDay.map(x => x[4]); if (now > 0) v.push(now);
+    const key = v.length + ':' + v[v.length - 1]; if (key === goldSeen) return; goldSeen = key;
+    const lo = Math.min(...v), hi = Math.max(...v), last = v[v.length - 1], from = goldDay[0][1], ch = (last / from - 1) * 100, up = ch >= 0;
+    const y = p => 8 + (hi - p) / (hi - lo || 1) * 84, pts = v.map((p, i) => `${(i / (v.length - 1) * 94).toFixed(2)},${y(p).toFixed(2)}`).join(' ');
+    $('g-ch').hidden = false; $('g-ch').className = 'gch ' + (up ? 'up' : 'down');
+    $('g-ch').textContent = `${up ? '↑ +' : '↓ −'}${Math.abs(ch).toFixed(2)}%`; $('g-ch').title = 'За 24 торговых часа';
+    $('g-line').className = 'gline ' + (up ? 'up' : 'down');
+    $('g-line').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="gd" d="M0 8H100M0 92H100"/><polygon points="0,100 ${pts} 94,100" fill="url(#gfill)"/><polyline points="${pts}"/></svg><i style="top:${y(last).toFixed(1)}%"></i><em class="hi">${fmt(hi)}</em><em class="lo">${fmt(lo)}</em>`;
+  }
+  setInterval(() => { if (!document.hidden && !$('page-home').hidden) loadGoldDay(); }, 60e3);
   let releaseGold;
   function goldFeed() {
     const ownGold = !$('page-chart').hidden && current.id === 'xau' && view !== 'tv';
@@ -1668,6 +1700,7 @@ body,body::before{background:#000}
   let mkAt = 0;
   async function loadMarkets() {
     if (Date.now() - mkAt < 30e3 && $('mkts').children.length > 1) return;
+    loadGoldDay();
     mkAt = Date.now();
     const api = 'https://data-api.binance.vision/api/v3';
     const rows = await Promise.all(MK.filter(m => m.id !== 'xau').map(async m => {
@@ -1678,15 +1711,15 @@ body,body::before{background:#000}
         ]);
         if (!(+t.lastPrice > 0) || !Number.isFinite(+t.priceChangePercent)) throw Error();
         const ch = +t.priceChangePercent, up = ch >= 0;
-        return `<button class="mcard" data-go="${m.id}"><b>${m.name}</b><span class="pr">${fmt(+t.lastPrice)}</span>` +
+        return `<button class="mcard" data-go="${m.id}"><i class="mic" style="background:${m.bg}">${m.ic}</i><b>${m.name}</b><span class="pr">${fmt(+t.lastPrice)}</span>` +
           `<span class="ch ${up ? 'up' : 'down'}">${up ? '+' : ''}${ch.toFixed(2)}%</span>${Array.isArray(k) ? spark(k.map(x => +x[4]), up) : ''}</button>`;
-      } catch (e) { return `<button class="mcard" data-go="${m.id}"><b>${m.name}</b><span class="pr">—</span><span class="ch"></span></button>`; }
+      } catch (e) { return `<button class="mcard" data-go="${m.id}"><i class="mic" style="background:${m.bg}">${m.ic}</i><b>${m.name}</b><span class="pr">—</span><span class="ch"></span></button>`; }
     }));
-    $('mkts').querySelectorAll('[data-go]:not(#mt-card)').forEach(card => card.remove());
+    $('mkts').querySelectorAll('[data-go]').forEach(card => card.remove());
     $('mkts').insertAdjacentHTML('beforeend', rows.join(''));
     MarketPlus.paint();
   }
-  $('mkts').addEventListener('click', e => {
+  $('page-home').addEventListener('click', e => {
     const b = e.target.closest('[data-go]');
     if (!b) return;
     const t = tabs.querySelector(`[data-id="${b.dataset.go}"]`);
