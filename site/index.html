@@ -974,7 +974,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <div><h2 id="mp-status">Проверка…</h2><p id="ab-sub">Плановая проверка каждые 5 минут по будням.</p></div>
         </div>
         <div class="card botsay" id="ov-sig">
-            <div class="aihead"><b>Что видит бот</b><span class="pill" id="ov-when">—</span></div>
+            <div class="aihead"><b>Журнал бота</b><span class="pill" id="ov-when">—</span></div>
             <div id="ov-body"><p class="sig-empty">Загружаю…</p></div>
           </div>
         <div class="card hmcard"><b class="hmt">Открытые сделки</b><div class="sgact" id="hm-open"><p>Загружаю…</p></div></div>
@@ -1306,7 +1306,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="mt5-quote.js?v=5-classic"></script>
 <script src="deriv-gold.js?v=4"></script>
 <script src="desk-math.js?v=2"></script>
-<script src="desk.js?v=3"></script>
+<script src="desk.js?v=4"></script>
 <script src="market-plus.js?v=3"></script>
 <script src="app.js?v=5"></script>
 <script src="swipe.js?v=1"></script>
@@ -1812,25 +1812,28 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // ── Обзор: новости Forex Factory (копию календаря кладёт бот в ветку agent-data)
   // Календарь пишет отдельная задача (ветка news-data), копия бота — запасная. Берём ту, что новее.
   const NEWS_URLS = ['news-data/news.json', 'agent-data/agent/data/news.json'].map(p => 'https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/' + p);
-  let nwData = null, nwImp = 'High', nwSpan = 'day';
+  const nwDays = new Intl.DateTimeFormat(document.documentElement.lang || 'ru', {
+    timeZone:'Asia/Tashkent', weekday:'short', day:'numeric', month:'short'
+  });
+  let nwData = null, nwImp = 'High', nwSpan = 'day', nwRefreshAt = Infinity;
   function nwRender() {
     const box = $('nw-l'); if (!nwData) return;
     const now = Date.now();
     const from = DeskMath.midnight(DeskMath.tashDay(now)), to = from + (nwSpan === 'day' ? 1 : 7) * 864e5;
-    const all = $("mp-filter").checked ? nwData.items.filter(MarketPlus.major) : nwData.items, nx = all.find(x => x.imp === 'High' && x.t > now);
-    $('nw-next').textContent = nx ? `🔴 ${nx.cur} · через ${Math.max(0, Math.round((nx.t - now) / 6e4)) >= 60 ? Math.floor((nx.t - now) / 36e5) + ' ч ' + Math.round(((nx.t - now) % 36e5) / 6e4) + ' мин' : Math.round((nx.t - now) / 6e4) + ' мин'}` : 'красных новостей нет';
-
+    const all = $("mp-filter").checked ? nwData.items.filter(MarketPlus.major) : nwData.items;
     const list = all.filter(x => x.t >= from && x.t < to && (nwImp === 'all' || x.imp === nwImp || (nwImp === 'Medium' && x.imp === 'High')));
+    // Rebuild the list only when an event passes or a new Tashkent day starts.
+    nwRefreshAt = Math.min(from + DeskMath.day, list.find(x => x.t > now)?.t ?? Infinity);
     MarketPlus.news(nwData);
-    MonvyDesk.news(nwData,list);
+    MonvyDesk.news(nwData,list,all);
     $('md-stamp').textContent=(nwLocal?'файл выбран ':'обновлено ')+new Date(nwData.at).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'});
     if (!list.length) { box.innerHTML = '<p class="sig-empty">Нет событий по этому фильтру.</p>'; return; }
     let day = '', h = '';
     for (const x of list) {
-      const dt = new Date(x.t), dk = dt.toLocaleDateString('ru-RU', { timeZone:'Asia/Tashkent', weekday: 'short', day: 'numeric', month: 'short' });
+      const dt = new Date(x.t), dk = nwDays.format(dt);
       if (nwSpan === 'week' && dk !== day) { day = dk; h += `<div class="nwd">${escH(dk)}</div>`; }
       const det = [x.fc && 'прогноз ' + x.fc, x.prev && 'пред. ' + x.prev].filter(Boolean).join(' · ');
-      h += `<div role="button" tabindex="0" data-ev="${escH(x.t + '|' + x.cur + '|' + x.title)}" class="nwr${x.t < now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { timeZone:'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
+      h += `<div role="button" tabindex="0" data-ev="${escH(x.t + '|' + x.cur + '|' + x.title)}" class="nwr${x.t <= now ? ' past' : ''}${x.cur === 'USD' ? ' gold' : ''}"><span class="tm">${dt.toLocaleTimeString('ru-RU', { timeZone:'Asia/Tashkent', hour: '2-digit', minute: '2-digit' })}</span><span class="cu">${escH(x.cur)}</span><i class="dot ${escH(x.imp)}"></i><span>${escH(x.title)}${det ? `<small>${escH(det)}</small>` : ''}</span></div>`;
     }
     box.innerHTML = h;
   }
@@ -2258,8 +2261,10 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     MonvyApp.report({ ...demoNow, n: os.n, win: os.win, usd: os.usd, head: last && last.head, by: Object.fromEntries(STRATS.map(([k]) => { const o = outcomeStats(byS[k]); return [k, { n: o.n, win: o.win, usd: o.usd, dol: o.dol }]; })) });
     // Бот
     const a = agentLast && agentLast.action || {};
+    // The journal only records selected events. Use the same check time as the status badge.
+    const checked = Date.parse(agentLast?.at);
     $('ab-kv').innerHTML = [
-      ['Последняя проверка', last ? tz(last.at) : '—'],
+      ['Последняя проверка', checked > 0 && checked <= Date.now() ? tz(checked) : '—'],
       ['Расписание', 'каждые 5 минут, пн–пт'],
       ['Стратегии', 'ICT, CVD 1h и 4h, пробой 4h, EMA 1h'],
       ['Торговля в MT5', a.trading ? 'включена (демо)' : 'выключена — демо-учёт'],
@@ -2381,6 +2386,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // ── Торговые сессии и часы ───────────────
   function tick() {
     const d = new Date();
+    if (nwData && !document.hidden && !$('page-news').hidden && d.getTime() >= nwRefreshAt) nwRender();
     $('clock').textContent = new Date(d.getTime()+5*3600000).toISOString().slice(11,19)+' UZT';
     if (!$('sessions').offsetParent || $('sessions').dataset.minute===String(Math.floor(d.getTime()/60000)))return;
     $('sessions').dataset.minute=String(Math.floor(d.getTime()/60000));

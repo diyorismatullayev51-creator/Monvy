@@ -246,16 +246,28 @@ window.MonvyDesk = (() => {
       box.append(row);
     }
   }
-  let calendar=[],expired=true;
-  function news(j,items) {
-    calendar=items||[];stamp=Date.parse(j?.at);newsClock();
+  let calendar=[],highCalendar=[];
+  function news(j,items,all=items) {
+    calendar=items||[];
+    highCalendar=(all||[]).filter(x=>x.imp==='High');
+    stamp=Date.parse(j?.at);
+    newsClock();
   }
   function newsClock() {
     if(!$('md-next'))return;
-    expired=!(Number.isFinite(stamp)&&now()-stamp>=-60000&&now()-stamp<24*M.hour);
-    const e=calendar.find(x=>x.t>now());
-    set($('md-next'),expired?'':e?e.cur+' · '+e.title+' · '+M.duration(e.t-now()):'Дальше по фильтру событий нет');
-    if(expired)set($('nw-next'),stamp?'Календарь устарел':'Нет свежего календаря');
+    const t=now(), age=t-stamp;
+    if(!(age>=-60000 && age<24*M.hour)) {
+      set($('md-next'),'');
+      set($('nw-next'),stamp?'Календарь устарел':'Нет свежего календаря');
+      return;
+    }
+    const e=calendar.find(x=>x.t>t);
+    set($('md-next'),e?e.cur+' · '+e.title+' · '+M.duration(e.t-t):'Дальше по фильтру событий нет');
+    const hi=highCalendar.find(x=>x.t>t);
+    if(!hi) {set($('nw-next'),'красных новостей нет');return;}
+    const mins=Math.ceil((hi.t-t)/60000);
+    const left=mins>=60?Math.floor(mins/60)+' ч '+(mins%60)+' мин':mins+' мин';
+    set($('nw-next'),'🔴 '+hi.cur+' · через '+left);
   }
   let reportRows=[], capital=0, pair='',period='day',month='',cacheKey='',volumeTime;
   const names={XAUUSD:'XAUUSD · PAXG',BTCUSD:'BTCUSDT',ETHUSD:'ETHUSDT'};
@@ -326,7 +338,8 @@ window.MonvyDesk = (() => {
   }
   function update() {
     if(document.hidden)return;
-    if(state==='home') {sessionClock();newsClock();heatmap();}
+    if(state==='home') {sessionClock();heatmap();}
+    if(state==='news') newsClock();
     watch();
     if(origin && (state==='home'||selected==='xau'||$('md-dialog').open||alerts.some(a=>a.id==='mt'&&!a.done))) pull();
     showQuote();
