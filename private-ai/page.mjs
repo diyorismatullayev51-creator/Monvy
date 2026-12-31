@@ -1,5 +1,5 @@
 export default `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Monvy AI</title>
+<title>Monvy DY</title>
 <style>
 :root{color-scheme:light;--bg:#f5f5f7;--card:#fff;--ink:#0d1016;--dim:#5d6675;--line:#e1e3ea;--blue:#2f5fe0;--link:#2f5fe0;--me:#dfe8ff;--warn:#8a5212;--sh:0 6px 22px rgba(30,40,80,.09)}
 :root.dark{color-scheme:dark;--bg:#000;--card:#17191f;--ink:#f2f4f9;--dim:#a2acbd;--line:#2a2e38;--link:#8fadff;--me:#1c3570;--warn:#ffc98b;--sh:none}
@@ -7,7 +7,7 @@ export default `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name=
 body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);overflow-wrap:anywhere;display:flex;flex-direction:column;overflow:hidden}
 [hidden]{display:none!important}button,input{font:inherit;color:inherit;min-width:0}button{cursor:pointer;border:0;background:none}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}button:disabled{opacity:.45}
-header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px}header>span{width:46px;height:46px}
+header{flex:none;display:flex;align-items:center;justify-content:center;padding:10px 14px}
 h1{font-size:16px;font-weight:650;margin:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 18px}
 .round{width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;padding:0}
 svg{display:block}.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -37,7 +37,7 @@ footer{flex:none;padding:6px 14px 10px;width:100%;max-width:708px;margin-inline:
 .talk #hero{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<header><span id="sp0"></span><h1>Monvy AI</h1><button class="round" hidden id="fresh" aria-label="Новый чат"><svg class="i" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M10 14l.6-3L18 3.6a1.7 1.7 0 0 1 2.4 2.4L13 13.4z"/></svg></button><span id="sp1"></span></header>
+<header><h1>Monvy DY</h1></header>
 <main id="main">
 <div id="hero"><svg id="orb" viewBox="0 0 200 150" aria-hidden="true"><ellipse class="sh" cx="100" cy="140" rx="46" ry="4" fill="currentColor"/><g class="fl"><g class="tr"><g class="bl"><g transform="translate(100 66) scale(.108) translate(-966 -966)"><path fill="currentColor" d="M177 966C400 760 700 591 966 591S1532 760 1755 966C1532 1172 1232 1340 966 1340S400 1172 177 966Z"/><path class="st" d="M1264 722C1252 762 1250 806 1257 846C1262 878 1284 904 1318 915C1372 932 1430 947 1484 966L1277 1018L1187 1210C1198 1168 1200 1126 1193 1086C1187 1054 1168 1030 1136 1018C1082 1001 1020 985 966 966L1173 914Z"/></g></g></g></g></svg>
 <h2 id="ttl">Войди в аналитика</h2></div>
@@ -74,12 +74,13 @@ const saved=()=>{try{return localStorage.getItem(store)||'';}catch{return '';}};
 const keep=s=>{try{s?localStorage.setItem(store,s):localStorage.removeItem(store);}catch{}};
 function lock(){
  session++;token='';previous=answer='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
- el('ask').hidden=el('fresh').hidden=el('lot').hidden=true;el('gate').hidden=el('sp1').hidden=false;el('new').open=false;
+ el('ask').hidden=el('lot').hidden=true;el('gate').hidden=false;el('new').open=false;
  el('lot').reset();el('res').textContent='Впиши счёт, риск и стоп';el('ttl').hidden=false;talk(false);document.body.classList.remove('busy');el('made').value='';el('made').hidden=true;el('log').replaceChildren();
 }
 function welcome(){el('ttl').hidden=true;}
-el('fresh').onclick=()=>{if(busy)return;previous=answer='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();};
-// Выход: слово «выйти» в чате или «Отключить Monvy AI» в настройках сайта
+// Слово «новый чат» очищает переписку
+function fresh(){previous=answer='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();}
+// Выход: слово «выйти» в чате или «Отключить Monvy DY» в настройках сайта
 function forget(){keep('');lock();}
 addEventListener('message',e=>{if(parent!==window&&e.source===parent&&e.data==='monvy:forget'){forget();e.source.postMessage('monvy:forgotten',e.origin);}});
 window.addEventListener('pagehide',lock);window.addEventListener('pageshow',enter);
@@ -113,7 +114,7 @@ async function run(question){
  if(r.status===401||r.status===403){keep('');lock();el('status').textContent='Проверь личный ключ и настройку сервиса.';return;}
  if(!r.ok)throw Error();
  const j=await r.json();if(session!==rev)return;
- dots?.remove();el('ask').hidden=el('fresh').hidden=false;el('gate').hidden=el('sp1').hidden=true;if(login)keep(el('remember').checked?token:'');
+ dots?.remove();el('ask').hidden=false;el('gate').hidden=true;if(login)keep(el('remember').checked?token:'');
  el('status').textContent='';
  if(login)welcome();
  else if(question){show(j,false);previous=question;answer=j.text;}
@@ -136,6 +137,6 @@ el('make').onsubmit=async e=>{
  catch{el('made').select();el('status').textContent='Скопируй ключ из поля. Никому его не показывай.';}
 };
 el('ask').onsubmit=e=>{e.preventDefault();const t=el('q').value.trim();if(!t||busy)return;el('q').value='';
- // Эти слова выходят, открывают разборы и расчёт лота без обращения к модели
- if(/^выйти$/i.test(t))forget();else if(/^разборы?$/i.test(t))run('');else if(/^(лот|размер сделки)$/i.test(t))calc();else run(t);};
+ // Эти слова выходят, очищают чат, открывают разборы и расчёт лота без обращения к модели
+ if(/^выйти$/i.test(t))forget();else if(/^новый чат$/i.test(t))fresh();else if(/^разборы?$/i.test(t))run('');else if(/^(лот|размер сделки)$/i.test(t))calc();else run(t);};
 </script></html>`;

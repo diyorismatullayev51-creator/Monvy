@@ -978,7 +978,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         </div>
         </div>
         <section class="card" id="private-analyst" style="margin:12px 0;padding:16px">
-          <b style="font-size:17px">Monvy AI</b>
+          <b style="font-size:17px">Monvy DY</b>
           <p style="font-size:13px;margin:10px 0">Чат о рынке и разборы в 09:00, 14:00 и 20:00 по Ташкенту. Только чтение.</p>
           <form id="analyst-host">
             <label style="font-size:13px">Адрес твоего сервиса Cloudflare
@@ -1034,7 +1034,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           }
           let leaving=false;
           async function disconnect(){
-            if(leaving||!confirm('Отключить Monvy AI на этом устройстве? Адрес сервиса и ключ придётся ввести снова.'))return;
+            if(leaving||!confirm('Отключить Monvy DY на этом устройстве? Адрес сервиса и ключ придётся ввести снова.'))return;
             leaving=true;const ok=await forget();leaving=false;
             if(!ok&&!confirm('Сервис не ответил, ключ на устройстве не стёрт. Всё равно отключить?'))return;
             hide();box?.remove();box=null;address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();
@@ -1315,7 +1315,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p id="mall-msg" role="status"></p></div>
 
         <h2 class="cap out"><span>Поддержка</span></h2>
-        <div class="card list"><button hidden type="button" id="analyst-off" style="padding-left:0;padding-right:0"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M7 6.5a8 8 0 1 0 10 0"/></svg></i><b>Отключить Monvy AI</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" id="mp-help-open"><i class="tile t8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg></i><b>Как работает бот</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="card list"><button hidden type="button" id="analyst-off" style="padding-left:0;padding-right:0"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M7 6.5a8 8 0 1 0 10 0"/></svg></i><b>Отключить Monvy DY</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" id="mp-help-open"><i class="tile t8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg></i><b>Как работает бот</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <a href="https://github.com/diyorismatullayev51-creator/Monvy" target="_blank" rel="noopener"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></i><b>О приложении</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
         <p class="ver">Monvy 2.0</p>
       </div>
