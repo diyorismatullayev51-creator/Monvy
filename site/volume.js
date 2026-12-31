@@ -219,8 +219,10 @@
     }
   }
   // Поглощение: сильная дельта (≥ 2.2× средней) против направления закрытия свечи
+  // Золото: сторон сделок нет, поэтому большой объём (оценка) и почти нет хода — GoldFeed.absorbed
   let absMarks = [];
   function markAbs() {
+    if (!cryptoPair) { absMarks = GoldFeed.absorbed(bars).map(m => ({ ...m, p: m.buy ? bars[m.i].l : bars[m.i].h })); return; }
     absMarks = []; let s = 0; const q = [];
     for (let i = 0; i < bars.length; i++) {
       const x = bars[i], d = 2 * x.b - x.v, avg = q.length ? s / q.length : 0;
@@ -591,7 +593,7 @@
     const el = $('px'); el.textContent = fmt(p);
     if (cryptoPair && prevPx !== null && p !== prevPx) { el.style.color = p > prevPx ? C.buy : C.sell; clearTimeout(setPx.t); setPx.t = setTimeout(() => { el.style.color = ''; }, 350); }
     const d = m1.length ? m1.filter(x => Math.floor(x.t / DAY) === Math.floor(m1[m1.length - 1].t / DAY)) : [];
-    if (!cryptoPair) $('dl').textContent = 'Тиков · ' + m1.reduce((n,b)=>n+b.v,0);
+    if (!cryptoPair) $('dl').textContent = '';
     else if (d.length) { const dl = d.reduce((s, x) => s + 2 * x.b - x.v, 0); $('dl').textContent = `Дельта дня ${dl >= 0 ? '+' : ''}${dl.toFixed(1)}`; $('dl').style.color = dl >= 0 ? C.buy : C.sell; }
     req();
   }
@@ -744,7 +746,7 @@
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     store('width.'+tf,view.bw);
     tf = +b.dataset.tf;store('tf',tf);fpCache.clear();profDisp.clear();
-    view.bw = cryptoPair ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4)));
+    view.bw = cryptoPair ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, plotW() / 45);
     restoreWidth();rebuild(false); yInit = false; resetY();
   });
   document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => {
@@ -771,8 +773,8 @@
     $('mt-volume').hidden = false;
     $('st').textContent = 'XAUUSD · Deriv…';
     document.querySelectorAll('#sheet p:not(#mt-help)').forEach(p=>p.hidden=true);
-    $('mt-help').textContent = 'Deriv XAUUSD. Объём — число тиков за доступный период. Профиль и зона стоимости рассчитаны по этим тикам, VWAP взвешен по числу тиков. Первая свеча может быть неполной. Данные о сделках и стороне агрессора отсутствуют.';
-    for (const k of ['bub','abs','imb','fp']) {
+    $('mt-help').textContent = 'Deriv XAUUSD. Объём — оценка по движению цены внутри минуты: настоящий объём по золоту Deriv не передаёт. По этой оценке построены зона, профиль и VWAP. Поглощение (фиолетовая полоса) — объём от 1.5 среднего, а цена почти не сдвинулась. Полоса снизу свечи — сдержали продавцов, сверху — покупателей.';
+    for (const k of ['bub','imb','fp']) {
       show[k] = false;
       document.querySelector('[data-k="'+k+'"]').style.display='none';
     }
@@ -854,17 +856,21 @@
   }
   async function init(again) {
     if (!cryptoPair) {
+      let hist = [], gen = -1;                          // минутные свечи Deriv: больше суток, тики дают только последние 2 часа
+      const loadHist = () => GoldFeed.candles('1m',5000).then(k => { hist = k.map(x => ({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4]})); }).catch(() => {});
       GoldFeed.subscribe(q=>{
+        if (q.generation !== gen) { gen = q.generation; loadHist(); }
         if(q.kind==='live')MonvyDesk.tick('xau',+q.value,q.last*1000);
         $('mt-volume').textContent = q.status;
         $('mt-volume').dataset.feed = q.kind;
-        const rows = GoldFeed.minutes();
+        const live = GoldFeed.minutes(), from = live.length ? live[0].t : Infinity;
+        const rows = [...hist.filter(x=>x.t<from), ...live].map(x=>{ const v=GoldFeed.path(x); return {...x,v,b:v/2}; });
         if (!rows.length) { $('st').textContent = q.status; return; }
         const keep = m1.length > 0 && rows[0].t <= m1.at(-1).t, anchor = bars[Math.floor(view.right)]?.t;
         m1 = rows;
         profDisp.clear();
         rebuild(keep);
-        if (!keep) { view.bw = Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4))); restoreWidth();yInit=false; }
+        if (!keep) { view.bw = Math.max(7, plotW() / 45); restoreWidth();yInit=false; }
         else if (anchor) {
           const index = bars.findIndex(x=>x.t===anchor);
           if (index>=0) view.right=index+view.right%1;

@@ -241,6 +241,33 @@ window.MyChart = (() => {
     load(sym,tf);
   }
   const gold = () => sym === 'XAUUSD';
+  // Оценка объёма золота: путь цены по мелким свечам Deriv. Только для панели объёма — сигналы её не используют.
+  const GSUB = { '1m': '1m', '5m': '1m', '15m': '1m', '1h': '5m', '4h': '15m', '1d': '1h' };
+  let gsub = [], gvol = new Map(), gabs = new Set();
+  const vol = i => gold() ? gvol.get(data[i].t) ?? null : data[i].vol;
+  function goldVol() {
+    const ms = TF_MS[tf], rows = [];
+    for (const x of gsub) {
+      const t = Math.floor(x.t / ms) * ms, b = rows[rows.length - 1], v = GoldFeed.path(x);
+      if (b && b.t === t) { b.h = Math.max(b.h, x.h); b.l = Math.min(b.l, x.l); b.c = x.c; b.v += v; } else rows.push({ t, o: x.o, h: x.h, l: x.l, c: x.c, v });
+    }
+    if (GSUB[tf] !== tf) rows.shift();                  // первая свеча собрана не целиком
+    gvol = new Map(rows.map(b => [b.t, b.v])); gabs = new Set(GoldFeed.absorbed(rows).map(m => rows[m.i].t));
+  }
+  async function loadGoldVol(my) {
+    try {
+      const k = await GoldFeed.candles(GSUB[tf], 5000);
+      if (my !== token || !gold()) return;
+      gsub = k.map(x => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })); goldVol(); setVolume(); redraw();
+    } catch (e) { /* панель останется пустой до следующей загрузки */ }
+  }
+  function goldVolTick(ms, p) {
+    if (!gsub.length) return;
+    const t = Math.floor(ms / TF_MS[GSUB[tf]]) * TF_MS[GSUB[tf]], b = gsub[gsub.length - 1];
+    if (t < b.t) return;
+    if (t === b.t) { b.h = Math.max(b.h, p); b.l = Math.min(b.l, p); b.c = p; } else gsub.push({ t, o: p, h: p, l: p, c: p });
+    goldVol();
+  }
   function streamGold(my) {
     let generation = GoldFeed.state.generation, seen = 0, prior = null;
     unsubscribeGold = GoldFeed.subscribe(q => {
@@ -250,6 +277,7 @@ window.MyChart = (() => {
         const wasLoaded = generation > 0;
         generation = q.generation;
         if (wasLoaded && q.last && q.last*1000 >= data.at(-1).t + TF_MS[tf]) { load(sym, tf); return; }
+        if (wasLoaded) loadGoldVol(my);
       }
       if (!q.last || q.last < seen || (q.last === seen && prior === q.value) || !data.length || q.kind !== 'live') return;
       prior = q.value;
@@ -258,7 +286,8 @@ window.MyChart = (() => {
       if (t < old.t) return;
       const bar = t === old.t ? {...old, close:p, high:Math.max(old.high,p), low:Math.min(old.low,p)}
         : toBar([t,p,p,p,p,0,0,0,0,0]);
-      if (applyBar(bar)) { emit(); redraw(); }
+      goldVolTick(seen*1000, p);
+      if (applyBar(bar)) { if (t > old.t) setVolume(); emit(); redraw(); }
     });
   }
   async function load(symbol, interval) {
@@ -294,7 +323,7 @@ window.MyChart = (() => {
       emit();
       onStatus('ready');
       if (show.ict) analyze();
-      if (gold()) streamGold(my); else connect(my);
+      if (gold()) { streamGold(my); loadGoldVol(my); } else connect(my);
     } catch (e) {
       if (my !== token) return;
       if (FALLBACK[sym]) { markBad(); onSource(FALLBACK[sym]); return load(FALLBACK[sym], interval); }
@@ -630,24 +659,25 @@ window.MyChart = (() => {
   function ma(i) {
     if (i < MA_LEN - 1) return null;
     let s = 0;
-    for (let j = i - MA_LEN + 1; j <= i; j++) s += data[j].vol;
+    for (let j = i - MA_LEN + 1; j <= i; j++) { const v = vol(j); if (v === null) return null; s += v; }
     return s / MA_LEN;
   }
-  const volA = i => { const m = ma(i), rel = m ? data[i].vol / m : 1; return rel >= 2 ? 1 : rel <= 0.5 ? 0.45 : 0.72; };   // всплеск — ярко
+  const volA = i => { const m = ma(i), rel = m ? vol(i) / m : 1; return rel >= 2 ? 1 : rel <= 0.5 ? 0.45 : 0.72; };   // всплеск — ярко
   // split — покупки вверх (зелёные), продажи вниз (красные); delta — покупки минус продажи; total — весь объём
   function volBar(i) {
     const b = data[i], a = volA(i);
+    if (gold()) return vol(i) === null ? { time: b.time } : { time: b.time, value: vol(i), color: gabs.has(b.t) ? '#8b6cff' : `rgba(${b.close >= b.open ? C.buy : C.sell},${a})` };
     if (vmode === 'split') return { time: b.time, value: -(b.vol - b.buy), color: `rgba(${C.sell},${a})` };
     if (vmode === 'delta') { const d = 2 * b.buy - b.vol; return { time: b.time, value: d, color: `rgba(${d >= 0 ? C.buy : C.sell},${a})` }; }
     return { time: b.time, value: b.vol, color: `rgba(${b.close >= b.open ? C.buy : C.sell},${a})` };
   }
   function buyBar(i) {
     const b = data[i];
-    return vmode === 'split' ? { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` } : { time: b.time };
+    return vmode === 'split' && !gold() ? { time: b.time, value: b.buy, color: `rgba(${C.buy},${volA(i)})` } : { time: b.time };
   }
   function maPoint(i) {
     const m = ma(i);
-    return vmode === 'total' && m !== null ? { time: data[i].time, value: m } : null;
+    return (vmode === 'total' || gold()) && m !== null ? { time: data[i].time, value: m } : null;
   }
   // EMA 50 (фиолетовая) и EMA 200 (белая)
   let e1 = [], e2 = [];
@@ -976,7 +1006,10 @@ window.MyChart = (() => {
       const d = 2 * b.buy - b.vol, ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
       dlegend.innerHTML = `Дельта <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b> <span style="color:#a78bfa">CVD ${ex(cvd[i] || 0)}</span>`;
     }
-    if (vlegend) {
+    if (vlegend && gold()) {
+      const k = hover >= 0 && hover < data.length ? i : Math.max(0, i - 1), v = vol(k), m = ma(k);   // без наведения — последняя закрытая свеча
+      vlegend.innerHTML = v === null ? '' : gabs.has(data[k].t) ? '<b style="color:#8b6cff">Поглощение</b>' : m ? `<b>${(v / m).toFixed(1)}×</b> <span>к среднему</span>` : '';
+    } else if (vlegend) {
       const sell = b.vol - b.buy, d = b.buy - sell, m = ma(i);
       const ex = v => v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
       vlegend.innerHTML = vmode === 'delta' ? `Δ <b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${ex(d)}</b> <span class="up">Пок ${ex(b.buy)}</span> <span class="down">Прод ${ex(sell)}</span>` : `V <b>${ex(b.vol)}</b> <span class="up">Пок ${ex(b.buy)}</span> <span class="down">Прод ${ex(sell)}</span> ` +
@@ -1427,7 +1460,7 @@ window.MyChart = (() => {
   function pause() { ++token; stop(); clearAll(); }
   // Убираем всё от прошлой пары/таймфрейма, чтобы старые свечи и старая сделка не висели под новым именем.
   function clearAll() {
-    data = []; ict = null; hover = -1; vpSrc = null; daySrc = null; dayTry = 0; tradeLines(); drawPos(); drawTeamLines();
+    data = []; gsub = []; gvol = new Map(); gabs = new Set(); ict = null; hover = -1; vpSrc = null; daySrc = null; dayTry = 0; tradeLines(); drawPos(); drawTeamLines();
     vwap = [];
     [candles, volume, volBuy, volMa, ema1, ema2, dHist, cvdLine].forEach(x => x && x.setData([]));
     if (canvas) fit(canvas, ctx, host.clientWidth, host.clientHeight);
