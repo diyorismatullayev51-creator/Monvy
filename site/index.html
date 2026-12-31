@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=24"></script>
+<script src="i18n.js?v=25"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monvy AI Bot</title>
@@ -60,7 +60,8 @@ button,a,select,label{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .sep{height:1px;margin:12px 6px;background:var(--line)}
 .langs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 4px 0}
 .langs button{flex:none;width:38px;height:30px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--mute);font:600 12px/1 Inter,sans-serif;cursor:pointer}
-.langs button.on{background:rgba(139,92,246,.22);border-color:rgba(139,92,246,.6);color:var(--ink)}
+.langs.themes{margin-top:8px}.langs.themes button{font-size:16px}
+.langs button.on,.langs button[aria-pressed=true]{background:rgba(139,92,246,.22);border-color:rgba(139,92,246,.6);color:var(--ink)}
 .side .bottom{margin-top:auto;display:flex;flex-direction:column;gap:4px}
 .toggle svg{transition:transform .2s}
 .app.open .toggle svg{transform:rotate(180deg)}
@@ -405,20 +406,14 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .card.full .tools>*:not(.fs):not(.vpb){display:none}
 .botpill{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
 .botpill i{width:11px;height:11px}
-/* Полный экран — только график, объём и инструменты рисования */
+/* Полный экран — только график и объём */
 .card.full{background:var(--bg) !important;overscroll-behavior:none}
 .card.full,.card.full *{touch-action:none}
 .chart{touch-action:none}
 body.fs-on{position:fixed;inset:0;width:100%}
 .card.full .head,.card.full .agent{display:none !important}
 .tools .status{display:none}
-.dtools{position:absolute;z-index:6;left:0;top:0;bottom:0;width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-right:1px solid var(--line);background:var(--bg);overflow-y:auto;scrollbar-width:none}
-.dtools button{flex:none;width:36px;height:34px;display:grid;place-items:center;border-radius:8px;color:#d4d4d8}
-.dtools button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.dtools button.on{color:#a78bfa;background:rgba(139,92,246,.16)}
-.dtools button[data-tool=cross].on{color:#60a5fa;background:none}
 .chart .host{left:44px}
-.dtools[hidden]{display:none}
 .chart #tv{left:0}
 .chart .legend{left:52px}
 .legend .lgt{color:var(--ink);font:500 13px Inter,sans-serif}
@@ -656,10 +651,6 @@ h2,h3,.htitle,.ptitle h3,.hero h2,.bconn h2{font-family:"Inter Tight",sans-serif
 .fs{color:var(--ink)}
 .auto{border-radius:10px;border-color:var(--acc-line);background:rgba(17,17,24,.92)}
 /* Инструменты рисования */
-.dtools{background:var(--panel);border-right:1px solid var(--line)}
-.dtools button{color:#c9c9d2;border-radius:9px}
-.dtools button.on{color:#fff;background:var(--acc-bg)}
-.dtools button[data-tool=cross].on{color:#fff;background:var(--acc-bg)}
 /* Шапка графика */
 .qsel select{font-weight:650;letter-spacing:-.02em}
 .vsel{border-radius:10px;border-color:var(--line2);background:rgba(17,17,24,.92)}
@@ -721,15 +712,13 @@ input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px}
 .pop:active{color:#fff;border-color:var(--acc-line)}
 .card.full .panebar{display:none !important}
 .chart,.volpane{isolation:isolate}
-/* Полный экран как в TradingView: без левой панели рисования, график на всю ширину */
-.card.full .dtools{display:none !important}
+/* Полный экран как в TradingView: график на всю ширину */
 .card.full .chart .host{left:0 !important}
 .card.full .chart .legend{left:8px}
 #chart-card.own.full .wait{left:0}
-/* Убрано по просьбе: значок логотипа в шапке, зелёная точка бота, медаль у пары, левая панель рисования */
+/* Убрано по просьбе: значок логотипа в шапке, зелёная точка бота, медаль у пары */
 .tbrand .mlogo,.botpill,#q-ic{display:none !important}
 .bar .bell{margin-left:auto}
-.dtools{display:none !important}
 .chart .host,#chart-card.own .volpane .host{left:0 !important}
 .chart .legend{left:8px}
 #chart-card.own .wait{left:0}
@@ -774,7 +763,8 @@ body,body::before{background:#000}
 @media(max-width:540px){#legend,#legend .lgt{font-size:10px}#legend span{white-space:normal}}
 </style>
 <link rel="stylesheet" href="market-plus.css?v=1">
-<link rel="stylesheet" href="desk.css?v=2">
+<link rel="stylesheet" href="desk.css?v=3">
+<script src="theme.js?v=1"></script>
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -857,6 +847,7 @@ body,body::before{background:#000}
     </a>
     <nav class="nav" id="nav"></nav>
     <div class="langs" id="langs" role="group" aria-label="Язык"><button data-l="ru">RU</button><button data-l="tr">TR</button><button data-l="en">EN</button></div>
+    <div class="langs themes" role="group" aria-label="Фон"><button data-theme-set="dark" aria-label="Чёрный фон" title="Чёрный фон">☾&#xFE0E;</button><button data-theme-set="light" aria-label="Белый фон" title="Белый фон">☀&#xFE0E;</button></div>
     <div class="bottom">
       <div class="sep"></div>
       <button class="toggle" id="toggle" aria-label="Развернуть меню">
@@ -908,14 +899,13 @@ body,body::before{background:#000}
             </div>
             <div class="md md-chart" id="md-controls">
               <small id="md-source"></small>
-              <button id="md-pencil" aria-expanded="false" aria-controls="dtools">Рисовать</button>
+              <button data-theme-set>Белый фон</button>
               <button data-md-tools="bell">Оповещения</button>
             </div>
             <button class="md-exness" data-scope="chart" data-md-tools="quotes" hidden>Exness · подключить MT5</button>
             <button class="agent" id="agent" hidden aria-expanded="false"><b id="agent-head"></b><span id="agent-more"></span></button>
             <div class="chart">
               <div class="wait" id="wait">Загружаю график…</div>
-              <div class="dtools" id="dtools"><button data-tool="cross" aria-label="Курсор" title="Курсор"><svg viewBox="0 0 24 24"><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg></button><button data-tool="line" aria-label="Линия тренда" title="Линия тренда"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg></button><button data-tool="hline" aria-label="Уровень" title="Уровень"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button><button data-tool="fib" aria-label="Фибоначчи" title="Фибоначчи"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg></button><button data-tool="rect" aria-label="Прямоугольник" title="Прямоугольник"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></svg></button><button data-tool="text" aria-label="Текст" title="Текст"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v15"/></svg></button><button data-tool="emoji" aria-label="Эмодзи" title="Эмодзи"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></button><button data-tool="ruler" aria-label="Линейка" title="Линейка"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button><button data-tool="minus" aria-label="Отдалить" title="Отдалить">−</button><button data-tool="zoom" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button><button data-tool="trash" aria-label="Удалить рисунки" title="Удалить рисунки"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
               <div class="host" id="lw"></div>
               <div class="host" id="tv" hidden></div>
               <div class="legend mono" id="legend"></div>
@@ -1189,7 +1179,7 @@ body,body::before{background:#000}
 <script src="desk-math.js?v=2"></script>
 <script src="desk.js?v=2"></script>
 <script src="market-plus.js?v=2"></script>
-<script src="chart.js?v=52"></script>
+<script src="chart.js?v=53"></script>
 
 <script>
 {
@@ -1263,7 +1253,6 @@ body,body::before{background:#000}
     $('chart-card').classList.toggle('full', on);
     document.body.classList.toggle('fs-on', on);
     if (lwReady) MyChart.fullAxis(on);
-    if (on && lwReady) MyChart.setTool('cross');   // панели рисования нет — сбрасываем инструмент
     if (!on) requestAnimationFrame(() => window.scrollTo(0, fsY));
     $('fs').setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'График на весь экран');
     window.dispatchEvent(new Event('resize'));
@@ -1285,7 +1274,7 @@ body,body::before{background:#000}
     const s = document.createElement('script');
     s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${file}.js`;
     s.async = true;
-    s.textContent = JSON.stringify(Object.assign({ colorTheme: 'dark', isTransparent: true, locale: 'ru' }, config));
+    s.textContent = JSON.stringify(Object.assign({ colorTheme: MonvyTheme.light ? 'light' : 'dark', isTransparent: true, locale: 'ru' }, config));
     el.appendChild(s);
   }
 
@@ -1441,7 +1430,6 @@ body,body::before{background:#000}
       onFootprint: on => { const b = $('fpb'); if (b) b.setAttribute('aria-pressed', String(on)); },
       onScale: auto => { $('auto').hidden = auto; },
       name: () => QN[current.id][0],
-      onTool: t => document.querySelectorAll('#dtools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t)),
       planOpts: () => {
         const spec = MT5[current.id];
         if (!spec || !spec.pip) return {};
@@ -1461,13 +1449,6 @@ body,body::before{background:#000}
     lwReady = true; if (chartPos && MyChart.setPosition) MyChart.setPosition(chartPos); if (MyChart.setTrades) MyChart.setTrades(chartTr);
     return true;
   }
-  $('dtools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ensureLw()) MyChart.setTool(b.dataset.tool); });
-  $('md-pencil').onclick=()=>{
-    const open=$('chart-card').classList.toggle('md-draw');
-    $('md-pencil').setAttribute('aria-expanded',String(open));
-    if(!open && lwReady)MyChart.setTool('cross');
-  };
-  $('dtools').querySelector('[data-tool=cross]').classList.add('on');
   // Профиль объёма: включён по умолчанию, выбор запоминаем
   const vpOn = () => load('monvy-vp') !== '0';
   $('vpb').setAttribute('aria-pressed', vpOn());
@@ -2052,7 +2033,7 @@ body,body::before{background:#000}
     new TradingView.widget({
       container_id: 'tv', autosize: true, symbol: current.symbol,
       interval: TVI[tf] || '15', timezone: 'Asia/Tashkent',
-      theme: 'dark', style: '1', locale: 'ru', toolbar_bg: '#000000',
+      theme: MonvyTheme.light ? 'light' : 'dark', style: '1', locale: 'ru', toolbar_bg: MonvyTheme.color('#000000'),
       enable_publishing: false, allow_symbol_change: false, withdateranges: false,
       hide_side_toolbar: false, details: false, save_image: false,
       studies: ['Volume@tv-basicstudies'],
@@ -2083,10 +2064,8 @@ body,body::before{background:#000}
     $('lw').hidden = !own; $('tv').hidden = own; $('wait').hidden = true;
     $('chart-card').classList.toggle('own', own);
     $('chart-card').classList.toggle('deriv', chartSymbol()==='XAUUSD');
-    $('md-pencil').hidden=!own;
-    if (!own) { $('chart-card').classList.remove('md-draw'); $('md-pencil').setAttribute('aria-expanded','false'); }
     $('tools').hidden = false; $('vpb').hidden = !own; $('dayb').hidden = !own;
-    $('strip').hidden = true; $('legend').hidden = !own; $('dtools').hidden = !own; $('auto').hidden = true;
+    $('strip').hidden = true; $('legend').hidden = !own; $('auto').hidden = true;
     paneShow(ana);
     $('aib').hidden = !ana;
     $('idea').hidden = true;

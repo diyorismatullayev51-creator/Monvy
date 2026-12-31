@@ -15,7 +15,7 @@
     buy: '#4cc3e6', sell: '#ec4d82', buyM: 'rgba(76,195,230,.32)', sellM: 'rgba(236,77,130,.32)', poc: '#e8c547', abs: '#8b6cff',
     va: 'rgba(255,255,255,.055)', vaEdge: 'rgba(220,222,228,.55)' };
   const $ = id => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+  const cv = $('cv'), ctx = MonvyTheme.canvas(cv.getContext('2d')), stage = $('stage');
   const DAY = 864e5, M1 = 6e4;
 
   // ---------- состояние ----------
@@ -455,7 +455,6 @@
     ctx.restore();
 
     if (show.vp) drawProfile(now);
-    drawPens();
 
     // последняя цена
     if (lastPx !== null) {
@@ -669,49 +668,6 @@
     const now = performance.now(), v = dx / Math.max(8, now - lastMove.t) * 16;
     vel = Math.max(-25, Math.min(25, vel * 0.5 + 0.5 * v)); lastMove = { x: p.x, t: now };
   }
-  // Drawings are attached to actual bar times, never synthetic prices in a data gap.
-  let mode='', firstPoint=null;
-  const validPoint=p=>Number.isFinite(p?.t)&&Number.isFinite(p?.p);
-  const cached=read('marks');
-  const marks=Array.isArray(cached)?cached.filter(m=>validPoint(m?.a)&&validPoint(m?.b)).slice(-60):[];
-  function setPen(next){
-    mode=next;firstPoint=null;lastTap=0;vel=0;fly=null;
-    for(const b of document.querySelectorAll('[data-pen]'))b.setAttribute('aria-pressed',String(b.dataset.pen===mode));
-    $('md-tip').textContent=mode?'Выберите первую точку':'';
-    req();
-  }
-  function mark(p) {
-    if(p.x<0 || p.x>=plotW() || p.y<0 || p.y>=plotH())return;
-    const b=bars[Math.round(view.right-.5-(plotW()-p.x)/view.bw)];
-    if(!b)return;
-    const point={t:b.t,p:P(p.y)};
-    if(!firstPoint){firstPoint=point;$('md-tip').textContent='Выберите вторую точку';req();return;}
-    marks.push({a:firstPoint,b:point,mode});
-    if(marks.length>60)marks.shift();
-    store('marks',marks);setPen('');
-  }
-  function drawPens(){
-    if(!marks.length&&!firstPoint)return;
-    const point=q=>{
-      const t=Math.floor(q.t/(tf*M1))*(tf*M1);
-      const i=bars.findIndex(b=>b.t===t);
-      return i<0?null:[X(i),Y(q.p)];
-    };
-    ctx.save();ctx.beginPath();ctx.rect(0,0,plotW(),plotH());ctx.clip();
-    ctx.strokeStyle='#ba9cff';ctx.lineWidth=1.6;ctx.fillStyle='rgba(167,139,250,.16)';
-    for(const m of marks){
-      const a=point(m.a),b=point(m.b);if(!a||!b)continue;
-      if(m.mode==='zone'){
-        const w=b[0]-a[0],h=b[1]-a[1];
-        ctx.fillRect(...a,w,h);ctx.strokeRect(...a,w,h);
-      }else{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
-    }
-    const start=firstPoint&&point(firstPoint);
-    if(start){ctx.beginPath();ctx.arc(...start,4,0,2*Math.PI);ctx.stroke();}
-    ctx.restore();
-  }
-  for(const b of document.querySelectorAll('[data-pen]'))b.onclick=()=>setPen(mode===b.dataset.pen?'':b.dataset.pen);
-  $('md-undo').onclick=()=>{if(!mode){marks.pop();store('marks',marks);}setPen('');};
   $('md-full').onclick=()=>{
     const full=document.body.classList.toggle('md-focus');
     $('md-full').textContent=full?'Свернуть':'Развернуть';
@@ -721,13 +677,12 @@
   };
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
-      if(mode)setPen('');else if(document.body.classList.contains('md-focus'))$('md-full').click();
+      if(document.body.classList.contains('md-focus'))$('md-full').click();
     }
   });
   function endPan(p) {
     if (!g || g.mode !== 'pan') { g = null; return; }
     if (performance.now() - lastMove.t > 60 || Math.abs(vel) < 3) vel = 0;   // медленное движение — без инерции
-    if(!g.moved&&mode){g=null;mark(p);return;}
     if (!g.moved) {
       const now = performance.now();
       if (now - lastTap < 320) { lastTap = 0; vel = 0; if (p.x > plotW()) resetY(); else zoomAt(p.x); } else lastTap = now;
@@ -788,7 +743,7 @@
     const b = e.target.closest('button'); if (!b) return;
     $('tfs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     store('width.'+tf,view.bw);
-    tf = +b.dataset.tf;store('tf',tf);setPen('');fpCache.clear();profDisp.clear();
+    tf = +b.dataset.tf;store('tf',tf);fpCache.clear();profDisp.clear();
     view.bw = cryptoPair ? Math.max(5, Math.min(14, plotW() / 55)) : Math.max(7, Math.min(24, plotW() / (Math.ceil(130/tf)+4)));
     restoreWidth();rebuild(false); yInit = false; resetY();
   });
