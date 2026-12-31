@@ -990,47 +990,53 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         <script>
         (()=>{
           const section=document.getElementById('private-analyst'), form=document.getElementById('analyst-host');
-          
           const key='monvy.ai.host.v1';
           let address='';
           try{address=localStorage.getItem(key)||'';}catch{}
           const valid=s=>/^https:\/\/monvy-private\.[a-z0-9-]+\.workers\.dev$/.test(s);
           let box=null;
-          const page=section.closest('.page'), view=window.visualViewport;
-          let from='#home';
-          addEventListener('hashchange',e=>{const old=new URL(e.oldURL).hash;if(location.hash==='#bot'&&old!=='#bot')from=old||'#home';});
+          const page=section.closest('.page'), main=section.closest('.main'), view=window.visualViewport;
           // Вкладка сразу открывает чат. При уходе он прячется, а не закрывается: переписка остаётся до закрытия приложения
-          function mount(){section.hidden=valid(address);if(!page.hidden&&section.hidden)show();else hide();}
-          // Клавиатура айфона уменьшает видимую область: чат занимает её целиком, и строка ввода остаётся на виду
-          function fit(){if(box&&!box.hidden&&view&&view.scale===1){box.style.top=view.offsetTop+'px';box.style.height=view.height+'px';box.style.paddingBottom=view.height<innerHeight-100?'0':'env(safe-area-inset-bottom)';}}
+          function mount(){
+            const off=document.getElementById('analyst-off');if(off){off.hidden=!valid(address);off.onclick=disconnect;}
+            section.hidden=valid(address);if(!page.hidden&&section.hidden)show();else hide();
+          }
+          // На телефоне чат стоит над нижней панелью, а с клавиатурой занимает всю видимую область. На компьютере меню и шапка остаются
+          function fit(){
+            if(!box||box.hidden||view&&view.scale!==1)return;
+            const tabs=document.getElementById('tabbar'),st=box.style;
+            if(tabs?.offsetHeight){
+              const high=view?view.height:innerHeight;
+              st.left='0';st.width='100%';st.top=(view?view.offsetTop:0)+'px';st.height=high+'px';
+              st.paddingBottom=high<innerHeight-100?'0':innerHeight-tabs.getBoundingClientRect().top+'px';
+            }else{
+              const m=main.getBoundingClientRect(),top=Math.max(0,main.querySelector('.bar').getBoundingClientRect().bottom);
+              st.left=m.left+'px';st.width=m.width+'px';st.top=top+'px';st.height=innerHeight-top+'px';st.paddingBottom='0';
+            }
+          }
           function hide(){
             if(!box||box.hidden)return;
             box.hidden=true;box.style.display='none';document.documentElement.style.overflow='';
-            view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);removeEventListener('keydown',esc);
+            view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);size.disconnect();
           }
-          const leave=()=>{location.hash=from;};
-          function esc(e){if(e.key==='Escape')leave();}
+          const size=new ResizeObserver(fit);
+          function disconnect(){
+            if(!confirm('Отключить Monvy AI на этом устройстве? Адрес сервиса придётся ввести снова.'))return;
+            hide();box?.remove();box=null;address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();
+          }
           function show(){
             if(!box)build();else if(!box.hidden)return;
             box.hidden=false;box.style.display='flex';document.documentElement.style.overflow='hidden';
-            view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);addEventListener('keydown',esc);fit();
+            view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);size.observe(main);fit();
           }
           function build(){
             const light=window.MonvyTheme?.light!==false;
-            box=document.createElement('div');box.hidden=true;box.id='analyst-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Monvy AI');
-            box.style.cssText='position:fixed;z-index:300;left:0;top:0;width:100%;height:100%;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:'+(light?'#f5f5f7':'#000');
-            const bar=document.createElement('div'),x=document.createElement('button'),off=document.createElement('button');
-            bar.style.cssText='display:flex;justify-content:space-between';x.type=off.type='button';x.textContent='‹ Назад';off.textContent='⋯';off.setAttribute('aria-label','Отключить сервис');
-            x.style.cssText=off.style.cssText='min-height:44px;padding:0 18px;font-size:16px;font-weight:600;background:none;color:'+(light?'#2f5fe0':'#8fadff');
-            x.onclick=leave;
-            off.onclick=()=>{
-              if(!confirm('Отключить Monvy AI на этом устройстве? Адрес сервиса придётся ввести снова.'))return;
-              hide();box.remove();box=null;address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();
-            };
+            box=document.createElement('div');box.hidden=true;box.id='analyst-box';
+            box.style.cssText='position:fixed;z-index:19;left:0;top:0;width:100%;height:100%;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);background:'+(light?'#f5f5f7':'#000');
             const frame=document.createElement('iframe');
             frame.title='Личный аналитик Monvy';frame.src=address+(light?'#light':'#dark');frame.referrerPolicy='no-referrer';
             frame.style.cssText='flex:1;min-height:0;width:100%;border:0;background:none';
-            bar.append(x,off);box.append(bar,frame);document.body.append(box);
+            box.append(frame);document.body.append(box);
           }
           form.onsubmit=e=>{
             e.preventDefault();
@@ -1038,7 +1044,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             if(!valid(url))return alert('Используй адрес своего Worker monvy-private на workers.dev');
             address=url;try{localStorage.setItem(key,url);}catch{}mount();
           };
-          mount();
+          mount();document.addEventListener('DOMContentLoaded',mount);
           new MutationObserver(mount).observe(page,{attributes:true,attributeFilter:['hidden']});
         })();
         </script>
@@ -1294,7 +1300,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p id="mall-msg" role="status"></p></div>
 
         <h2 class="cap out"><span>Поддержка</span></h2>
-        <div class="card list"><button type="button" id="mp-help-open"><i class="tile t8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg></i><b>Как работает бот</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="card list"><button hidden type="button" id="analyst-off" style="padding-left:0;padding-right:0"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M7 6.5a8 8 0 1 0 10 0"/></svg></i><b>Отключить Monvy AI</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" id="mp-help-open"><i class="tile t8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg></i><b>Как работает бот</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <a href="https://github.com/diyorismatullayev51-creator/Monvy" target="_blank" rel="noopener"><i class="tile t5"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></i><b>О приложении</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
         <p class="ver">Monvy 2.0</p>
       </div>
