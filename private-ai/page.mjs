@@ -88,10 +88,22 @@ function add(t,me=false){
  const node=document.createElement('article');node.textContent=t;if(me)node.className='me';
  const log=el('log');log.append(node);while(log.children.length>20)log.firstChild.remove();talk(true);down();return node;
 }
+// Короткая сводка вместо сырого JSON
+function facts(d){
+ const out=[],names={'XAUUSD Deriv':'Золото','NAS100 Deriv OTC_NDX':'NAS100','BTCUSDT Binance':'BTC','ETHUSDT Binance':'ETH'};
+ for(const [k,name] of Object.entries(names)){const q=d.prices?.[k];out.push(name+': '+(q?q.price+(q.market?' · рынок закрыт':'')+' · '+q.at:'нет цены'));}
+ out.push('Бот: '+(d.bot?d.bot.head+' · '+d.bot.time:'нет свежих данных'));
+ out.push('Важные новости на 48 часов: '+(d.highImpact48h?d.highImpact48h.length||'нет':'нет данных'));
+ out.push('Сигналов бота за 7 дней (до 6 последних): '+(d.journal7d?d.journal7d.length:'нет данных'));
+ const own=(d.missing||[]).filter(x=>x.includes('взято с телефона')).map(x=>x.split(':')[0]),gone=(d.missing||[]).filter(x=>!x.includes('взято с телефона'));
+ if(own.length)out.push('Цена с телефона: '+own.join(', '));
+ if(gone.length)out.push('Не ответили: '+gone.join(', '));
+ return out.join('\\n');
+}
 function show(item,archive){
  const a=add(item.text.replace(/\\*\\*/g,'')),w=document.createElement('span');w.className='when';w.textContent=(archive?'Разбор · ':'')+item.data.timeTashkent;a.prepend(w);
  const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('pre');
- s.textContent='Данные на момент ответа';p.textContent=JSON.stringify(item.data,null,2);
+ s.textContent='Данные на момент ответа';p.textContent=facts(item.data);
  d.append(s,p);a.append(d);
 }
 // Цены прямо с телефона: пригодятся, если биржа не пускает сервер
@@ -99,7 +111,9 @@ const coin=s=>fetch('https://data-api.binance.vision/api/v3/aggTrades?limit=1&sy
 const deriv=symbol=>new Promise(done=>{
  let ws;const end=v=>{clearTimeout(timer);done(v);try{ws.close();}catch{}},timer=setTimeout(()=>end(null),3500);
  try{ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');ws.onopen=()=>ws.send(JSON.stringify({ticks:symbol,subscribe:1}));ws.onerror=()=>end(null);
- ws.onmessage=e=>{try{const j=JSON.parse(e.data);end(j.tick?.symbol===symbol?{t:j.tick.epoch*1000,p:j.tick.quote}:null);}catch{end(null);}};}catch{end(null);}
+ ws.onmessage=e=>{try{const j=JSON.parse(e.data);if(j.error?.code==='MarketIsClosed'&&j.echo_req?.ticks)return ws.send(JSON.stringify({ticks_history:symbol,style:'ticks',end:'latest',count:1}));
+ if(j.history&&j.echo_req?.ticks_history===symbol)return end({t:j.history.times.at(-1)*1000,p:j.history.prices.at(-1),closed:true});
+ end(j.tick?.symbol===symbol?{t:j.tick.epoch*1000,p:j.tick.quote}:null);}catch{end(null);}};}catch{end(null);}
 });
 async function quotes(){const [XAUUSD,NAS100,BTCUSDT,ETHUSDT]=await Promise.all([deriv('frxXAUUSD'),deriv('OTC_NDX'),coin('BTCUSDT'),coin('ETHUSDT')]);return {XAUUSD,NAS100,BTCUSDT,ETHUSDT};}
 async function run(question){
