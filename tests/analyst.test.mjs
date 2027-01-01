@@ -114,3 +114,22 @@ test('NAS100 is a separate Deriv quote: own symbol, own age, one failed source d
   assert.equal(sent.at(-1).content,'Что по NASDAQ?');
   await worker.scheduled({},env);assert.match(sent.at(-1).content,/NAS100/);
 });
+test('Closed market: the last Deriv price is kept and labelled, only for Deriv pairs and only for a few days',async t=>{
+  const n=Date.now(),h=3600000,env=fixture(),run=env.AI.run;let sent;env.AI.run=async(m,o)=>{sent=o.messages;return run(m,o)};
+  const ws=()=>{const on={};return {accept(){},close(){},addEventListener(k,f){on[k]=f},send(d){const q=JSON.parse(d);
+    if(q.ticks)return on.message({data:JSON.stringify({echo_req:q,error:{code:'MarketIsClosed'}})});
+    on.message({data:JSON.stringify({echo_req:q,history:{times:[Math.floor((n-5*h)/1000)],prices:[q.ticks_history==='OTC_NDX'?27260:3577.5]}})});}}};
+  let open=true;t.mock.method(globalThis,'fetch',async url=>url.includes('derivws')&&open?{status:101,webSocket:ws()}:new Response('',{status:429}));
+  const chat=async quotes=>(await (await worker.fetch(new Request(site+'/chat',{method:'POST',headers:{origin:site,authorization:'Bearer '+key},body:JSON.stringify({question:'Что по золоту?',quotes})}),env)).json()).data;
+  let d=await chat(null);assert.equal(d.prices['XAUUSD Deriv'].price,3577.5);assert.equal(d.prices['XAUUSD Deriv'].market,'закрыт');assert.equal(d.prices['NAS100 Deriv OTC_NDX'].price,27260);
+  open=false;d=await chat({XAUUSD:{p:3577,t:n-5*h,closed:true},NAS100:{p:27000,t:n-7*24*h,closed:true},BTCUSDT:{p:49000,t:n-5*h,closed:true}});
+  assert.equal(d.prices['XAUUSD Deriv'].market,'закрыт');assert.equal(d.prices['NAS100 Deriv OTC_NDX'],null);assert.equal(d.prices['BTCUSDT Binance'],null);
+  assert.ok(d.missing.includes('XAUUSD: HTTP 429, взято с телефона'));assert.match(JSON.stringify(sent),/закрыт/);
+  d=await chat({XAUUSD:{p:3577,t:n-5*h},ETHUSDT:{p:1600,t:n}});assert.equal(d.prices['XAUUSD Deriv'],null);
+});
+test('The page script is valid and shows a readable summary instead of raw data',async()=>{
+  const html=await (await worker.fetch(new Request(site+'/'),fixture())).text(),js=html.match(/<script>([\s\S]*)<\/script>/)[1];
+  new Function(js);const facts=new Function(js.match(/function facts\(d\)\{[\s\S]*?\n\}/)[0]+';return facts')();
+  const s=facts({prices:{'XAUUSD Deriv':{price:3577.76,at:'2027-01-01 08:59',market:'закрыт'}},bot:null,highImpact48h:[],journal7d:[{}],missing:['XAUUSD: HTTP 429, взято с телефона','NAS100: HTTP 429']});
+  assert.match(s,/Золото: 3577.76 · рынок закрыт · 2027-01-01 08:59\n/);assert.match(s,/NAS100: нет цены/);assert.match(s,/Цена с телефона: XAUUSD/);assert.match(s,/Не ответили: NAS100/);assert.doesNotMatch(s,/[{}]|null|undefined/);
+});
