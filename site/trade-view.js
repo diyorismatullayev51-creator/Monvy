@@ -58,15 +58,18 @@ window.TradeView = (() => {
     if (t.basis) {
       showBasis('Основа для входа', [], 'Считаю по свечам…');
       t.basis().then(L => { if (my !== turn) return;
-        if (L) showBasis('Основа для входа', L, 'Восстановлено по свечам Binance: по правилам бота вход получается тот же.');
+        if (L) showBasis('Основа для входа', L, `Восстановлено по свечам ${t.src === 'deriv' ? 'Deriv' : 'Binance'}: по правилам бота вход получается тот же.`);
         else showBasis('Основа для входа', [{ ok: null, text: t.note }], 'Точную причину восстановить не вышло: пересчёт не совпал со сделкой. Это запись из журнала.');
       }).catch(() => { if (my === turn) showBasis('Основа для входа', [{ ok: null, text: t.note }], 'Не удалось загрузить свечи для пересчёта. Это запись из журнала.'); });
     }
     let bars;
     try {
+      if (t.src === 'deriv') bars = (await GoldFeed.candles(tf, 1000, 'frxXAUUSD', { start: Math.floor(t.fill / 1000) - 30 * step, end: Math.min(Math.floor(Date.now() / 1000), Math.floor(end / 1000) + 20 * step) })).map(k => ({ time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
+      else {
       const r = await fetch(`${REST}/klines?symbol=${t.bn}&interval=${tf}&startTime=${t.fill - 30 * step * 1000}&endTime=${end + 20 * step * 1000}&limit=1000`);
       if (!r.ok) throw new Error(r.status);
       bars = (await r.json()).map(k => ({ time: k[0] / 1000 + TZ, open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
+      }
       if (!bars.length || !window.LightweightCharts) throw new Error('пусто');
     } catch (e) { if (my === turn) $('tvt-msg').textContent = 'Не удалось загрузить свечи. Закрой и открой ещё раз.'; return; }
     if (my !== turn) return;
@@ -96,7 +99,7 @@ window.TradeView = (() => {
     const g = good ? t.money(b.price - t.entry) : '';
     $('tvt-why').textContent = t.manual ? '' : t.res === 'be' ? (g ? `Сделка была в плюсе до ${g} (${f(b.price)}), потом цена вернулась ко входу. Стоп уже стоял на входе, поэтому 0 $.` : 'Цена вернулась ко входу. Стоп уже стоял на входе, поэтому 0 $.')
       : t.res === 'sl' && g ? `До стопа сделка была в плюсе до ${g} (${f(b.price)}).` : !t.target ? 'Фиксированного тейка нет, выход по сигналу.' : '';
-    $('tvt-src').textContent = `Свечи бота ${tf} · Binance ${t.bn} · время Ташкента. На Deriv и в MT5 цены немного другие.`;
+    $('tvt-src').textContent = t.src === 'deriv' ? `Свечи бота ${tf} · Deriv XAUUSD · время Ташкента. В MT5 цены немного другие.` : `Свечи бота ${tf} · Binance ${t.bn} · время Ташкента. На Deriv и в MT5 цены немного другие.`;
   }
   // Идея: чего ждёт стратегия. Бокс бледный и стоит справа от последней свечи, потому что сделки ещё нет
   function idea(t) {
@@ -104,7 +107,7 @@ window.TradeView = (() => {
     $('tvt-title').textContent = `${t.title} · идея, не сделка`; $('tvt-sum').textContent = 'Стратегия ждёт условия для входа'; $('tvt-out').textContent = ''; $('tvt-why').textContent = '';
     $('tvt-msg').hidden = !!window.LightweightCharts; $('tvt-msg').textContent = 'Не удалось загрузить график. Проверьте интернет.';
     $('tv-trade').showModal(); showBasis('Чего ждёт бот', t.lines);
-    $('tvt-src').textContent = `Свечи бота ${t.tf} · Binance PAXGUSDT · время Ташкента. На Deriv и в MT5 цены немного другие.` + (t.plan ? ' Вход и стоп примерные: точные будут после закрытия свечи.' : '');
+    $('tvt-src').textContent = (t.src === 'deriv' ? `Свечи бота ${t.tf} · Deriv XAUUSD · время Ташкента. В MT5 цены немного другие.` : `Свечи бота ${t.tf} · Binance PAXGUSDT · время Ташкента. На Deriv и в MT5 цены немного другие.`) + (t.plan ? ' Вход и стоп примерные: точные будут после закрытия свечи.' : '');
     if (!window.LightweightCharts) return;
     build();
     const bars = t.bars.map(c => ({ time: c.t / 1000 + TZ, open: c.open, high: c.high, low: c.low, close: c.close })), last = bars[bars.length - 1].time, p = t.plan;

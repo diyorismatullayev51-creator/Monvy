@@ -1600,7 +1600,9 @@ window.MyChart = (() => {
   }
   async function syncPos() {
     if (!pos || !candles || !data.length || !isGold()) { posOff = 0; posReady = false; return drawPos(); }
-    if (sym === 'PAXGUSDT') { posOff = 0; posReady = true; }
+    // Сделка BANK ENTRY записана в ценах Deriv: на графике Deriv сдвиг не нужен, на запасном PAXG берём разницу с живой ценой Deriv
+    if (pos.src === 'deriv') { const q = +GoldFeed.state.value; if (sym === 'XAUUSD') { posOff = 0; posReady = true; } else if (q > 0) { posOff = data[data.length - 1].close - q; posReady = true; } }
+    else if (sym === 'PAXGUSDT') { posOff = 0; posReady = true; }
     else try { const r = await getJson(`${REST}/ticker/price?symbol=PAXGUSDT`, 8000); posOff = data[data.length - 1].close - +r.price; posReady = true; } catch (e) { /* оставляем прошлый сдвиг */ }
     drawPos(); redraw();
   }
