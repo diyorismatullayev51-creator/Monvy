@@ -99,7 +99,8 @@ window.GoldFeed = (() => {
     // The oldest minute may be truncated at the provider's page boundary.
     return rows.length>1 ? rows.slice(1) : rows;
   }
-  function candles(tf,count,symbol='frxXAUUSD') {
+  // range = {start,end} в секундах: кусок истории вместо последних свечей
+  function candles(tf,count,symbol='frxXAUUSD',range) {
     const week=tf==='1w', granularity=({ '1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':86400 })[tf];
     return new Promise((resolve,reject)=>{
       const ws=new WebSocket(url);
@@ -109,7 +110,7 @@ window.GoldFeed = (() => {
         if(rows?.length) resolve(rows); else reject(new Error('Deriv history unavailable'));
       }
       ws.onclose=()=>finish(null);
-      ws.onopen=()=>ws.send(JSON.stringify({ticks_history:symbol,style:'candles',end:'latest',
+      ws.onopen=()=>ws.send(JSON.stringify({ticks_history:symbol,style:'candles',end:range?range.end:'latest',...(range?{start:range.start}:{}),
         adjust_start_time:1,count:week?2000:count,granularity}));
       ws.onmessage=e=>{
         try {

@@ -1,4 +1,4 @@
-/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js
+/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js; BANK ENTRY — общий файл bank-rule.js
    (сверку с ними делает tests/why.test.cjs). Только показ: в журнал, сделки и работу бота ничего не пишет. */
 (root => {
   'use strict';
@@ -7,6 +7,7 @@
   const HTF = { '1m': '1h', '5m': '4h', '15m': '4h' }, HTF_NAME = { '1h': '1ч', '4h': '4ч' };
   const marketClosed = ms => { const d = new Date(ms), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); };
   const f = v => (+v).toFixed(2);
+  const BR = typeof require === 'function' && typeof module !== 'undefined' ? require('./bank-rule.js') : root.BankRule;
 
   // ── Свечи ──
   const bar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], n: +k[8], buy: +k[9] });
@@ -119,6 +120,10 @@
   // Основа для входа: пересчитываем правило по тем же свечам. Не сошлось со сделкой — честно возвращаем null
   async function basis(ev, bn = 'PAXGUSDT') {
     const at = Date.parse(ev.at), t = ev.trade, d = t.side === 'BUY' ? 1 : -1, near = (a, b) => Math.abs(a - b) < .02;
+    if (ev.origin === 'bank') {
+      const b = await bankHours(at, at + 9e5), i = b.findIndex(x => x.t === at) - 1, s = i > 0 && BR.signal(b, i);
+      return s && s.d === d && near(s.entry, t.entry) ? bankWhy(b, i, s) : null;
+    }
     if (ev.h4) {
       const h1 = (await history()).filter(x => x.t <= at), b = ev.tf === '4h' ? toH4(h1) : toH1(h1), i = b.findIndex(x => x.start === at) - 1;
       if (i < 210) return null;
@@ -132,6 +137,29 @@
     for (const tf of ev.tf ? [ev.tf] : ['15m', '5m']) { const r = HTF[tf] && await ictBasis(ev, tf, bn); if (r) return r; }
     return null;
   }
+
+  // ── BANK ENTRY: цены Deriv XAUUSD ──
+  async function bankHours(at, to) {
+    const D = 864e5, rows = await root.GoldFeed.candles('15m', 1400, 'frxXAUUSD', { start: Math.floor((at - 12 * D) / D) * D / 1000, end: Math.floor(Math.min(to, Date.now()) / 1000) });
+    return BR.hours(rows.map(k => ({ t: k[0], open: k[1], high: k[2], low: k[3], close: k[4] })));
+  }
+  const way = (name, x) => x && x.d ? info(x.d > 0 ? `${name}: вверх` : `${name}: вниз`) : info(`${name}: без направления`);
+  function bankWhy(b, i, s) {
+    const x = b[i], up = s.d > 0;
+    return [ok(up ? 'Прошлый день и последняя 4h закрылись вверх' : 'Прошлый день и последняя 4h закрылись вниз'),
+      ok(up ? `Свеча 1h проколола минимум прошлого часа ${f(s.level)} и закрылась выше: ${f(x.close)}` : `Свеча 1h проколола максимум прошлого часа ${f(s.level)} и закрылась ниже: ${f(x.close)}`),
+      info('Стоп 45 пипсов, тейк 90 пипсов')];
+  }
+  function bankWait(all, now) {
+    const b = all.filter(x => x.t + BR.H1 <= now), i = b.length - 1;
+    if (i < 1) return bankNone();
+    const z = BR.bias(b, i), q = b[i], px = all[all.length - 1].close, base = { kind: 'bank', src: 'deriv', tf: '1h', bars: all.slice(-90), price: px, plan: null, levels: [] };
+    const top = [way('Прошлый день', z.d1), way('Последняя 4h', z.h4)];
+    if (!z.d) return { ...base, lines: [...top, no('Ждём, когда день и 4h смотрят в одну сторону')] };
+    const lv = z.d > 0 ? q.low : q.high;
+    return { ...base, d: z.d, levels: [lv], lines: [...top, no(z.d > 0 ? `Для BUY: прокол ${f(lv)} и закрытие часа выше` : `Для SELL: прокол ${f(lv)} и закрытие часа ниже`), info('Стоп 45 пипсов, тейк 90 пипсов')] };
+  }
+  const bankNone = () => ({ kind: 'bank', src: 'deriv', tf: '1h', bars: null, plan: null, levels: [], lines: [info('Нет свечей Deriv. Попробую ещё раз через минуту.')] });
 
   // ── Чего стратегии ждут сейчас ──
   function wait(kind, all, tf, now) {
@@ -156,11 +184,12 @@
     return { ...base, d, lines: L, levels: [fresh(q.H) && d <= 0 && q.H.v, fresh(q.L) && d >= 0 && q.L.v].filter(Boolean) };
   }
   async function ideas(now = Date.now()) {
+    const bank = root.GoldFeed ? bankHours(now, now).then(b => bankWait(b, now)).catch(bankNone) : bankNone();
     const h1 = (await history(now)).filter(x => x.t <= now), a = toH1(h1), h4 = toH4(h1);
     // CVD 1h бот считает по всем часам, включая выходные, как и здесь
-    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now) };
+    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now), bank: await bank };
   }
 
-  const api = { basis, ideas, wait, toH4, toH1, prep, signal, swings, marketClosed };
+  const api = { basis, ideas, wait, bankWait, bankWhy, toH4, toH1, prep, signal, swings, marketClosed };
   if (typeof module !== 'undefined') module.exports = api; else root.Why = api;
 })(typeof window === 'undefined' ? globalThis : window);

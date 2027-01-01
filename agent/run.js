@@ -24,6 +24,7 @@ const { settle, dayPnl, closeDay, lotFor, DAY_TARGET } = require('./outcome.js')
 const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
 const { h4Run } = require('./h4sig.js');
+const { bankRun } = require('./banksig.js');
 const { marketClosed } = require('./market.js');
 const { newsScan } = require('./news.js');
 const { fxQuote } = require('./fxquote.js');
@@ -158,6 +159,9 @@ async function main() {
   // Пробой 20 и CVD по тренду на 4h, EMA 20/100 на 1h (демо, h4sig.js): свои стоп и выход, цель дня их не останавливает. Выключить: MONVY_H4=0
   if (process.env.MONVY_H4 !== '0') try { (await h4Run(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target || 'по сигналу'}`)); }
   catch (e) { console.log('Стратегии 4h и EMA 1h не проверены:', e.message); }
+  // BANK ENTRY 1h по ценам XAUUSD (Deriv), демо, banksig.js: стоп 4.5 $, тейк 9 $, лот 0.01. Выключить: MONVY_BANK=0
+  if (process.env.MONVY_BANK !== '0') try { (await bankRun(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
+  catch (e) { console.log('BANK ENTRY 1h не проверен:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const tail = journal.events.length - 500;                       // открытые сделки 4h могут жить неделями — не теряем их
   journal.events = journal.events.filter((e, i) => i >= tail || (e.h4 && e.result && e.result.res === 'open'));
