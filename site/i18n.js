@@ -294,7 +294,6 @@
     ["Изменить имя", "Change name", "Adı değiştir"],
     ["Ваше имя", "Your name", "Adınız"],
     ["Сделок в журнале", "Trades in the journal", "Günlükteki işlem"],
-    ["Баланс демо", "Demo balance", "Demo bakiyesi"],
     ["Расчёт сделки", "Trade sizing", "İşlem hesabı"],
     ["Поддержка", "Support", "Destek"],
     ["О приложении", "About the app", "Uygulama hakkında"],
