@@ -1,0 +1,18 @@
+# Включается только вручную: Actions → «Цветок: кнопка» → Run workflow
+name: 'Цветок: кнопка'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: flower-bot
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node flower/send.mjs
+        env:
+          FLOWER_BOT_TOKEN: ${{ secrets.FLOWER_BOT_TOKEN }}
