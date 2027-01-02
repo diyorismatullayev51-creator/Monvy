@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=50"></script>
+<script src="i18n.js?v=51"></script>
 <meta charset="utf-8">
 <script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -1203,8 +1203,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
             <p class="btnote" id="ict-state"></p>
             <p>Бот ждёт, пока цена снимет ликвидность: проколет прошлый максимум или минимум, где стоят чужие стопы. Потом нужен слом структуры (MSS) в сторону тренда 4h и возврат в зону FVG. Там бот и входит.</p>
-            <p>Фильтры: BUY только выше DVWAP дня и не дороже POC, SELL наоборот.</p>
-            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>15m</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду 4h</dd></div><div><dt>Вход</dt><dd>По рынку в зоне FVG или лимитом, ждёт 6 часов</dd></div><div><dt>Стоп</dt><dd>За краем прокола, до 150 пипсов</dd></div><div><dt>Тейк</dt><dd>Ближайшая ликвидность, от 1R</dd></div><div><dt>Лот</dt><dd>0.02, при широком стопе 0.01</dd></div><div><dt>Защита</dt><dd>Безубыток после 1.5R. При +40 $ за день новых входов нет</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
+            <p>Фильтры: BUY только выше средней цены дня (DVWAP) и не дороже POC, то есть цены, где рынок стоял дольше всего. SELL наоборот.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>15m</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду 4h</dd></div><div><dt>Вход</dt><dd>По рынку в зоне FVG или лимитом, ждёт 6 часов</dd></div><div><dt>Стоп</dt><dd>За краем прокола, до 150 пипсов</dd></div><div><dt>Тейк</dt><dd>Ближайшая ликвидность, от 1R</dd></div><div><dt>Лот</dt><dd>0.02, при широком стопе 0.01</dd></div><div><dt>Защита</dt><dd>Безубыток после 1.5R. При +40 $ за день новых входов нет</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">2</i><span><b>CVD-дивергенция 1h</b><small data-st="cvd1h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
@@ -1223,13 +1223,13 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="brk" role="switch" aria-checked="true" aria-label="Пробой 4h"></button></div>
             <p class="btnote" data-tgs="brk"></p>
             <p>Бот ловит начало сильного движения. Свеча 4h закрылась выше максимума 20 прошлых свечей, и тренд EMA200 вверх: BUY. Закрылась ниже их минимума, и тренд вниз: SELL.</p>
-            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>4h</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду EMA200</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 4h</dd></div><div><dt>Стоп</dt><dd>2 ATR</dd></div><div><dt>Тейк</dt><dd>Фиксированного нет</dd></div><div><dt>Выход</dt><dd>4h закрылась за 20 свечами в обратную сторону</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>4h</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду EMA200</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 4h</dd></div><div><dt>Стоп</dt><dd>2 ATR</dd></div><div><dt>Тейк</dt><dd>Фиксированного нет</dd></div><div><dt>Выход</dt><dd>4h закрылась за 20 свечами в обратную сторону</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">5</i><span><b>EMA 1h</b><small data-st="ema"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="ema" role="switch" aria-checked="true" aria-label="EMA 1h"></button></div>
             <p class="btnote" data-tgs="ema"></p>
             <p>Бот идёт за трендом по двум средним. EMA20 пересекла EMA100 вверх: BUY. Пересекла вниз: SELL. Сделку держит, пока средние не пересекутся обратно.</p>
-            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>1h</dd></div><div><dt>Направление</dt><dd>BUY и SELL</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 1h</dd></div><div><dt>Стоп</dt><dd>3 ATR</dd></div><div><dt>Тейк</dt><dd>Фиксированного нет</dd></div><div><dt>Выход</dt><dd>Обратное пересечение EMA</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>1h</dd></div><div><dt>Направление</dt><dd>BUY и SELL</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 1h</dd></div><div><dt>Стоп</dt><dd>3 ATR</dd></div><div><dt>Тейк</dt><dd>Фиксированного нет</dd></div><div><dt>Выход</dt><dd>Обратное пересечение EMA</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">6</i><span><b>BANK ENTRY</b><small data-st="bank"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="bank" role="switch" aria-checked="true" aria-label="BANK ENTRY"></button></div>
@@ -1479,10 +1479,11 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="chart.js?v=64"></script>
 <script src="trade-view.js?v=4"></script>
 <script src="bank-rule.js?v=1"></script>
+<script src="gold-bars.js?v=1"></script>
 <script src="liq-rule.js?v=1"></script>
 <script src="mss-rule.js?v=1"></script>
 <script src="em-rule.js?v=1"></script>
-<script src="why.js?v=5"></script>
+<script src="why.js?v=6"></script>
 <script src="move.js?v=5"></script>
 <script src="nas-demo.js?v=2"></script>
 
@@ -2129,7 +2130,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const tz = dBoth;
   const safeTrade = t => t && { side: t.side === 'BUY' ? 'BUY' : 'SELL', entry: +t.entry, stop: +t.stop, target: +t.target, stopPips: +t.stopPips, targetPips: +t.targetPips, rr: +t.rr };
   const tpTxt = t => t.target ? fmt(t.target) : 'по сигналу';   // у пробоя 4h и EMA 1h фиксированного тейка нет
-  // BANK ENTRY считается по XAUUSD Deriv, остальные сделки по золоту — по PAXG: прибыль открытой сделки берём по её же источнику
+  // Почти все стратегии считаются по XAUUSD Deriv, CVD и старые сделки — по Binance: прибыль открытой сделки берём по её же источнику
   const isBank = e => !!e && e.src === 'deriv';
   const pxOf = e => isBank(e) ? (GoldFeed.state.kind === 'live' ? +GoldFeed.state.value : 0) : sgPx[SYMS[symOf(e)].bn];
   const etl = t => `<div class="etl"><div><small>Вход</small><b>${fmt(t.entry)}</b></div><div><small>TP</small><b>${tpTxt(t)}</b></div><div><small>SL</small><b>${fmt(t.stop)}</b></div></div>`;
@@ -2368,7 +2369,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       } else lines = [{ ok: null, text: k !== 'ict' && ideaErr ? 'Не удалось загрузить свечи. Попробую ещё раз через минуту.' : 'Считаю…' }];
       return `<button type="button" class="sidea" data-idea="${k}"><span class="top"><b>${name}</b>${sd ? `<span class="sbadge ${sd.toLowerCase()}">${sd}</span>` : ''}<span class="st${on ? ' on' : ''}">${st}</span></span>${lv ? `<span class="lv">${lv}</span>` : ''}${whyList(lines)}<span class="go">Показать на графике ›</span></button>`;
     }).join('');
-    $('idea-src').textContent = 'ICT, CVD, пробой и EMA бот считает по золоту Binance, а BANK ENTRY, ICT Liquidity и MSS по Deriv XAUUSD. В MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
+    $('idea-src').textContent = 'CVD бот считает по золоту Binance, остальные стратегии по XAUUSD Deriv. В MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
   }
   $('ideas-now').addEventListener('click', e => {
     const b = e.target.closest('[data-idea]'); if (!b) return;
@@ -2468,7 +2469,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
       $('ov-body').innerHTML = `<span class="bigside ${t.side.toLowerCase()}">${t.side === 'BUY' ? '↗ BUY' : '↘ SELL'}</span>` + (t.entry ? etl(t) : '') +
-        `<p class="hsub" style="margin:8px 0 0">Цены Binance. Для MT5: стоп ${t.stopPips}п, тейк ${t.targetPips}п от входа.</p>`;
+        `<p class="hsub" style="margin:8px 0 0">Цены бота. Для MT5: стоп ${t.stopPips}п, тейк ${t.targetPips}п от входа.</p>`;
     } else {
       $('ov-body').innerHTML = `<p class="sig-empty" style="padding:4px 0">${escH(last ? last.head : 'Агент ещё не присылал данных.')}</p>` +
         (lastSig ? `<p class="hsub" style="margin:0">Последний сигнал: ${escH(tz(lastSig.at))} · ${safeTrade(lastSig.trade).side}</p>` : '');

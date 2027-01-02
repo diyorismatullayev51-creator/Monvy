@@ -10,6 +10,7 @@
   const BR = typeof require === 'function' && typeof module !== 'undefined' ? require('./bank-rule.js') : root.BankRule;
   const LR = typeof require === 'function' && typeof module !== 'undefined' ? require('./liq-rule.js') : root.LiqRule;
   const MR = typeof require === 'function' && typeof module !== 'undefined' ? require('./mss-rule.js') : root.MssRule;
+  const GB = typeof require === 'function' && typeof module !== 'undefined' ? require('./gold-bars.js') : root.GoldBars;
   const ER = typeof require === 'function' && typeof module !== 'undefined' ? require('./em-rule.js') : root.EmRule;
 
   // ── Свечи ──
@@ -33,6 +34,11 @@
     }
     return hist;
   }
+
+  // XAUUSD Deriv: те же окна, что у бота (gold-bars.js). at — момент сделки, to — до какого времени брать цены
+  const dv = async (tf, from, to) => (await root.GoldFeed.candles(tf, 1400, 'frxXAUUSD', { start: from / 1000, end: Math.floor(Math.min(to, Date.now()) / 1000) })).map(k => ({ t: k[0], open: k[1], high: k[2], low: k[3], close: k[4] }));
+  const dvAll = (names, at, to) => Promise.all(names.map(([tf, d]) => dv(tf, GB.from(at, GB.DAYS[d]), to)));
+  async function trendBars(at, to) { const [m15, h4, h1] = await dvAll([['15m', 'm15'], ['4h', 'h4long'], ['1h', 'h1']], at, to); return { h4: GB.join(h4, m15, GB.H4), h1: GB.join(h1, m15, GB.H1) }; }
 
   // ── Правила стратегий ──
   function toH4(h1) {
@@ -113,12 +119,14 @@
       vol: part.reduce((a, x) => a + x.vol, 0), buy: part.reduce((a, x) => a + x.buy, 0) });
     return out;
   }
+  const same = (r, t) => { const x = r && r.trade; return x && (x.dir > 0) === (t.side === 'BUY') && Math.abs(x.entry - t.entry) <= Math.max(.5, t.entry * 1e-4) ? r.checks : null; };
   async function ictBasis(ev, tf, bn) {
-    const at = Date.parse(ev.at), t = ev.trade, end = Math.floor(at / MS[tf]) * MS[tf], h = HTF[tf], hs = tf === '1m' ? '5m' : '15m';
+    const at = Date.parse(ev.at), t = ev.trade;
+    if (ev.src === 'deriv') { const [m15, h4, d1] = await dvAll([['15m', 'm15'], ['4h', 'h4'], ['1d', 'd1']], at, at), x = GB.ict(m15, h4, d1, at); return same(root.ICT.analyze(x.bars, x.htf, x.daily, { htfName: '4H', now: new Date(at), maxStop: 15 }), t); }
+    const end = Math.floor(at / MS[tf]) * MS[tf], h = HTF[tf], hs = tf === '1m' ? '5m' : '15m';
     const [b, big, fine, days, d15] = await Promise.all([get(bn, tf, end - 1000 * MS[tf], end), get(bn, h, end - 500 * MS[h], end), get(bn, hs, Math.floor(at / MS[h]) * MS[h], at), get(bn, '1d', end - 60 * MS['1d'], end), get(bn, '15m', Math.floor(at / 864e5) * 864e5, at)]);
     const r = root.ICT.analyze(b, cut(big, fine, MS[h], at), cut(days, d15, MS['1d'], at), { htfName: ev.origin === 'chart' ? HTF_NAME[h] : '4H', now: new Date(at), ...(bn === 'PAXGUSDT' ? { maxStop: 15 } : {}) });
-    const x = r && r.trade;
-    return x && (x.dir > 0) === (t.side === 'BUY') && Math.abs(x.entry - t.entry) <= Math.max(.5, t.entry * 1e-4) ? r.checks : null;
+    return same(r, t);
   }
   // Основа для входа: пересчитываем правило по тем же свечам. Не сошлось со сделкой — честно возвращаем null
   async function basis(ev, bn = 'PAXGUSDT') {
@@ -140,7 +148,7 @@
       return s && s.d === d && near(s.entry, t.entry) ? emWhy(s) : null;
     }
     if (ev.h4) {
-      const h1 = (await history()).filter(x => x.t <= at), b = ev.tf === '4h' ? toH4(h1) : toH1(h1), i = b.findIndex(x => x.start === at) - 1;
+      const h1 = ev.src === 'deriv' ? null : (await history()).filter(x => x.t <= at), b = h1 ? (ev.tf === '4h' ? toH4(h1) : toH1(h1)) : (await trendBars(at, at + 9e5))[ev.tf === '4h' ? 'h4' : 'h1'], i = b.findIndex(x => x.start === at) - 1;
       if (i < 210) return null;
       const q = prep(b), s = signal(ev.strat, b, q, i);
       return s && s.d === d && near(s.entry, t.entry) ? explain(ev.strat, b, q, i, d) : null;
@@ -149,7 +157,7 @@
       const tf = ev.tf || '1h', b = await get(bn, tf, at - 400 * MS[tf], at), i = b.length - 1, x = swings(b).div[i];
       return x && x.d === d && near(b[i].close, t.entry) ? [...divLines(x, b), info('Стоп за этим экстремумом, тейк 2R')] : null;
     }
-    for (const tf of ev.tf ? [ev.tf] : ['15m', '5m']) { const r = HTF[tf] && await ictBasis(ev, tf, bn); if (r) return r; }
+    for (const tf of ev.tf ? [ev.tf] : ev.src === 'deriv' ? ['15m'] : ['15m', '5m']) { const r = HTF[tf] && await ictBasis(ev, tf, bn); if (r) return r; }
     return null;
   }
 
@@ -229,7 +237,7 @@
   // ── Чего стратегии ждут сейчас ──
   function wait(kind, all, tf, now) {
     const b = all.filter(x => x.t + MS[tf] <= now), i = b.length - 1, q = prep(b), px = all[all.length - 1].close;
-    const base = { kind, tf, bars: all.slice(-90), price: px, plan: null, levels: [] };
+    const base = { kind, src: kind === 'cvd' ? 'binance' : 'deriv', tf, bars: all.slice(-90), price: px, plan: null, levels: [] };
     if (kind === 'brk') {
       const c = chan(b, b.length, 20), d = trend(b, q, i);
       if (!d) return { ...base, lines: [no(`Нет ясного тренда по EMA200 ${f(q.e200[i])}`), info('Пока тренда нет, вход запрещён')], levels: [c.hi, c.lo] };
@@ -252,11 +260,14 @@
     const bank = root.GoldFeed ? bankHours(now, now).then(b => bankWait(b, now)).catch(bankNone) : bankNone();
     const m15 = root.GoldFeed ? liqBars(now, now) : Promise.reject(new Error('нет Deriv'));
     const liq = m15.then(x => liqWait(x.b, x.h4, now)).catch(liqNone), mss = m15.then(x => mssWait(x.b, x.h4, now)).catch(mssNone), em = m15.then(x => emWait(x.b, x.h4, now)).catch(emNone);
-    const h1 = (await history(now)).filter(x => x.t <= now), a = toH1(h1), h4 = toH4(h1);
+    const none = (kind, tf) => ({ ...liqNone(), kind, tf }), tr = root.GoldFeed ? trendBars(now, now) : Promise.reject(new Error('нет Deriv'));
+    const brk = tr.then(x => wait('brk', x.h4, '4h', now)).catch(() => none('brk', '4h')), ema = tr.then(x => wait('ema', x.h1, '1h', now)).catch(() => none('ema', '1h'));
+    const cvd = history(now).then(h => { const h1 = h.filter(x => x.t <= now); return [wait('cvd', h1.slice(-400), '1h', now), wait('cvd', toH4(h1), '4h', now)]; }).catch(() => [0, 1].map(i => ({ kind: 'cvd', tf: i ? '4h' : '1h', bars: null, plan: null, levels: [], lines: [info('Нет свечей Binance. Попробую ещё раз через минуту.')] })));
     // CVD 1h бот считает по всем часам, включая выходные, как и здесь
-    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now), bank: await bank, liq: await liq, mss: await mss, em: await em };
+    const [cvd1h, cvd4h] = await cvd;
+    return { cvd1h, cvd4h, brk: await brk, ema: await ema, bank: await bank, liq: await liq, mss: await mss, em: await em };
   }
 
-  const api = { basis, ideas, wait, bankWait, bankWhy, liqWait, liqWhy, mssWait, mssWhy, emWait, emWhy, toH4, toH1, prep, signal, swings, marketClosed };
+  const api = { basis, ideas, wait, bankWait, bankWhy, liqWait, liqWhy, mssWait, mssWhy, emWait, emWhy, toH4, toH1, trendBars, prep, signal, swings, marketClosed };
   if (typeof module !== 'undefined') module.exports = api; else root.Why = api;
 })(typeof window === 'undefined' ? globalThis : window);

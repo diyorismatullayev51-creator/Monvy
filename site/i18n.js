@@ -13,6 +13,11 @@
   const D = [
     ["Белый фон", "White theme", "Beyaz tema"],
     // Карточки стратегий: как работает и характеристики
+    ["Фильтры: BUY только выше средней цены дня (DVWAP) и не дороже POC, то есть цены, где рынок стоял дольше всего. SELL наоборот.", "Filters: BUY only above the day’s average price (DVWAP) and not above POC, the price where the market stayed longest. SELL the other way round.", "Filtreler: BUY yalnızca günün ortalama fiyatı (DVWAP) üstünde ve piyasanın en uzun kaldığı fiyat olan POC üstünde değilken. SELL tam tersi."],
+    ["CVD бот считает по золоту Binance, остальные стратегии по XAUUSD Deriv. В MT5 цены немного другие.", "The bot runs CVD on Binance gold and the other strategies on XAUUSD Deriv. MT5 prices differ slightly.", "Bot CVD’yi Binance altınıyla, diğer stratejileri XAUUSD Deriv ile hesaplar. MT5 fiyatları biraz farklıdır."],
+    ["Нет свечей Binance. Попробую ещё раз через минуту.", "No Binance candles. I will try again in a minute.", "Binance mumları yok. Bir dakika sonra tekrar deneyeceğim."],
+    ["Ждём свежие цены Deriv", "Waiting for fresh Deriv prices", "Güncel Deriv fiyatları bekleniyor"],
+    ["Нет цен Deriv, жду", "No Deriv prices, waiting", "Deriv fiyatı yok, bekleniyor"],
     ["Фиксированного нет", "No fixed target", "Sabit hedef yok"],
     ["Направление", "Direction", "Yön"],
     ["Защита", "Protection", "Koruma"],
@@ -29,7 +34,6 @@
     ["При прибыли от 60 $ стоп идёт за ценой на 40 $ позади", "From $60 profit the stop follows $40 behind", "60 $ kârdan sonra stop 40 $ geriden izler"],
     ["Стоп и тейк не двигаются", "Stop and target do not move", "Stop ve hedef sabit kalır"],
     ["Бот ждёт, пока цена снимет ликвидность: проколет прошлый максимум или минимум, где стоят чужие стопы. Потом нужен слом структуры (MSS) в сторону тренда 4h и возврат в зону FVG. Там бот и входит.", "The bot waits for a liquidity sweep: price pierces an earlier high or low where other traders’ stops sit. Then it needs a structure break (MSS) in the direction of the 4h trend and a return to the FVG zone. That is where it enters.", "Bot likiditenin alınmasını bekler: fiyat, başkalarının stoplarının olduğu eski tepeyi veya dibi deler. Sonra 4sa trendi yönünde yapı kırılımı (MSS) ve FVG bölgesine dönüş gerekir. Bot orada girer."],
-    ["Фильтры: BUY только выше DVWAP дня и не дороже POC, SELL наоборот.", "Filters: BUY only above the day’s DVWAP and not above POC, SELL the other way round.", "Filtreler: BUY yalnızca günün DVWAP üstünde ve POC üstünde değilken, SELL tam tersi."],
     ["По рынку в зоне FVG или лимитом, ждёт 6 часов", "At market inside the FVG or by limit, waits 6 hours", "FVG içinde piyasadan veya limitle, 6 saat bekler"],
     ["За краем прокола, до 150 пипсов", "Beyond the sweep, up to 150 pips", "Delinen ucun arkasında, en fazla 150 pip"],
     ["Ближайшая ликвидность, от 1R", "Nearest liquidity, from 1R", "En yakın likidite, en az 1R"],
@@ -67,7 +71,6 @@
     ["График ICT и Volume для XAUUSD используют Deriv. Объём золота — оценка по движению цены внутри свечи. Демо агента использует цены Binance и Deriv. Это отдельные котировки.", "The ICT and Volume charts for XAUUSD use Deriv. Gold volume is estimated from price movement inside the candle. The agent demo uses Binance and Deriv prices. These are separate quotes.", "XAUUSD için ICT ve Volume grafikleri Deriv kullanır. Altın hacmi, mum içindeki fiyat hareketinden tahmin edilir. Ajan demosu Binance ve Deriv fiyatlarını kullanır. Bunlar ayrı fiyatlardır."],
     ["Объём золота на Binance намного меньше настоящего рынка, поэтому фильтры объёма — приближение, а не полный поток ордеров.", "Gold volume on Binance is much smaller than the real market, so the volume filters are an approximation, not the full order flow.", "Binance’teki altın hacmi gerçek piyasadan çok daha küçük, bu yüzden hacim filtreleri tam emir akışı değil, yaklaşık bir göstergedir."],
     ["Только наблюдение.", "Observation only.", "Yalnızca gözlem."],
-    ["ICT, CVD, пробой и EMA бот считает по золоту Binance, а BANK ENTRY, ICT Liquidity и MSS по Deriv XAUUSD. В MT5 цены немного другие.", "The bot runs ICT, CVD, breakout and EMA on Binance gold, and BANK ENTRY, ICT Liquidity and MSS on Deriv XAUUSD. MT5 prices differ slightly.", "Bot ICT, CVD, kırılım ve EMA’yı Binance altınıyla, BANK ENTRY, ICT Liquidity ve MSS’yi Deriv XAUUSD ile hesaplar. MT5 fiyatları biraz farklıdır."],
     ["Золото · Binance (запасной)", "Gold · Binance (backup)", "Altın · Binance (yedek)"],
     // NAS100 на своём графике
     ["Устарело", "Stale", "Eski"],
@@ -411,7 +414,7 @@
     ['⚡ Торговые сигналы', '⚡ Trading signals', '⚡ İşlem sinyalleri'], ['⚡ Торговый сигнал (AI)', '⚡ Trading signal (AI)', '⚡ İşlem sinyali (AI)'],
     ['Анализ AI', 'AI analysis', 'AI analizi'], ['Сигналы стратегий', 'Strategy signals', 'Strateji sinyalleri'], ['Прошлый сигнал', 'Previous signal', 'Önceki sinyal'],
     ['Последний сигнал: #, #:# · SELL', 'Last signal: #, #:# · SELL', 'Son sinyal: #, #:# · SELL'], ['Последний сигнал: #, #:# · BUY', 'Last signal: #, #:# · BUY', 'Son sinyal: #, #:# · BUY'],
-    ['Последний сигнал:', 'Last signal:', 'Son sinyal:'], ['Цены Binance. Для MT#: стоп #п, тейк #п от входа.', 'Binance prices. For MT#: stop #p, take #p from entry.', 'Binance fiyatları. MT# için: girişten stop #p, kâr al #p.'],
+    ['Последний сигнал:', 'Last signal:', 'Son sinyal:'], ['Цены бота. Для MT#: стоп #п, тейк #п от входа.', 'Bot prices. For MT#: stop #p, take #p from entry.', 'Bot fiyatları. MT# için: girişten stop #p, kâr al #p.'],
     ['Агент ещё не присылал данных.', 'The agent hasn’t sent any data yet.', 'Ajan henüz veri göndermedi.'],
     ['Не удалось получить цены Binance.', 'Couldn’t get Binance prices.', 'Binance fiyatları alınamadı.'],
     ['Не удалось загрузить данные Binance. Проверьте интернет.', 'Couldn’t load Binance data. Check your internet.', 'Binance verileri yüklenemedi. İnternetinizi kontrol edin.'],
