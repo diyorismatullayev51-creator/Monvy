@@ -621,7 +621,7 @@
     ["Код не подходит. Скопируй его целиком.", "Invalid code. Copy all of it.", "Kod geçersiz. Tamamını kopyala."],
     ["Дней в плюс", "Green days", "Kârlı gün"], ["Дней в минус", "Red days", "Zararlı gün"], ["В плюс", "Winners", "Kârda"], ["В минус", "Losers", "Zararda"],
     ["Прошлый месяц", "Previous month", "Önceki ay"], ["Следующий месяц", "Next month", "Sonraki ay"],
-    ["Нажми на день, чтобы увидеть его итог", "Tap a day to see its result", "Sonucunu görmek için bir güne dokun"], ["В этом месяце закрытых сделок нет", "No closed trades this month", "Bu ay kapanan işlem yok"],
+    ["Нажми на день, чтобы увидеть сделки", "Tap a day to see its trades", "İşlemleri görmek için bir güne dokun"], ["В этом месяце закрытых сделок нет", "No closed trades this month", "Bu ay kapanan işlem yok"],
     ["Все стратегии", "All strategies", "Tüm stratejiler"], ["Включено: # из #", "On: # of #", "Açık: # / #"],
     ["Включена: сделки видны и считаются.", "On: trades are shown and counted.", "Açık: işlemler gösterilir ve sayılır."],
     ["Выключена: новые сделки не показываются и не считаются. Бот ведёт их дальше.", "Off: new trades are not shown or counted. The bot keeps tracking them.", "Kapalı: yeni işlemler gösterilmez ve sayılmaz. Bot takibe devam eder."],
