@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=45"></script>
+<script src="i18n.js?v=46"></script>
 <meta charset="utf-8">
 <script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -1164,7 +1164,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p>EMA 9/21 и закрытие. Пробой диапазона 10 свечей M5 при совпадении четырёх направлений. Время закрытия M5 по часам устройства. Аналитика без ордеров.</p>
           <button id="mp-refresh">Обновить</button><div id="mp-rows"></div>
         </details>
-        <p class="hsub">XAUUSD · Deriv, объём — оценка. Демо агента · Binance PAXGUSDT, BANK ENTRY · Deriv. Цены могут отличаться от Exness.</p>
+        <p class="hsub">XAUUSD · Deriv, объём — оценка. Демо агента · Binance PAXGUSDT, BANK ENTRY и ICT Liquidity · Deriv. Цены могут отличаться от Exness.</p>
       </div>
     </section>
 
@@ -1181,7 +1181,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
         <div class="hrow"><h1 class="htitle big">Журнал сделок</h1><span class="online" id="sg-online">Проверка…</span></div>
-        <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT, BANK ENTRY по Deriv</p>
+        <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT, BANK ENTRY и ICT Liquidity по Deriv</p>
         <div id="jcal"><div class="card jcal" data-noi18n></div></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <p class="md-journal" role="status" hidden></p>
@@ -1236,6 +1236,12 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <p class="btnote" data-tgs="bank"></p>
             <p>BANK ENTRY 1h: день и 4h смотрят в одну сторону, часовая свеча прокалывает край прошлого часа и закрывается обратно. Вход на следующем часе, стоп 45 пипсов, тейк 90 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
             <p class="btnote">Честно: за 2026 год 148 сделок, 45% в плюс, +174 $ при лоте 0.01, просадка 34 $. Март, апрель и май были в минусе. Это один год и лучший из 20 вариантов, вход упрощённый, поэтому удачу исключить нельзя.</p>
+          </details>
+          <details class="smod"><summary><i class="nmb">7</i><span><b>ICT Liquidity 15m</b><small data-st="liq"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="liq" role="switch" aria-checked="true" aria-label="ICT Liquidity 15m"></button></div>
+            <p class="btnote" data-tgs="liq"></p>
+            <p>ICT Liquidity 15m: цена прокалывает старый максимум или минимум 4h, собирает стопы и возвращается. Вход по тренду 4h после слома структуры на 15m, стоп 100 пипсов, тейк 100 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
+            <p class="btnote">Честно: за 2026 год 18 сделок, 61% в плюс, +33 $ при лоте 0.01. На 2023–2025 (PAXG) 26 сделок и минус 110 $. Преимущество не доказано, поэтому проверяем на демо.</p>
           </details>
         </details>
         <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
@@ -1301,7 +1307,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <small>По закрытию в Ташкенте. Без времени закрытия берём время сигнала. Для одной пары показан её вклад в общий результат.</small>
         </div>
         <details class="card mp" id="mp-stats"><summary>Просадка и сравнение</summary>
-          <p>Демо с 16 декабря · золото по PAXGUSDT, BANK ENTRY по Deriv. Закрытые сделки, без спреда. Сессии по входу, UTC. При отсутствии времени исполнения используется время сигнала.</p>
+          <p>Демо с 16 декабря · золото по PAXGUSDT, BANK ENTRY и ICT Liquidity по Deriv. Закрытые сделки, без спреда. Сессии по входу, UTC. При отсутствии времени исполнения используется время сигнала.</p>
           <select id="mp-group" aria-label="Группировка"><option value="strategy">Стратегия</option><option value="pair">Пара</option><option value="session">Сессия</option></select>
           <div id="mp-report">Ждём журнал агента</div></details>
         <details class="card mp"><summary>Мой журнал</summary><p>Хранится только в этом браузере, отдельно от демо.</p>
@@ -1384,7 +1390,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <p>Бот ищет сделки по золоту (XAUUSD) и ведёт их на демо-счёте. Главная стратегия — ICT с фильтрами объёма.</p>
             <p>Каждые 5 минут по будням он смотрит график 15m. Если все условия совпали — даёт сигнал BUY или SELL со входом, стопом и тейком.</p>
             <p>Если хоть одно главное условие не выполнено — сделки нет. Бот не угадывает и не входит «на всякий случай».</p>
-            <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h, EMA 1h и BANK ENTRY 1h. Идеи с графика 1m выключены 26.12: 19% винрейт, −33 $. Их правила — в «Стратегиях», результат каждой — там же. Сетапы BTC и ETH не торгуются.</p>
+            <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h, EMA 1h, BANK ENTRY 1h и ICT Liquidity 15m. Идеи с графика 1m выключены 26.12: 19% винрейт, −33 $. Их правила — в «Стратегиях», результат каждой — там же. Сетапы BTC и ETH не торгуются.</p>
           </details>
           <details>
             <summary>ICT: шаги до сделки</summary>
@@ -1414,7 +1420,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           </details>
           <details>
             <summary>Откуда цены и как часто проверяет</summary>
-            <p>График ICT и Volume для XAUUSD используют Deriv. Объём золота — оценка по движению цены внутри свечи. Демо агента использует PAXGUSDT на Binance, а BANK ENTRY — Deriv. Это отдельные котировки.</p>
+            <p>График ICT и Volume для XAUUSD используют Deriv. Объём золота — оценка по движению цены внутри свечи. Демо агента использует PAXGUSDT на Binance, а BANK ENTRY и ICT Liquidity — Deriv. Это отдельные котировки.</p>
             <p>Проверка — каждые 5 минут, пн–пт, по закрытым свечам 15m. Итог сохраняется, и сайт показывает его в карточке бота и в сигналах.</p>
             <p>В MT5 бот откроет сделку сам, только когда будет подключён MetaApi. Сейчас он даёт сигналы, а результат считается на демо-счёте сайта.</p>
           </details>
@@ -1461,8 +1467,9 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="chart.js?v=63"></script>
 <script src="trade-view.js?v=3"></script>
 <script src="bank-rule.js?v=1"></script>
-<script src="why.js?v=2"></script>
-<script src="move.js?v=3"></script>
+<script src="liq-rule.js?v=1"></script>
+<script src="why.js?v=3"></script>
+<script src="move.js?v=4"></script>
 <script src="nas-demo.js?v=2"></script>
 
 <script>
@@ -2116,7 +2123,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   // Инструменты в журнале: бот — золото; сделки с графика сайта могут быть и BTC/ETH. c — размер контракта (Exness): $ = путь цены × c × лот
   const SYMS = { XAUUSD: { id: 'xau', c: 100, bn: 'PAXGUSDT' }, BTCUSD: { id: 'btc', c: 1, bn: 'BTCUSDT' }, ETHUSD: { id: 'eth', c: 1, bn: 'ETHUSDT' } };
   const symOf = e => (e && SYMS[e.sym] ? e.sym : 'XAUUSD');
-  const chartTag = e => e && e.origin === 'bank' ? '<span class="ctag">BANK</span><span class="ctag">1h</span>' : e && e.origin === 'ema' ? '<span class="ctag">EMA</span><span class="ctag">1h</span>' : e && e.origin === 'brk' ? '<span class="ctag">Пробой</span><span class="ctag">4h</span>' : e && e.origin === 'cvd' ? '<span class="ctag">CVD</span><span class="ctag">' + (e.tf || '1h') + '</span>' : e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
+  const chartTag = e => e && e.origin === 'liq' ? '<span class="ctag">Liquidity</span><span class="ctag">15m</span>' : e && e.origin === 'bank' ? '<span class="ctag">BANK</span><span class="ctag">1h</span>' : e && e.origin === 'ema' ? '<span class="ctag">EMA</span><span class="ctag">1h</span>' : e && e.origin === 'brk' ? '<span class="ctag">Пробой</span><span class="ctag">4h</span>' : e && e.origin === 'cvd' ? '<span class="ctag">CVD</span><span class="ctag">' + (e.tf || '1h') + '</span>' : e && e.origin === 'chart' ? '<span class="ctag">с графика</span>' + (e.tf ? '<span class="ctag">' + e.tf + '</span>' : '') : '';
   const when = at => dDay(at) === dDay(Date.now()) ? `Сегодня, ${dTime(at)}` : `${dShort(at)}, ${dTime(at)}`;
   const trend = up => `<svg class="spk" viewBox="0 0 48 22" aria-hidden="true"><polyline points="${up ? '1,19 8,15 13,17 20,10 26,12 33,6 39,8 47,2' : '1,4 8,9 13,7 20,13 26,11 33,16 39,14 47,20'}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   // Переключатель ICT. Хранится на этом телефоне: пока выключен, новые сигналы бота и сетапы в списках и демо-счёте не показываются и не считаются.
@@ -2127,7 +2134,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const cvdOff = () => cvdWin.length > 0 && cvdWin[cvdWin.length - 1][1] === null;
   const inWin = (w, e) => { const t = Date.parse(e.at); return w.some(([a, b]) => t >= a && (b === null || t < b)); };
   // Отдельные переключатели 4h, EMA и BANK. Раньше кнопка CVD закрывала и 4h: её прошлые выключения для CVD 4h сохраняем
-  const offWin = Object.fromEntries(['cvd4h', 'brk', 'ema', 'bank'].map(k => { let w = null;
+  const offWin = Object.fromEntries(['cvd4h', 'brk', 'ema', 'bank', 'liq'].map(k => { let w = null;
     try { w = JSON.parse(localStorage.getItem(`monvy-${k}-off`)); } catch (e) { /* приватный режим */ }
     return [k, Array.isArray(w) ? w : k === 'cvd4h' ? cvdWin.map(x => [...x]) : []]; }));
   const offKey = e => e.origin === 'cvd' && e.tf === '4h' ? 'cvd4h' : e.origin;
@@ -2248,7 +2255,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const STAT_FROM = new Date('2026-12-16T00:00:00+05:00');
   const DEMO_START = 100;
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
-  const STRATS = [['ict', 'ICT 15m и старые 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['bank', 'BANK ENTRY 1h'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
+  const STRATS = [['ict', 'ICT 15m и старые 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['bank', 'BANK ENTRY 1h'], ['liq', 'ICT Liquidity 15m'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
   const stratOf = e => { const k = !e.origin ? 'ict' : e.origin === 'cvd' ? 'cvd' + (e.tf || '1h') : e.origin; return STRATS.some(x => x[0] === k) ? k : 'other'; };
   const tapTrade = e => {
     const cb = e.target.closest('[data-close]');
@@ -2330,7 +2337,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   }
   // ── Идеи: что шесть стратегий бота видят сейчас. ICT берём готовым из решения бота, остальные считает why.js по тем же правилам ──
   let ideaData = null, ideaErr = false, ideaAt = 0;
-  const IDEAS = [['ict', 'ICT 15m'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['bank', 'BANK ENTRY 1h']];
+  const IDEAS = [['ict', 'ICT 15m'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['bank', 'BANK ENTRY 1h'], ['liq', 'ICT Liquidity 15m']];
   async function loadIdeas() {
     renderIdeas();
     if (!window.Why || Date.now() - ideaAt < 6e4) return;
@@ -2360,7 +2367,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       } else lines = [{ ok: null, text: k !== 'ict' && ideaErr ? 'Не удалось загрузить свечи. Попробую ещё раз через минуту.' : 'Считаю…' }];
       return `<button type="button" class="sidea" data-idea="${k}"><span class="top"><b>${name}</b>${sd ? `<span class="sbadge ${sd.toLowerCase()}">${sd}</span>` : ''}<span class="st${on ? ' on' : ''}">${st}</span></span>${lv ? `<span class="lv">${lv}</span>` : ''}${whyList(lines)}<span class="go">Показать на графике ›</span></button>`;
     }).join('');
-    $('idea-src').textContent = 'Свечи Binance PAXGUSDT, по ним считает бот. BANK ENTRY считается по Deriv XAUUSD. В MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
+    $('idea-src').textContent = 'Свечи Binance PAXGUSDT, по ним считает бот. BANK ENTRY и ICT Liquidity считаются по Deriv XAUUSD. В MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
   }
   $('ideas-now').addEventListener('click', e => {
     const b = e.target.closest('[data-idea]'); if (!b) return;
@@ -2441,7 +2448,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       const dayP = sig.reduce((a, e) => { const r = e.result; return r && !e.h4 && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && tday(r.closedAt) === today ? a + money(e) : a; }, 0);
       demoNow = { bal: Math.max(0, bal), day: dayP, open: k('open'), days: Array.from({ length: 7 }, (_, i) => { const d = tday(Date.now() - (6 - i) * 864e5); return { d, v: sig.reduce((a, e) => a + (e.result && ['tp', 'sl'].includes(e.result.res) && tday(e.result.closedAt || e.at) === d ? money(e) : 0), 0) }; }) };
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
-      $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h, EMA и BANK свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
+      $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h, EMA, BANK и Liquidity свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
       const mine = sig.filter(e => e.result && e.result.manual && e.result.res !== 'cancel'), raw = new Map((journal && journal.events || []).map(e => [ekey(e), e]));
       const own = mine.reduce((a, e) => { const b = raw.get(ekey(e)); return a + money(e) - (['tp', 'sl'].includes(b.result && b.result.res) ? money(b) : 0); }, 0);
@@ -2490,11 +2497,11 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     $('ab-kv').innerHTML = [
       ['Последняя проверка', checked > 0 && checked <= Date.now() ? tz(checked) : '—'],
       ['Расписание', 'каждые 5 минут, пн–пт'],
-      ['Стратегии', 'ICT, CVD 1h и 4h, пробой 4h, EMA 1h, BANK ENTRY 1h'],
+      ['Стратегии', 'ICT, CVD 1h и 4h, пробой 4h, EMA 1h, BANK ENTRY 1h, ICT Liquidity 15m'],
       ['Торговля в MT5', a.trading ? 'включена (демо)' : 'выключена — демо-учёт'],
       ['Лот', '0.01–0.02'],
       ['Стоп и тейк', 'у каждой стратегии свои'],
-      ['Цель дня', '+40 $ (кроме 4h, EMA и BANK)'],
+      ['Цель дня', '+40 $ (кроме 4h, EMA, BANK и Liquidity)'],
     ].map(([k, v]) => `<div><span>${k}</span><b>${escH(v)}</b></div>`).join('');
   }
 
