@@ -624,6 +624,7 @@
     ["Нажми на день, чтобы увидеть его сделки", "Tap a day to see its trades", "İşlemlerini görmek için bir güne dokun"], ["В этом месяце закрытых сделок нет", "No closed trades this month", "Bu ay kapanan işlem yok"],
     ["Включена: сделки видны и считаются.", "On: trades are shown and counted.", "Açık: işlemler gösterilir ve sayılır."],
     ["Выключена: новые сделки не показываются и не считаются. Бот ведёт их дальше.", "Off: new trades are not shown or counted. The bot keeps tracking them.", "Kapalı: yeni işlemler gösterilmez ve sayılmaz. Bot takibe devam eder."],
+    ["рынок золота закрыт, прибыль не считаем", "gold market is closed, profit is not counted", "altın piyasası kapalı, kâr hesaplanmıyor"],
     ["Скопировать мою ссылку", "Copy my link", "Bağlantımı kopyala"],
     ["По ней Monvy откроется с твоим балансом и темой в любом окне. Никому её не отправляй.", "It opens Monvy with your balance and theme in any window. Do not send it to anyone.", "Monvy’yi her pencerede senin bakiyen ve temanla açar. Kimseye gönderme."],
     ["Ссылка скопирована. Открой её там, где нужен твой баланс.", "Link copied. Open it where you need your balance.", "Bağlantı kopyalandı. Bakiyeni görmek istediğin yerde aç."],

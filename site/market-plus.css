@@ -12,4 +12,3 @@
 #mp-form label,#mp-form input,#mp-notes button{display:block}
 #mp-form input{width:100%;min-width:0;box-sizing:border-box}
 #sg-online{max-width:48%;white-space:normal}
-#sg-filter[hidden]{display:none!important}
