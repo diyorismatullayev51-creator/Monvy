@@ -1215,15 +1215,23 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
         </details>
         <details class="card smod"><summary><i class="nmb">3</i><span><b>CVD-дивергенция 4h</b><small data-st="cvd4h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="cvd4h" role="switch" aria-checked="true" aria-label="CVD 4h"></button></div>
+          <p class="btnote" data-tgs="cvd4h"></p>
           <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
         </details>
         <details class="card smod"><summary><i class="nmb">4</i><span><b>Пробой 4h</b><small data-st="brk"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="brk" role="switch" aria-checked="true" aria-label="Пробой 4h"></button></div>
+          <p class="btnote" data-tgs="brk"></p>
           <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
         </details>
         <details class="card smod"><summary><i class="nmb">5</i><span><b>EMA 1h</b><small data-st="ema"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="ema" role="switch" aria-checked="true" aria-label="EMA 1h"></button></div>
+          <p class="btnote" data-tgs="ema"></p>
           <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
         </details>
         <details class="card smod"><summary><i class="nmb">6</i><span><b>BANK ENTRY 1h</b><small data-st="bank"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="bank" role="switch" aria-checked="true" aria-label="BANK ENTRY 1h"></button></div>
+          <p class="btnote" data-tgs="bank"></p>
           <p>BANK ENTRY 1h: день и 4h смотрят в одну сторону, часовая свеча прокалывает край прошлого часа и закрывается обратно. Вход на следующем часе, стоп 45 пипсов, тейк 90 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
           <p class="btnote">Честно: за 2026 год 148 сделок, 45% в плюс, +174 $ при лоте 0.01, просадка 34 $. Март, апрель и май были в минусе. Это один год и лучший из 20 вариантов, вход упрощённый, поэтому удачу исключить нельзя.</p>
         </details>
@@ -1447,7 +1455,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="trade-view.js?v=3"></script>
 <script src="bank-rule.js?v=1"></script>
 <script src="why.js?v=2"></script>
-<script src="move.js?v=2"></script>
+<script src="move.js?v=3"></script>
 <script src="nas-demo.js?v=1"></script>
 
 <script>
@@ -2111,20 +2119,37 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   let cvdWin = []; try { cvdWin = JSON.parse(localStorage.getItem('monvy-cvd-off') || '[]'); } catch (e) { /* приватный режим */ }
   const cvdOff = () => cvdWin.length > 0 && cvdWin[cvdWin.length - 1][1] === null;
   const inWin = (w, e) => { const t = Date.parse(e.at); return w.some(([a, b]) => t >= a && (b === null || t < b)); };
-  const ictHidden = e => ['brk', 'ema', 'bank'].includes(e.origin) ? false : e.origin === 'cvd' ? inWin(cvdWin, e) : inWin(ictWin, e);
+  // Отдельные переключатели 4h, EMA и BANK. Раньше кнопка CVD закрывала и 4h: её прошлые выключения для CVD 4h сохраняем
+  const offWin = Object.fromEntries(['cvd4h', 'brk', 'ema', 'bank'].map(k => { let w = null;
+    try { w = JSON.parse(localStorage.getItem(`monvy-${k}-off`)); } catch (e) { /* приватный режим */ }
+    return [k, Array.isArray(w) ? w : k === 'cvd4h' ? cvdWin.map(x => [...x]) : []]; }));
+  const offKey = e => e.origin === 'cvd' && e.tf === '4h' ? 'cvd4h' : e.origin;
+  const isOff = k => offWin[k].length > 0 && offWin[k][offWin[k].length - 1][1] === null;
+  const ictHidden = e => offWin[offKey(e)] ? inWin(offWin[offKey(e)], e) : e.origin === 'cvd' ? inWin(cvdWin, e) : inWin(ictWin, e);
   const saveIct = () => { try { localStorage.setItem('monvy-ict-off', JSON.stringify(ictWin)); } catch (e) {} };
   function paintIct() {
     const b = $('ict-tgl'); if (!b) return; const off = ictOff();
     b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
     $('ict-state').textContent = off ? 'ICT выключен — новые сигналы не показываются и не считаются. Открытые сделки доводятся до TP/SL.' : 'ICT включён — бот ищет сетапы на золоте 15m.';
   }
+  function paintTgl() {
+    document.querySelectorAll('[data-tgl]').forEach(b => { const off = isOff(b.dataset.tgl); b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
+      document.querySelector(`[data-tgs="${b.dataset.tgl}"]`).textContent = off ? 'Выключена: новые сделки не показываются и не считаются. Бот ведёт их дальше.' : 'Включена: сделки видны и считаются.'; });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-tgl]'); if (!b) return; const k = b.dataset.tgl, w = offWin[k];
+    if (isOff(k)) w[w.length - 1][1] = Date.now(); else w.push([Date.now(), null]);
+    try { localStorage.setItem(`monvy-${k}-off`, JSON.stringify(w)); } catch (x) {}
+    paintTgl(); renderSignals();
+  });
   function paintCvd() {
     const b = $('cvd-tgl'); if (!b) return; const off = cvdOff();
     b.classList.toggle('on', !off); b.setAttribute('aria-checked', String(!off));
-    $('cvd-state').textContent = off ? 'CVD выключен — новые сделки не показываются и не считаются.' : 'CVD включён — бот ищет дивергенции на золоте 1h и 4h (демо).';
+    $('cvd-state').textContent = off ? 'CVD выключен — новые сделки не показываются и не считаются.' : 'CVD включён — бот ищет дивергенции на золоте 1h (демо).';
   }
   document.addEventListener('click', e => {
     const c = e.target.closest('#cvd-tgl'); if (!c) return;
+    try { if (!localStorage.getItem('monvy-cvd4h-off')) localStorage.setItem('monvy-cvd4h-off', JSON.stringify(offWin.cvd4h)); } catch (x) {}
     if (cvdOff()) cvdWin[cvdWin.length - 1][1] = Date.now(); else cvdWin.push([Date.now(), null]);
     try { localStorage.setItem('monvy-cvd-off', JSON.stringify(cvdWin)); } catch (x) {}
     paintCvd(); renderSignals();
@@ -2463,7 +2488,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     put('stat-list', week.filter(e => e.trade && inStats(e) && e.result?.res!=='dup').slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>');
     // Обзор: последний сигнал агента
     const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
-    paintIct(); paintCvd();
+    paintIct(); paintCvd(); paintTgl();
     $('ov-when').textContent = lastSig && last === lastSig ? 'R:R ' + safeTrade(lastSig.trade).rr : (last ? tz(last.at) : '—');
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
