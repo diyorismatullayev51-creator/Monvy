@@ -129,12 +129,14 @@ const small = age => age < 4 * 864e5 ? '5m' : age < 14 * 864e5 ? '15m' : '1h';  
 
 // Обновляет открытые сделки и добавляет новые. Каждую сделку доводим по её источнику (src), даже если стратегия перешла на другой.
 // Меняет journal.events и journal[key] (какую свечу стратегия уже проверила). Сбой одного источника не мешает второму.
-async function h4Run(journal, now = Date.now(), get = candles) {
+// report(kind, ошибка или null) — для состояния стратегий на сайте
+async function h4Run(journal, now = Date.now(), get = candles, report = () => {}) {
   const closed = marketClosed(now), added = [], rd = x => +x.toFixed(2), cache = {}, fails = [];
   const load = src => cache[src] || (cache[src] = series(src, now, get));
   for (const g of KINDS) {
     const start = Math.floor(now / g.ms) * g.ms, fresh = !closed && journal[g.key] !== start;
     const open = journal.events.filter(e => e.h4 && e.strat === g.kind && e.trade && isOpen(e));
+    report(g.kind, null);
     try {
       for (const e of open) {
         const src = e.src === 'deriv' ? 'deriv' : 'binance', b = (await load(src))[g.tf === '4h' ? 'h4' : 'h1'], at = Date.parse(e.at);
@@ -162,7 +164,7 @@ async function h4Run(journal, now = Date.now(), get = candles) {
         break;
       }
       journal[g.key] = start;
-    } catch (e) { fails.push(`${NAMES[g.kind]}: ${e.message}`); }
+    } catch (e) { report(g.kind, e); fails.push(`${NAMES[g.kind]}: ${e.message}`); }
   }
   journal.events.push(...added);
   if (fails.length) console.log('Не проверены:', fails.join('; '));

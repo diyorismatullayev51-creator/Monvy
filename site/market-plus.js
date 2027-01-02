@@ -173,13 +173,14 @@
     });
   }
   let at, calendar;
-  function status(value) {
-    at=value;
+  let broken=[];
+  function status(value,bad=broken) {
+    at=value; broken=bad;
     const age=Math.floor((Date.now()-Date.parse(at))/minute);
-    const ok=age>=0 && age<15;
-    const msg=age>=0 ? (ok?'Проверка ':'Данные устарели · ')+age+' мин назад':'Нет данных агента';
+    const fresh=age>=0 && age<15, ok=fresh && !bad.length;
+    const msg=age>=0 ? (!fresh?'Данные устарели · '+age+' мин назад':bad.length?'Сбой: '+bad.join(', '):'Проверка '+age+' мин назад'):'Нет данных агента';
     for (const id of ['sg-online','mp-status']) {
-      $(id).textContent=msg; $(id).style.color=ok?'var(--up)':'var(--mute)';
+      $(id).textContent=msg; $(id).style.color=ok?'var(--up)':fresh?'var(--down)':'var(--mute)'; $(id).style.background=fresh && !ok?'rgba(239,68,68,.14)':'';
     }
     document.querySelector('.tabbar .gdot')?.classList.toggle('md-stale',!ok);
     const pill=document.querySelector('.botpill');

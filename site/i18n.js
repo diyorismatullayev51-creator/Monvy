@@ -12,6 +12,21 @@
   // [русский, English, Türkçe]. # — любое число (порядок чисел сохраняется).
   const D = [
     ["Белый фон", "White theme", "Beyaz tema"],
+    ["Не открыта: рынок золота закрыт", "Not opened: the gold market is closed", "Açılmadı: altın piyasası kapalı"],
+    ["Не открыта: нет цен XAUUSD", "Not opened: no XAUUSD prices", "Açılmadı: XAUUSD fiyatı yok"],
+    ["Не открыта: общий риск больше # $", "Not opened: total risk above # $", "Açılmadı: toplam risk # $ üstünde"],
+    ["Не открыта: дневной убыток дошёл до # $", "Not opened: the daily loss reached # $", "Açılmadı: günlük zarar # $ seviyesine ulaştı"],
+    ["Общие лимиты: риск открытых сделок # из # $, убыток за день до # $. Расходы # $ на # лота.", "Shared limits: open trade risk # of # $, daily loss up to # $. Costs # $ per # lot.", "Ortak limitler: açık işlem riski # / # $, günlük zarar en çok # $. Maliyet # $, lot #."],
+    ["Отправить закрытие боту", "Send the close to the bot", "Kapanışı bota gönder"],
+    ["Ждём бота · отправить ещё раз", "Waiting for the bot · send again", "Bot bekleniyor · tekrar gönder"],
+    ["Ты закрыл эту сделку, но бот ещё не получил закрытие", "You closed this trade, but the bot has not received it yet", "Bu işlemi kapattın ama bot henüz almadı"],
+    ["Сбой", "Error", "Hata"],
+    ["не проверена свеча #", "candle not checked: #", "kontrol edilmeyen mum: #"],
+    ["нет связи с Deriv", "no connection to Deriv", "Deriv bağlantısı yok"],
+    ["Deriv не ответил", "Deriv did not answer", "Deriv yanıt vermedi"],
+    ["Откроется GitHub: нажми там Create, чтобы закрытие увидел бот", "GitHub will open: press Create there so the bot sees the close", "GitHub açılacak: botun kapanışı görmesi için Create'e bas"],
+    ["Откроется GitHub: нажми там Create, чтобы отмену увидел бот", "GitHub will open: press Create there so the bot sees the cancellation", "GitHub açılacak: botun iptali görmesi için Create'e bas"],
+    ["Б/У — стоп был на входе · −# $", "BE — stop was at entry · −# $", "BE — stop girişteydi · −# $"],
     // Карточки стратегий: как работает и характеристики
     ["Фильтры: BUY только выше средней цены дня (DVWAP) и не дороже POC, то есть цены, где рынок стоял дольше всего. SELL наоборот.", "Filters: BUY only above the day’s average price (DVWAP) and not above POC, the price where the market stayed longest. SELL the other way round.", "Filtreler: BUY yalnızca günün ortalama fiyatı (DVWAP) üstünde ve piyasanın en uzun kaldığı fiyat olan POC üstünde değilken. SELL tam tersi."],
     ["CVD бот считает по золоту Binance, остальные стратегии по XAUUSD Deriv. В MT5 цены немного другие.", "The bot runs CVD on Binance gold and the other strategies on XAUUSD Deriv. MT5 prices differ slightly.", "Bot CVD’yi Binance altınıyla, diğer stratejileri XAUUSD Deriv ile hesaplar. MT5 fiyatları biraz farklıdır."],

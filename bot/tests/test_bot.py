@@ -113,6 +113,36 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(len([s for s in bot.status()["signals"] if s["status"] == "открыт"]), 1)
 
 
+class SafetyTests(unittest.TestCase):
+    def test_real_account_is_refused(self):
+        bot = Bot(dict(CFG, broker="paper"), Journal(os.path.join(tempfile.mkdtemp(), "j.json")))
+        bot.broker.kind = "mt5"
+        sig = type("S", (), dict(side="buy", sl=1990, tp=2020, reason="тест"))()
+        for mode in ("real", "contest", "?"):
+            bot._handle("x", "XAUUSDm", "15m", sig, {"mode": mode, "equity": 1000}, [])
+            self.assertIn("не демо", bot.j.data["signals"][0]["note"])
+        self.assertEqual(bot.broker.positions(), [])
+
+    def paper(self, age, bars):
+        b = PaperBroker(Journal(os.path.join(tempfile.mkdtemp(), "j.json")))
+        now = int(time.time())
+        b.s["positions"].append(dict(ticket=1, symbol="X", side="buy", volume=1, open_price=2000, price=2000, sl=1990,
+                                     tp=2100, profit=0.0, time=now - age, comment="", bot=True))
+        sec = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400}
+        b.fetch = lambda s, tf, n: [[(now - (n - 1 - i) * sec[tf]) * 1000, *bars(now - (n - 1 - i) * sec[tf] - (now - age)), 1] for i in range(n)]
+        b.sync()
+        return b.history()
+
+    def test_stop_found_after_long_downtime(self):
+        # стоп задет на третьем часу, бот не работал пять часов
+        h = self.paper(5 * 3600, lambda t: (2000, 2001, 1985 if 7200 < t < 7300 else 1999, 2000))
+        self.assertEqual((h[0]["reason"], h[0]["close_price"]), ("стоп", 1990))
+
+    def test_gap_closes_at_open(self):
+        h = self.paper(1800, lambda t: (1970, 1971, 1969, 1970) if t > 600 else (2000, 2001, 1999, 2000))
+        self.assertEqual(h[0]["close_price"], 1970)
+
+
 class ApiTests(unittest.TestCase):
     def test_key_required_and_pause(self):
         tmp = tempfile.mkdtemp()
