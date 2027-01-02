@@ -1018,7 +1018,7 @@ window.MyChart = (() => {
     const b = data[i];
     const dec = b.close >= 100 ? 2 : 4;
     legend.innerHTML =
-      `<span class="lgt">${isGold() ? sym : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · ${deriv() ? "Deriv" : "Binance"} <i class="lgdot"></i>${!deriv() && /^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
+      `<span class="lgt">${isGold() ? sym.replace('PAXGUSDT', 'XAUUSD') : (opt.name ? opt.name() : sym)} · ${TFN[tf] || tf} · ${deriv() ? "Deriv" : "Binance"} <i class="lgdot"></i>${!deriv() && /^(XAU|PAXG)/.test(sym || '') && (() => { const d = new Date(), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); })() ? ' · рынок золота закрыт' : ''}</span><span>O <b>${b.open.toFixed(dec)}</b> H <b>${b.high.toFixed(dec)}</b> L <b>${b.low.toFixed(dec)}</b> C <b>${b.close.toFixed(dec)}</b></span>`;
   }
   function emitLast() { /* место для сводки, когда главный график скрыт */ }
   function paneLegend() {

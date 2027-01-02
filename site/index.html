@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=49"></script>
+<script src="i18n.js?v=50"></script>
 <meta charset="utf-8">
 <script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -336,6 +336,7 @@ body.home .sessions,body.home .clock{display:none}
 .sgstat .statrow{border-top:1px solid var(--line);padding:10px 0 4px}
 #sg-stats b{white-space:nowrap;font-size:clamp(12px,4vw,18px)}
 #stat-kpi b{white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
+.sch{margin:12px 0 4px}.sch dt{flex:none}.sch-h{margin:20px 0 6px;font-size:15px;font-weight:700}
 .btnote{margin:6px 10px 4px;font-size:12px;line-height:1.4;color:var(--mute)}
 .nd{margin:12px 0 0}.nd div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.nd dt{color:var(--mute)}.nd dd{margin:0;font-weight:600;white-space:nowrap}
 .nd[hidden]{display:none}.nd dd{text-align:right;white-space:normal}.nd-seg{display:flex;margin-top:14px;padding:3px}.nd-seg button{flex:1;min-height:40px;border:0;background:none;color:var(--mute);font:600 14px/1 inherit;font-family:inherit}
@@ -1164,7 +1165,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <p>EMA 9/21 и закрытие. Пробой диапазона 10 свечей M5 при совпадении четырёх направлений. Время закрытия M5 по часам устройства. Аналитика без ордеров.</p>
           <button id="mp-refresh">Обновить</button><div id="mp-rows"></div>
         </details>
-        <p class="hsub">XAUUSD · Deriv, объём — оценка. Демо агента · Binance PAXGUSDT, BANK ENTRY, ICT Liquidity и MSS · Deriv. Цены могут отличаться от Exness.</p>
+        <p class="hsub">XAUUSD · Deriv, объём — оценка. Демо агента · Binance и Deriv. Цены могут отличаться от Exness.</p>
       </div>
     </section>
 
@@ -1181,7 +1182,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     <section class="page" id="page-signals" hidden>
       <div class="hwrap">
         <div class="hrow"><h1 class="htitle big">Журнал сделок</h1><span class="online" id="sg-online">Проверка…</span></div>
-        <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT, BANK ENTRY, ICT Liquidity и MSS по Deriv</p>
+        <p class="hsub">Демо · цены золота Binance и Deriv</p>
         <div id="jcal"><div class="card jcal" data-noi18n></div><div class="sigcards" id="jday"></div></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <p class="md-journal" role="status" hidden></p>
@@ -1201,55 +1202,65 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <details class="smod"><summary><i class="nmb">1</i><span><b>Smart Trend · ICT 15m</b><small data-st="ict"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
             <p class="btnote" id="ict-state"></p>
-            <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
+            <p>Бот ждёт, пока цена снимет ликвидность: проколет прошлый максимум или минимум, где стоят чужие стопы. Потом нужен слом структуры (MSS) в сторону тренда 4h и возврат в зону FVG. Там бот и входит.</p>
+            <p>Фильтры: BUY только выше DVWAP дня и не дороже POC, SELL наоборот.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>15m</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду 4h</dd></div><div><dt>Вход</dt><dd>По рынку в зоне FVG или лимитом, ждёт 6 часов</dd></div><div><dt>Стоп</dt><dd>За краем прокола, до 150 пипсов</dd></div><div><dt>Тейк</dt><dd>Ближайшая ликвидность, от 1R</dd></div><div><dt>Лот</dt><dd>0.02, при широком стопе 0.01</dd></div><div><dt>Защита</dt><dd>Безубыток после 1.5R. При +40 $ за день новых входов нет</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">2</i><span><b>CVD-дивергенция 1h</b><small data-st="cvd1h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
             <p class="btnote" id="cvd-state"></p>
-            <p>Золото 1h: CVD делает новый экстремум, а цена нет («поглощение») — вход против движения, стоп за свингом (до 18 $), тейк 2R, лот 0.01. Только демо-счёт.</p>
-            <p>15m выключен 25.12: на истории результат около нуля или в минусе. Старые сделки 15m остались в статистике.</p>
-            <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
+            <p>CVD показывает, кто давит сильнее: покупатели или продавцы. Если CVD сделал новый максимум, а цена нет, покупателей поглощают, и бот входит в SELL. Если CVD сделал новый минимум, а цена нет, бот входит в BUY.</p>
+            <p class="btnote">15m выключен 25.12. Старые сделки 15m остались в статистике.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>1h</dd></div><div><dt>Направление</dt><dd>BUY и SELL</dd></div><div><dt>Вход</dt><dd>После 3 свечей, которые подтвердили разворот</dd></div><div><dt>Стоп</dt><dd>За разворотом, от 1.5 до 18 $</dd></div><div><dt>Тейк</dt><dd>2R</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>Безубыток после 1.5R. При +40 $ за день новых входов нет</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">3</i><span><b>CVD-дивергенция 4h</b><small data-st="cvd4h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="cvd4h" role="switch" aria-checked="true" aria-label="CVD 4h"></button></div>
             <p class="btnote" data-tgs="cvd4h"></p>
-            <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
+            <p>Та же дивергенция CVD и цены, но на 4h и только по тренду: выше растущей EMA200 бот покупает, ниже падающей продаёт.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>4h</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду EMA200</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 4h</dd></div><div><dt>Стоп</dt><dd>За разворотом цены</dd></div><div><dt>Тейк</dt><dd>2R</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">4</i><span><b>Пробой 4h</b><small data-st="brk"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="brk" role="switch" aria-checked="true" aria-label="Пробой 4h"></button></div>
             <p class="btnote" data-tgs="brk"></p>
-            <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
+            <p>Бот ловит начало сильного движения. Свеча 4h закрылась выше максимума 20 прошлых свечей, и тренд EMA200 вверх: BUY. Закрылась ниже их минимума, и тренд вниз: SELL.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>4h</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду EMA200</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 4h</dd></div><div><dt>Стоп</dt><dd>2 ATR</dd></div><div><dt>Тейк</dt><dd>Фиксированного нет</dd></div><div><dt>Выход</dt><dd>4h закрылась за 20 свечами в обратную сторону</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">5</i><span><b>EMA 1h</b><small data-st="ema"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="ema" role="switch" aria-checked="true" aria-label="EMA 1h"></button></div>
             <p class="btnote" data-tgs="ema"></p>
-            <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
+            <p>Бот идёт за трендом по двум средним. EMA20 пересекла EMA100 вверх: BUY. Пересекла вниз: SELL. Сделку держит, пока средние не пересекутся обратно.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>1h</dd></div><div><dt>Направление</dt><dd>BUY и SELL</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 1h</dd></div><div><dt>Стоп</dt><dd>3 ATR</dd></div><div><dt>Тейк</dt><dd>Фиксированного нет</dd></div><div><dt>Выход</dt><dd>Обратное пересечение EMA</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>При прибыли от 60 $ стоп идёт за ценой на 40 $ позади</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>Золото Binance</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">6</i><span><b>BANK ENTRY</b><small data-st="bank"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="bank" role="switch" aria-checked="true" aria-label="BANK ENTRY"></button></div>
             <p class="btnote" data-tgs="bank"></p>
-            <p>BANK ENTRY 1h: день и 4h смотрят в одну сторону, часовая свеча прокалывает край прошлого часа и закрывается обратно. Вход на следующем часе, стоп 45 пипсов, тейк 90 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
-            <p class="btnote">Честно: за 2026 год 148 сделок, 45% в плюс, +174 $ при лоте 0.01, просадка 34 $. Март, апрель и май были в минусе. Это один год и лучший из 20 вариантов, вход упрощённый, поэтому удачу исключить нельзя.</p>
-            <p>EM 4h (Entry Model): бот ещё входит по моделям SN и X3 Third. X3 свеча пробивает и максимум, и минимум прошлой свечи. SN: следующая свеча её край не пробила и развернулась. X3 Third: край пробили три свечи подряд, и третья закрылась обратно. Стоп на true stop, не дальше 40 $, тейк 2R.</p>
-            <p class="btnote">EM честно: на 2023–2025 (PAXG) 114 сделок, 41% в плюс, +21R. За 2026 год 41 сделка, 34% в плюс, −3R. Модель X3 First на истории дала минус, её бот не торгует. Преимущество не доказано, поэтому проверяем на демо.</p>
+            <p>У стратегии два входа. Каждый ведёт свою сделку отдельно.</p>
+            <h3 class="sch-h">Вход 1: прокол часа</h3>
+            <p>День и 4h смотрят в одну сторону. Часовая свеча прокалывает край прошлого часа, собирает стопы и закрывается обратно.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>1h</dd></div><div><dt>Направление</dt><dd>BUY и SELL по дню и 4h</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 1h</dd></div><div><dt>Стоп</dt><dd>45 пипсов (4.5 $)</dd></div><div><dt>Тейк</dt><dd>90 пипсов (2R)</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>Стоп и тейк не двигаются</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
+            <h3 class="sch-h">Вход 2: EM 4h</h3>
+            <p>Всё начинается со свечи X3: она пробивает и максимум, и минимум прошлой свечи. Дальше бот ждёт одну из двух моделей.</p>
+            <p>SN: следующая свеча край X3 не пробила и закрылась в обратную сторону.</p>
+            <p>X3 Third: край пробили три свечи подряд, и третья закрылась обратно.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>4h</dd></div><div><dt>Направление</dt><dd>BUY и SELL</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 4h</dd></div><div><dt>Стоп</dt><dd>True stop, до 40 $</dd></div><div><dt>Тейк</dt><dd>2R</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>Стоп и тейк не двигаются</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">7</i><span><b>ICT Liquidity 15m</b><small data-st="liq"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="liq" role="switch" aria-checked="true" aria-label="ICT Liquidity 15m"></button></div>
             <p class="btnote" data-tgs="liq"></p>
-            <p>ICT Liquidity 15m: цена прокалывает старый максимум или минимум 4h, собирает стопы и возвращается. Вход по тренду 4h после слома структуры на 15m, стоп 100 пипсов, тейк 100 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
-            <p class="btnote">Честно: за 2026 год 18 сделок, 61% в плюс, +33 $ при лоте 0.01. На 2023–2025 (PAXG) 26 сделок и минус 110 $. Преимущество не доказано, поэтому проверяем на демо.</p>
+            <p>Бот отмечает старые максимумы и минимумы 4h, которые цена ещё не трогала: за ними стоят стопы. Цена прокалывает уровень, возвращается, и 15m ломает структуру обратно. Тогда бот входит по тренду 4h.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>15m + 4h</dd></div><div><dt>Направление</dt><dd>BUY и SELL по тренду 4h</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 15m</dd></div><div><dt>Стоп</dt><dd>100 пипсов (10 $)</dd></div><div><dt>Тейк</dt><dd>100 пипсов (1R)</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>Стоп и тейк не двигаются</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
           </details>
           <details class="smod"><summary><i class="nmb">8</i><span><b>MSS 15m</b><small data-st="mss"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="mss" role="switch" aria-checked="true" aria-label="MSS 15m"></button></div>
             <p class="btnote" data-tgs="mss"></p>
-            <p>MSS 15m: только продажи. Цена делает ложный пробой вверх, затем 15m ломает структуру вниз (MSS). Вход на возврате к уровню, если тренд 4h вниз. Стоп за вершиной прокола, не дальше 40 $, тейк 3R. Лот 0.01. Цены XAUUSD (Deriv).</p>
-            <p class="btnote">Честно: за 2026 год 33 сделки, 33% в плюс, +10R. На 2023–2025 (PAXG) 37 сделок, 27% в плюс, около нуля. Убыточных сделок больше, чем прибыльных, но тейк в 3 раза больше стопа. Преимущество не доказано, поэтому проверяем на демо.</p>
+            <p>Цена делает ложный пробой: прокалывает максимум последних 3 часов и закрывается под ним. Потом 15m ломает структуру вниз (MSS). Бот ждёт возврата к сломанному уровню и продаёт.</p>
+            <dl class="nd sch"><div><dt>Таймфрейм</dt><dd>15m + 4h</dd></div><div><dt>Направление</dt><dd>Только SELL, когда тренд 4h вниз</dd></div><div><dt>Вход</dt><dd>Открытие следующей свечи 15m</dd></div><div><dt>Стоп</dt><dd>За вершиной прокола, до 40 $</dd></div><div><dt>Тейк</dt><dd>3R</dd></div><div><dt>Лот</dt><dd>0.01</dd></div><div><dt>Защита</dt><dd>Стоп и тейк не двигаются</dd></div><div><dt>Сделок сразу</dt><dd>1</dd></div><div><dt>Цены</dt><dd>XAUUSD Deriv</dd></div></dl>
           </details>
         </details>
         <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
         <details class="card smod" id="nas-demo"><summary><i class="nmb">N</i><span><b>NAS100 · Демо</b><small data-n="state">Облако не подключено</small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
           <p>Отдельный опыт на бумаге: сделок у брокера нет, в общий баланс и статистику золота он не входит. Результат в R, 1R это расстояние до стопа.</p>
-          <p class="btnote">Только наблюдение. На проверке с сентября по декабрь 2026 эти правила дали минус 5R.</p>
+          <p class="btnote">Только наблюдение.</p>
           <div class="seg nd-seg" role="group" aria-label="Источник данных NAS100"><button type="button" data-mode="cloud" aria-pressed="true">Облако</button><button type="button" data-mode="file" aria-pressed="false">Файл</button></div>
           <div class="nd-cloud"><p data-n="off">Облако не подключено. Настрой его один раз по инструкции, потом вставь сюда адрес.</p><p data-n="guide"><a href="https://github.com/diyorismatullayev51-creator/Monvy/blob/main/nas-demo/cloud/README.md" target="_blank" rel="noopener">Открыть инструкцию</a></p>
             <form class="nd-url" novalidate data-n="urlrow"><input type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…workers.dev" aria-label="Адрес облака"><button class="nd-btn">Подключить</button></form>
@@ -1292,7 +1303,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         <p class="md-journal" role="status" hidden></p>
         <div class="md md-stats">
           <div class="md-row"><b>Инструмент</b>
-            <select aria-label="Фильтр статистики" id="md-pair"><option value="">Все</option><option value="XAUUSD">XAUUSD · PAXG</option><option value="BTCUSD">BTCUSDT</option><option value="ETHUSD">ETHUSDT</option></select>
+            <select aria-label="Фильтр статистики" id="md-pair"><option value="">Все</option><option value="XAUUSD">XAUUSD</option><option value="BTCUSD">BTCUSDT</option><option value="ETHUSD">ETHUSDT</option></select>
           </div>
           <small id="md-balance">Загрузка журнала…</small>
           <strong id="md-net"></strong><div id="md-line"></div>
@@ -1309,7 +1320,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <small>По закрытию в Ташкенте. Без времени закрытия берём время сигнала. Для одной пары показан её вклад в общий результат.</small>
         </div>
         <details class="card mp" id="mp-stats"><summary>Просадка и сравнение</summary>
-          <p>Демо с 16 декабря · золото по PAXGUSDT, BANK ENTRY, ICT Liquidity и MSS по Deriv. Закрытые сделки, без спреда. Сессии по входу, UTC. При отсутствии времени исполнения используется время сигнала.</p>
+          <p>Демо с 16 декабря · цены золота Binance и Deriv. Закрытые сделки, без спреда. Сессии по входу, UTC. При отсутствии времени исполнения используется время сигнала.</p>
           <select id="mp-group" aria-label="Группировка"><option value="strategy">Стратегия</option><option value="pair">Пара</option><option value="session">Сессия</option></select>
           <div id="mp-report">Ждём журнал агента</div></details>
         <details class="card mp"><summary>Мой журнал</summary><p>Хранится только в этом браузере, отдельно от демо.</p>
@@ -1392,7 +1403,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <p>Бот ищет сделки по золоту (XAUUSD) и ведёт их на демо-счёте. Главная стратегия — ICT с фильтрами объёма.</p>
             <p>Каждые 5 минут по будням он смотрит график 15m. Если все условия совпали — даёт сигнал BUY или SELL со входом, стопом и тейком.</p>
             <p>Если хоть одно главное условие не выполнено — сделки нет. Бот не угадывает и не входит «на всякий случай».</p>
-            <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h, EMA 1h, BANK ENTRY 1h и EM 4h, ICT Liquidity 15m, MSS 15m. Идеи с графика 1m выключены 26.12: 19% винрейт, −33 $. Их правила — в «Стратегиях», результат каждой — там же. Сетапы BTC и ETH не торгуются.</p>
+            <p>Кроме ICT на демо работают: CVD 1h и 4h, пробой 4h, EMA 1h, BANK ENTRY 1h и EM 4h, ICT Liquidity 15m, MSS 15m. Идеи с графика 1m выключены 26.12. Их правила — в «Стратегиях», результат каждой — там же. Сетапы BTC и ETH не торгуются.</p>
           </details>
           <details>
             <summary>ICT: шаги до сделки</summary>
@@ -1411,7 +1422,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
             <summary>Объём: два фильтра</summary>
             <p>DVWAP — средняя цена дня с учётом объёма (с 00:00 UTC, то есть с 05:00 по Ташкенту). Лонг только когда цена выше DVWAP, шорт — когда ниже. Первые 4 свечи дня бот ждёт: DVWAP ещё не сложился.</p>
             <p>POC — цена, где прошёл самый большой объём. Бот считает два POC: за последние сутки и за текущий день. Шорт — только если вход на POC или выше (продаём дорого). Лонг — только если вход на POC или ниже (покупаем дёшево). Хватает одного из двух POC.</p>
-            <p>Зачем: на истории золота 2023–2026 с этими фильтрами винрейт 50% против 42% без них, прибыль выше, а просадка вдвое меньше.</p>
           </details>
           <details>
             <summary>Стоп, тейк, лот и лимиты</summary>
@@ -1422,7 +1432,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           </details>
           <details>
             <summary>Откуда цены и как часто проверяет</summary>
-            <p>График ICT и Volume для XAUUSD используют Deriv. Объём золота — оценка по движению цены внутри свечи. Демо агента использует PAXGUSDT на Binance, а BANK ENTRY, ICT Liquidity и MSS — Deriv. Это отдельные котировки.</p>
+            <p>График ICT и Volume для XAUUSD используют Deriv. Объём золота — оценка по движению цены внутри свечи. Демо агента использует цены Binance и Deriv. Это отдельные котировки.</p>
             <p>Проверка — каждые 5 минут, пн–пт, по закрытым свечам 15m. Итог сохраняется, и сайт показывает его в карточке бота и в сигналах.</p>
             <p>В MT5 бот откроет сделку сам, только когда будет подключён MetaApi. Сейчас он даёт сигналы, а результат считается на демо-счёте сайта.</p>
           </details>
@@ -1438,7 +1448,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <details>
             <summary>Чего бот не знает</summary>
             <p>Новости и календарь (NFP, ставка ФРС) бот не учитывает — перед сильными новостями лучше не входить.</p>
-            <p>Объём PAXG намного меньше настоящего рынка золота, поэтому фильтры объёма — приближение, а не полный поток ордеров.</p>
+            <p>Объём золота на Binance намного меньше настоящего рынка, поэтому фильтры объёма — приближение, а не полный поток ордеров.</p>
             <p>Это авто-анализ по правилам, не совет. Решение и риск — ваши.</p>
           </details>
         </div>
@@ -1459,15 +1469,15 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="deriv-gold.js?v=5"></script>
 <script src="deriv-nas.js?v=1"></script>
 <script src="desk-math.js?v=3"></script>
-<script src="desk.js?v=5"></script>
+<script src="desk.js?v=6"></script>
 <script src="market-plus.js?v=4"></script>
 <script src="app.js?v=8"></script>
 <script src="ios-haptics.js?v=2"></script>
 <script src="liquid-tab.js?v=2"></script>
 <script src="swipe.js?v=3"></script>
 <script src="journal-cal.js?v=3"></script>
-<script src="chart.js?v=63"></script>
-<script src="trade-view.js?v=3"></script>
+<script src="chart.js?v=64"></script>
+<script src="trade-view.js?v=4"></script>
 <script src="bank-rule.js?v=1"></script>
 <script src="liq-rule.js?v=1"></script>
 <script src="mss-rule.js?v=1"></script>
@@ -1755,7 +1765,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       deltaHost: $('dlw'), deltaLegend: $('dlegend'),
       legend: $('legend'),
       onStatus: setStatus,
-      onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'PAXG/USDT · Binance (запасной)'; },
+      onSource: s => { src = s; if (s === 'PAXGUSDT') $('q-src').textContent = 'Золото · Binance (запасной)'; },
       onIdea: renderIdea,
       onFootprint: on => { const b = $('fpb'); if (b) b.setAttribute('aria-pressed', String(on)); },
       onScale: auto => { $('auto').hidden = auto; },
@@ -2358,7 +2368,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       } else lines = [{ ok: null, text: k !== 'ict' && ideaErr ? 'Не удалось загрузить свечи. Попробую ещё раз через минуту.' : 'Считаю…' }];
       return `<button type="button" class="sidea" data-idea="${k}"><span class="top"><b>${name}</b>${sd ? `<span class="sbadge ${sd.toLowerCase()}">${sd}</span>` : ''}<span class="st${on ? ' on' : ''}">${st}</span></span>${lv ? `<span class="lv">${lv}</span>` : ''}${whyList(lines)}<span class="go">Показать на графике ›</span></button>`;
     }).join('');
-    $('idea-src').textContent = 'Свечи Binance PAXGUSDT, по ним считает бот. BANK ENTRY, ICT Liquidity и MSS считаются по Deriv XAUUSD. В MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
+    $('idea-src').textContent = 'ICT, CVD, пробой и EMA бот считает по золоту Binance, а BANK ENTRY, ICT Liquidity и MSS по Deriv XAUUSD. В MT5 цены немного другие.' + (agentLast && agentLast.at ? ` ICT: проверка ${when(agentLast.at)}.` : '');
   }
   $('ideas-now').addEventListener('click', e => {
     const b = e.target.closest('[data-idea]'); if (!b) return;
@@ -2439,7 +2449,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         else if (open && px) { const v = (px - t.entry) * d * SYMS[sy].c * lotE(e); pl = `<span class="pl ${v >= 0 ? 'up' : 'down'}">${usdS(v)}</span>`; }
         return `<div class="row"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b>${displayPair(sy)}</b>${chartTag(e)}<small>${escH(tz(e.at))}</small>` +
           `<span class="st">${open ? 'В сделке' : 'Ждёт вход (лимит)'}</span>${pl}` +
-          `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${tpTxt(t)}${px ? ' · ' + (mktClosed() ? 'PAXG (токен, золото закрыто) ' : 'сейчас ') + fmt(px) : ''}</span></div>`;
+          `<span class="lv">Вход ${fmt(t.entry)} · SL ${fmt(t.stop)} · TP ${tpTxt(t)}${px ? ' · ' + (mktClosed() ? 'рынок закрыт ' : 'сейчас ') + fmt(px) : ''}</span></div>`;
       }).join('') : '<p>Сейчас открытых сделок нет — бот ищет сетап.</p>');
       $('sg-note').textContent = `Сигналов: ${sig.length} · в сделке: ${k('open')} · ждут вход: ${k('wait')} · отменено (вход не исполнился): ${k('cancel')}. Лот ${vLot()}: стоп за экстремумом, максимум 150п = −${(150 * 10 * vLot()).toFixed(0)} $.` + (bal <= 0 ? ' Счёт слит — депозит закончился.' : '');
     }
@@ -2458,7 +2468,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
       $('ov-body').innerHTML = `<span class="bigside ${t.side.toLowerCase()}">${t.side === 'BUY' ? '↗ BUY' : '↘ SELL'}</span>` + (t.entry ? etl(t) : '') +
-        `<p class="hsub" style="margin:8px 0 0">Цены по PAXG. Для MT5: стоп ${t.stopPips}п, тейк ${t.targetPips}п от входа.</p>`;
+        `<p class="hsub" style="margin:8px 0 0">Цены Binance. Для MT5: стоп ${t.stopPips}п, тейк ${t.targetPips}п от входа.</p>`;
     } else {
       $('ov-body').innerHTML = `<p class="sig-empty" style="padding:4px 0">${escH(last ? last.head : 'Агент ещё не присылал данных.')}</p>` +
         (lastSig ? `<p class="hsub" style="margin:0">Последний сигнал: ${escH(tz(lastSig.at))} · ${safeTrade(lastSig.trade).side}</p>` : '');

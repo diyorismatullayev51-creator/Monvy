@@ -107,7 +107,7 @@ window.TradeView = (() => {
     $('tvt-title').textContent = `${t.title} · идея, не сделка`; $('tvt-sum').textContent = 'Стратегия ждёт условия для входа'; $('tvt-out').textContent = ''; $('tvt-why').textContent = '';
     $('tvt-msg').hidden = !!window.LightweightCharts; $('tvt-msg').textContent = 'Не удалось загрузить график. Проверьте интернет.';
     $('tv-trade').showModal(); showBasis('Чего ждёт бот', t.lines);
-    $('tvt-src').textContent = (t.src === 'deriv' ? `Свечи бота ${t.tf} · Deriv XAUUSD · время Ташкента. В MT5 цены немного другие.` : `Свечи бота ${t.tf} · Binance PAXGUSDT · время Ташкента. На Deriv и в MT5 цены немного другие.`) + (t.plan ? ' Вход и стоп примерные: точные будут после закрытия свечи.' : '');
+    $('tvt-src').textContent = (t.src === 'deriv' ? `Свечи бота ${t.tf} · Deriv XAUUSD · время Ташкента. В MT5 цены немного другие.` : `Свечи бота ${t.tf} · золото Binance · время Ташкента. На Deriv и в MT5 цены немного другие.`) + (t.plan ? ' Вход и стоп примерные: точные будут после закрытия свечи.' : '');
     if (!window.LightweightCharts) return;
     build();
     const bars = t.bars.map(c => ({ time: c.t / 1000 + TZ, open: c.open, high: c.high, low: c.low, close: c.close })), last = bars[bars.length - 1].time, p = t.plan;
