@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=44"></script>
+<script src="i18n.js?v=45"></script>
 <meta charset="utf-8">
 <script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -2088,7 +2088,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   let journalAt=0, loadingJournal=false;
   async function loadJournal() {
     if(loadingJournal)return;
-    if(journal && Date.now()-journalAt<15000){renderSignals();return;}
+    if(journal && Date.now()-journalAt<15000){renderSignals();loadNas();return;}
     loadingJournal=true;
     try {
       const r = await fetch(JOURNAL_URL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal:AbortSignal.timeout(12000) });
@@ -2103,7 +2103,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         el.hidden=false;
       });
     } finally {loadingJournal=false;}
-    renderSignals();
+    renderSignals(); loadNas();
   }
   const tz = dBoth;
   const safeTrade = t => t && { side: t.side === 'BUY' ? 'BUY' : 'SELL', entry: +t.entry, stop: +t.stop, target: +t.target, stopPips: +t.stopPips, targetPips: +t.targetPips, rr: +t.rr };
@@ -2285,18 +2285,31 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     }
     return rows.filter(x => x.at <= Date.now()).sort((a, b) => b.at - a.at);
   }
+  // NAS100: бот только анализирует (agent/nassig.js). Сигналы лежат в отдельном nas.json и в журнал, баланс и статистику не входят
+  let nasSig = [], nasAt = 0;
+  const NAS_S = { ict: 'ICT 15m', brk: 'Пробой 4h', ema: 'EMA 1h', bank: 'BANK ENTRY 1h' }, NAS_END = { tp: 'Цена дошла до TP', sl: 'Цена дошла до SL', exit: 'Сигнал на выход', cancel: 'Отменён: цена не дошла до входа' };
+  async function loadNas() {
+    if (Date.now() - nasAt < 6e4) return; nasAt = Date.now();
+    try {
+      const r = await fetch(AGENT_URL.replace('last.json', 'nas.json') + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal: AbortSignal.timeout(12000) }), j = r.ok ? await r.json() : null;
+      if (j?.kind !== 'monvy-nas-signals' || !Array.isArray(j.signals)) return;
+      nasSig = j.signals.filter(x => x && NAS_S[x.strat] && ['BUY', 'SELL'].includes(x.side) && [x.at, x.entry, x.stop].every(Number.isFinite) && (x.target === null || Number.isFinite(x.target)));
+      if (journal) renderSignals();
+    } catch { /* нет сети: остаются прошлые сигналы */ }
+  }
+  const nasRows = () => nasSig.flatMap(x => [{ nas: x, e: { trade: { side: x.side } }, at: x.at, what: 'Сигнал, бот не входит' }, ...(NAS_END[x.res] && x.endAt > 0 ? [{ nas: x, e: { trade: { side: x.side } }, at: +x.endAt, end: true, what: NAS_END[x.res] }] : [])]).filter(x => x.at <= Date.now());
   function renderAlerts(ev) {
-    const rows = alertRows(ev), here = location.hash === '#alerts' && !document.hidden;
+    const rows = [...alertRows(ev), ...nasRows()].sort((a, b) => b.at - a.at), here = location.hash === '#alerts' && !document.hidden;
     if (here && rows[0] && rows[0].at > alSeen) save('monvy-al-seen', alSeen = rows[0].at);
     const n = rows.filter(x => x.at > alSeen).length, b = $('bell-n');
     b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
     if (location.hash !== '#alerts') return;
     let day = '';
-    put('al-list', rows.filter(x => !alSide || x.e.trade.side === alSide).slice(0, 80).map(({ e, at, what, end }) => {
-      const t = safeTrade(e.trade), sy = symOf(e), id = SYMS[sy].id, [ic, bg] = COIN[id], d = dDay(at) === dDay(Date.now()) ? 'Сегодня' : dShort(at);
-      const head = d === day ? '' : `<h4 class="ald">${day = d}</h4>`, name = (STRATS.find(x => x[0] === stratOf(e)) || [, 'Другие'])[1].replace(/ (\(|15m и ).*$/, '');
-      return head + `<a class="card alr${at > alMark ? ' new' : ''}" href="#chart" data-go="${id}" data-ev="${escH(ekey(e))}"><span class="coin" style="background:${bg}">${ic}</span><span class="alb"><span class="alt"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b data-noi18n>${displayPair(sy)}</b><small>${dTime(at)}</small></span>` +
-        (end ? resLine(e.result, e) : `<p class="sres">${what}</p>`) +
+    put('al-list', rows.filter(x => !alSide || x.e.trade.side === alSide).slice(0, 80).map(({ e, at, what, end, nas }) => {
+      const t = safeTrade(nas || e.trade), sy = symOf(e), id = nas ? 'nas' : SYMS[sy].id, [ic, bg] = COIN[id], d = dDay(at) === dDay(Date.now()) ? 'Сегодня' : dShort(at);
+      const head = d === day ? '' : `<h4 class="ald">${day = d}</h4>`, name = nas ? NAS_S[nas.strat] : (STRATS.find(x => x[0] === stratOf(e)) || [, 'Другие'])[1].replace(/ (\(|15m и ).*$/, '');
+      return head + `<a class="card alr${at > alMark ? ' new' : ''}" href="#chart" data-go="${id}" data-ev="${nas ? '' : escH(ekey(e))}"><span class="coin" style="background:${bg}">${ic}</span><span class="alb"><span class="alt"><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span><b data-noi18n>${nas ? 'NAS100' : displayPair(sy)}</b><small>${dTime(at)}</small></span>` +
+        (end && !nas ? resLine(e.result, e) : `<p class="sres">${what}</p>`) +
         `<small class="alv"><span>${name}</span><span><span>Вход</span> ${fmt(t.entry)}</span>${end ? '' : `<span>SL ${fmt(t.stop)}</span><span>TP <span>${tpTxt(t)}</span></span>`}</small></span></a>`;
     }).join('') || '<p class="sig-empty">Уведомлений пока нет.</p>');
   }
