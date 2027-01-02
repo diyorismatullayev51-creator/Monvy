@@ -7,7 +7,7 @@
 //   node nas-demo/paper.js status           что в журнале
 //   node nas-demo/paper.js export           файл для сайта: nas-demo/local/nas-demo.json
 const fs = require('fs'), path = require('path');
-const C = require('./config.js'), E = require('./engine.js'), { Feed } = require('./feed.js');
+const C = require('./config.js'), E = require('./engine.js'), { Feed } = require('./feed.js'), { manage, onCandle, outcome } = require('./core.js');
 
 /* Журнал: одна строка на одну обработанную свечу, вместе со всеми её событиями. Строка либо записана целиком,
    либо отброшена при чтении, поэтому после перезапуска свеча не обрабатывается второй раз. */
@@ -29,40 +29,6 @@ class Journal {
     return s;
   }
 }
-const ev = (type, p, at, more) => ({ type, id: p.id, at, side: p.dir > 0 ? 'BUY' : 'SELL', entry: p.entry, stop: p.stop, target: p.target, ...more });
-
-// Прогоняем открытую позицию по закрытым M1. Если в одной M1 задето два уровня, считается стоп.
-function manage(st, m1, now) {
-  if (!st.pos) return null;
-  const pos = { ...st.pos }, events = []; let managed = st.managed;
-  for (const x of m1) {
-    if (x.t < Math.max(st.managed, pos.at) || x.t + 6e4 > now) continue;
-    const was = pos.status; E.step(pos, x, 6e4, C, null); managed = x.t + 6e4;
-    if (was === 'pending' && pos.status !== 'pending' && pos.status !== 'cancel') events.push(ev('open', pos, pos.openAt, { fill: pos.fill }));
-    if (pos.status === 'cancel') events.push(ev('cancel', pos, pos.closeAt, { why: pos.why }));
-    if (pos.status === 'closed') events.push(ev('close', pos, pos.closeAt, { res: pos.res, exit: pos.exit, r: +pos.r.toFixed(3) }));
-    if (pos.status === 'cancel' || pos.status === 'closed') break;
-  }
-  return managed > st.managed ? { at: now, managed, events, pos } : null;
-}
-
-// Новая закрытая M15. Каждая свеча обрабатывается один раз; устаревшие данные дают запись о пропуске, но не вход.
-function onCandle(st, D, tick, now) {
-  const b = D.m15.at(-1); if (!b || b.t <= st.candle) return null;
-  const at = b.t + C.tf, row = { at: now, candle: b.t, events: [] };
-  if (st.pos) return row;
-  const why = now - at > C.candleAge ? 'свеча устарела' : !tick || now - tick.t > C.tickAge || tick.t < at ? 'нет свежего тика' : '';
-  const { signal } = E.decide(D.m15, D.h4, D.d1, at, C);
-  if (!signal || st.used.has(signal.id)) return row;
-  if (why) { row.events.push(ev('skip', signal, now, { why })); return row; }
-  const pos = E.place(signal, tick.p, now, C);
-  row.events.push(ev('signal', signal, now, { rr: signal.rr }));
-  if (pos.status === 'open') row.events.push(ev('open', pos, now, { fill: pos.fill }));
-  if (pos.status === 'cancel') row.events.push(ev('cancel', pos, now, { why: pos.why }));
-  row.pos = pos; row.managed = Math.ceil(now / 6e4) * 6e4;   // текущую минуту не разбираем: её начало было до входа
-  return row;
-}
-
 async function history(f, now) {
   const m15 = await f.candles(C.tf, now - 40 * C.day, now), h4 = await f.candles(C.htf, now - 200 * C.day, now), d1 = await f.candles(C.day, now - 90 * C.day, now);
   return { m15, h4, d1 };
@@ -85,7 +51,7 @@ async function pass(J, f, clock = Date.now) {
 function report(J, running, now = Date.now()) {
   const s = J.state(), rows = J.read();
   return { kind: 'monvy-nas-demo', version: 1, symbol: C.symbol, exportedAt: now, startedAt: rows.length ? rows[0].at : null, running, lastCandle: s.candle || null,
-    costs: { spread: C.spread, slip: C.slip }, position: s.pos, trades: s.trades.map(({ id, dir, at, entry, stop, target, status, why, res, fill, exit, openAt, closeAt, r }) => ({ id, dir, at, entry, stop, target, status, why, res, fill, exit, openAt, closeAt, r })), stats: E.stats(s.trades) };
+    costs: { spread: C.spread, slip: C.slip }, position: s.pos, trades: s.trades.map(outcome), stats: E.stats(s.trades) };
 }
 
 function files(dir) { return { log: path.join(dir, 'journal.jsonl'), lock: path.join(dir, 'paper.lock'), stop: path.join(dir, 'paper.stop'), out: path.join(dir, 'nas-demo.json') }; }

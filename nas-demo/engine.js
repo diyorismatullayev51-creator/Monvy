@@ -1,12 +1,12 @@
 'use strict';
 // Правила опыта NAS100. Один и тот же код решает и в бэктесте, и в бумажном режиме.
-const path = require('path');
-const ICT = require(path.join(__dirname, '..', 'site', 'ict.js'));
+const ICT = require('../site/ict.js');
 
 const closedBy = (list, tf, at) => { let lo = 0, hi = list.length; while (lo < hi) { const m = lo + hi >> 1; if (list[m].t + tf <= at) lo = m + 1; else hi = m; } return lo; };
 
 // Решение на закрытии последней свечи M15. bars, htf, daily могут быть длиннее: берём только закрытое к моменту at.
-function decide(bars, htf, daily, at, C) {
+// analyze: облако подставляет облегчённый расчёт с тем же ответом (cloud/src/light.js)
+function decide(bars, htf, daily, at, C, analyze = ICT.analyze) {
   const n = closedBy(bars, C.tf, at), b = bars.slice(Math.max(0, n - C.bars), n);
   const hn = closedBy(htf, C.htf, at), h = htf.slice(Math.max(0, hn - C.htfBars), hn);
   if (b.length < 50 || h.length < C.minHtf) return { why: 'мало истории' };
@@ -14,7 +14,7 @@ function decide(bars, htf, daily, at, C) {
   const dn = closedBy(daily, C.day, today), d = daily.slice(Math.max(0, dn - C.dayBars), dn);
   // Текущий день собираем из уже закрытых M15: PDH/PDL тогда берутся с вчерашнего закрытого дня
   d.push({ t: today, open: cur[0].open, high: Math.max(...cur.map(x => x.high)), low: Math.min(...cur.map(x => x.low)), close: cur.at(-1).close });
-  const r = ICT.analyze(b, h, d, { htfName: 'H4', now: new Date(at), maxStop: C.maxStopAtr ? C.maxStopAtr * ICT.atr(b).at(-1) : 0 });
+  const r = analyze(b, h, d, { htfName: 'H4', now: new Date(at), maxStop: C.maxStopAtr ? C.maxStopAtr * ICT.atr(b).at(-1) : 0 });
   if (!r || !r.trade) return { why: r ? r.head : 'мало истории' };
   const t = r.trade;
   return { signal: { id: `${t.dir > 0 ? 'B' : 'S'}${b[t.i].t}`, at, dir: t.dir, entry: t.entry, stop: t.stop, target: t.target, rr: t.rr, market: !!t.inZone, atr: r.atr } };
