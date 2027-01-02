@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=42"></script>
+<script src="i18n.js?v=43"></script>
 <meta charset="utf-8">
 <script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -782,7 +782,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=3">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=25">
+<link rel="stylesheet" href="skin.css?v=26">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -1200,40 +1200,41 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <a class="big-btn" href="#chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Смотреть на графике</span></a></div>
         <div class="card three"><span><b id="st-n">—</b><small>сделок закрыто</small></span><span><b id="st-w">—</b><small>винрейт</small></span><span><b id="st-u">—</b><small>итог на демо</small></span></div>
         <a class="sgmine minebar" id="st-mine" href="#signals" hidden></a>
-        <details class="card smod" open><summary><i class="nmb">1</i><span><b>Smart Trend · ICT 15m</b><small data-st="ict"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
-          <p class="btnote" id="ict-state"></p>
-          <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
+        <details class="card smod sgrp" id="st-all"><summary><i class="nmb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/></svg></i><span><b>Все стратегии</b><small id="st-on"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <details class="smod"><summary><i class="nmb">1</i><span><b>Smart Trend · ICT 15m</b><small data-st="ict"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
+            <p class="btnote" id="ict-state"></p>
+            <p>Трендовая стратегия по ICT: тренд 4H, снятие ликвидности, MSS и вход от FVG. Определяет направление и точку входа.</p>
+          </details>
+          <details class="smod"><summary><i class="nmb">2</i><span><b>CVD-дивергенция 1h</b><small data-st="cvd1h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
+            <p class="btnote" id="cvd-state"></p>
+            <p>Золото 1h: CVD делает новый экстремум, а цена нет («поглощение») — вход против движения, стоп за свингом (до 18 $), тейк 2R, лот 0.01. Только демо-счёт.</p>
+            <p>15m выключен 25.12: на истории результат около нуля или в минусе. Старые сделки 15m остались в статистике.</p>
+            <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
+          </details>
+          <details class="smod"><summary><i class="nmb">3</i><span><b>CVD-дивергенция 4h</b><small data-st="cvd4h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="cvd4h" role="switch" aria-checked="true" aria-label="CVD 4h"></button></div>
+            <p class="btnote" data-tgs="cvd4h"></p>
+            <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
+          </details>
+          <details class="smod"><summary><i class="nmb">4</i><span><b>Пробой 4h</b><small data-st="brk"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="brk" role="switch" aria-checked="true" aria-label="Пробой 4h"></button></div>
+            <p class="btnote" data-tgs="brk"></p>
+            <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
+          </details>
+          <details class="smod"><summary><i class="nmb">5</i><span><b>EMA 1h</b><small data-st="ema"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="ema" role="switch" aria-checked="true" aria-label="EMA 1h"></button></div>
+            <p class="btnote" data-tgs="ema"></p>
+            <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
+          </details>
+          <details class="smod"><summary><i class="nmb">6</i><span><b>BANK ENTRY 1h</b><small data-st="bank"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="bank" role="switch" aria-checked="true" aria-label="BANK ENTRY 1h"></button></div>
+            <p class="btnote" data-tgs="bank"></p>
+            <p>BANK ENTRY 1h: день и 4h смотрят в одну сторону, часовая свеча прокалывает край прошлого часа и закрывается обратно. Вход на следующем часе, стоп 45 пипсов, тейк 90 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
+            <p class="btnote">Честно: за 2026 год 148 сделок, 45% в плюс, +174 $ при лоте 0.01, просадка 34 $. Март, апрель и май были в минусе. Это один год и лучший из 20 вариантов, вход упрощённый, поэтому удачу исключить нельзя.</p>
+          </details>
         </details>
-        <details class="card smod"><summary><i class="nmb">2</i><span><b>CVD-дивергенция 1h</b><small data-st="cvd1h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="cvd-tgl" role="switch" aria-checked="true" aria-label="CVD включить или выключить"></button></div>
-          <p class="btnote" id="cvd-state"></p>
-          <p>Золото 1h: CVD делает новый экстремум, а цена нет («поглощение») — вход против движения, стоп за свингом (до 18 $), тейк 2R, лот 0.01. Только демо-счёт.</p>
-          <p>15m выключен 25.12: на истории результат около нуля или в минусе. Старые сделки 15m остались в статистике.</p>
-          <p class="btnote">Честно: на истории 2023–2024 стратегия была в минусе (−190 и −238 $), с 2025 в плюсе (+422, +339, +180 $), просадка около 200 $. Результат нестабилен.</p>
-        </details>
-        <details class="card smod"><summary><i class="nmb">3</i><span><b>CVD-дивергенция 4h</b><small data-st="cvd4h"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="cvd4h" role="switch" aria-checked="true" aria-label="CVD 4h"></button></div>
-          <p class="btnote" data-tgs="cvd4h"></p>
-          <p>CVD 4h: дивергенция только по тренду EMA200, стоп за свингом, тейк 2R. Лот 0.01.</p>
-        </details>
-        <details class="card smod"><summary><i class="nmb">4</i><span><b>Пробой 4h</b><small data-st="brk"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="brk" role="switch" aria-checked="true" aria-label="Пробой 4h"></button></div>
-          <p class="btnote" data-tgs="brk"></p>
-          <p>Пробой: свеча 4h закрылась за границей 20 прошлых свечей по тренду EMA200. Стоп 2 ATR, фиксированного тейка нет — выход, когда цена закроется за каналом в обратную сторону.</p>
-        </details>
-        <details class="card smod"><summary><i class="nmb">5</i><span><b>EMA 1h</b><small data-st="ema"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="ema" role="switch" aria-checked="true" aria-label="EMA 1h"></button></div>
-          <p class="btnote" data-tgs="ema"></p>
-          <p>EMA 1h: вход, когда EMA20 пересекла EMA100. Стоп 3 ATR, фиксированного тейка нет — выход на обратном пересечении. Лот 0.01.</p>
-        </details>
-        <details class="card smod"><summary><i class="nmb">6</i><span><b>BANK ENTRY 1h</b><small data-st="bank"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-          <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" data-tgl="bank" role="switch" aria-checked="true" aria-label="BANK ENTRY 1h"></button></div>
-          <p class="btnote" data-tgs="bank"></p>
-          <p>BANK ENTRY 1h: день и 4h смотрят в одну сторону, часовая свеча прокалывает край прошлого часа и закрывается обратно. Вход на следующем часе, стоп 45 пипсов, тейк 90 пипсов. Лот 0.01. Цены XAUUSD (Deriv).</p>
-          <p class="btnote">Честно: за 2026 год 148 сделок, 45% в плюс, +174 $ при лоте 0.01, просадка 34 $. Март, апрель и май были в минусе. Это один год и лучший из 20 вариантов, вход упрощённый, поэтому удачу исключить нельзя.</p>
-        </details>
-        <div class="card smod note"><p class="btnote">Честно: на отложенном годе пробой дал +857 $ (20 сделок), CVD +906 $ (28 сделок), EMA +991 $ (77 сделок), но сделок мало и удачу исключить нельзя. Стоп большой — обычно 50–70 $, бывает до 180 $.</p><p>Все стратегии: когда прибыль сделки дошла до 60 $, стоп ставится на 40 $ ниже лучшей прибыли и идёт за ценой.</p></div>
         <div class="card hmcard"><b class="hmt">Результат по стратегиям</b><div class="strt" id="hm-strat"></div><p class="btnote">Демо-счёт с 16 декабря, без спреда. Винрейт — без сделок в Б/У.</p></div>
         <details class="card smod" id="nas-demo"><summary><i class="nmb">N</i><span><b>NAS100 · Демо</b><small data-n="state">Демо не запущено</small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
           <p>Отдельный опыт на бумаге: сделок у брокера нет, в общий баланс и статистику золота он не входит. Результат в R, 1R это расстояние до стопа.</p>
@@ -2447,6 +2448,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     // Обзор: последний сигнал агента
     const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
     paintIct(); paintCvd(); paintTgl();
+    { const t = [...document.querySelectorAll('#st-all .tgl')]; $('st-on').textContent = `Включено: ${t.filter(x => x.classList.contains('on')).length} из ${t.length}`; }
     $('ov-when').textContent = lastSig && last === lastSig ? 'R:R ' + safeTrade(lastSig.trade).rr : (last ? tz(last.at) : '—');
     if (lastSig && last === lastSig) {
       const t = safeTrade(lastSig.trade);
