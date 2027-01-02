@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=46"></script>
+<script src="i18n.js?v=47"></script>
 <meta charset="utf-8">
 <script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -334,7 +334,7 @@ body.home .sessions,body.home .clock{display:none}
 .sghead{display:flex;align-items:center;gap:10px;padding:2px 10px 10px}
 .sghead .blogo{width:24px;height:20px}
 .sgstat .statrow{border-top:1px solid var(--line);padding:10px 0 4px}
-#sg-stats b{white-space:nowrap;font-size:18px}
+#sg-stats b{white-space:nowrap;font-size:clamp(12px,4vw,18px)}
 #stat-kpi b{white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
 .btnote{margin:6px 10px 4px;font-size:12px;line-height:1.4;color:var(--mute)}
 .nd{margin:12px 0 0}.nd div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.nd dt{color:var(--mute)}.nd dd{margin:0;font-weight:600;white-space:nowrap}
@@ -785,7 +785,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <link rel="stylesheet" href="market-plus.css?v=3">
 <link rel="stylesheet" href="desk.css?v=4">
 <script src="theme.js?v=2"></script>
-<link rel="stylesheet" href="skin.css?v=26">
+<link rel="stylesheet" href="skin.css?v=27">
 </head>
 <body>
 <!-- Заставка при входе: кадры фильма (3.4 с, рисует сам сайт на холсте) → надпись → Monvy → сайт открывается шторкой вверх.
@@ -1182,7 +1182,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       <div class="hwrap">
         <div class="hrow"><h1 class="htitle big">Журнал сделок</h1><span class="online" id="sg-online">Проверка…</span></div>
         <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT, BANK ENTRY и ICT Liquidity по Deriv</p>
-        <div id="jcal"><div class="card jcal" data-noi18n></div></div>
+        <div id="jcal"><div class="card jcal" data-noi18n></div><div class="sigcards" id="jday"></div></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <p class="md-journal" role="status" hidden></p>
         <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p>
@@ -1457,7 +1457,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="ios-haptics.js?v=2"></script>
 <script src="liquid-tab.js?v=2"></script>
 <script src="swipe.js?v=3"></script>
-<script src="journal-cal.js?v=2"></script>
+<script src="journal-cal.js?v=3"></script>
 <script src="chart.js?v=63"></script>
 <script src="trade-view.js?v=3"></script>
 <script src="bank-rule.js?v=1"></script>
@@ -2258,7 +2258,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const a = e.target.closest('[data-go]'), t = a && tabs.querySelector(`[data-id="${a.dataset.go}"]`);
     if (t && a.dataset.go !== current.id) t.click();
   };
-  $('sig-list').addEventListener('click', tapTrade); $('al-list').addEventListener('click', tapTrade);
+  $('sig-list').addEventListener('click', tapTrade); $('al-list').addEventListener('click', tapTrade); $('jcal').addEventListener('click', tapTrade);
   // ── Уведомления: BUY и SELL бота по времени. Одна сделка даёт до трёх строк: сигнал, вход, закрытие ──
   let alSide = '', alSeen = +load('monvy-al-seen') || Date.now() - 864e5, alMark = alSeen;
   function alertRows(ev) {
@@ -2401,7 +2401,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const candidates = ev.filter(e => e.trade && +e.trade.entry && e.result?.res !== 'dup');
     const os = outcomeStats(week), oa = outcomeStats(week.filter(inStats));
     const rs = e => (e.result && e.result.res) || 'wait';
-    if (journal && window.JournalCal) JournalCal.render(candidates.filter(e => new Date(e.at) >= STAT_FROM && ['tp', 'sl', 'be'].includes(rs(e))).map(e => ({ end: +e.result.closedAt || Date.parse(e.at), pnl: e.result.res === 'be' ? 0 : money(e) })));
+    if (journal && window.JournalCal) JournalCal.render(candidates.filter(e => new Date(e.at) >= STAT_FROM && ['tp', 'sl', 'be'].includes(rs(e))).map(e => ({ end: +e.result.closedAt || Date.parse(e.at), pnl: e.result.res === 'be' ? 0 : money(e), card: () => sigCard2(e) })));
     // Под календарём — только то, чего в нём нет: сделки, которые ещё идут или ждут вход (с кнопкой «Закрыть»)
     const going = [['open', 'Активные'], ['wait', 'Ожидание']].map(([k, name]) => { const g = candidates.filter(e => rs(e) === k);
       return g.length ? `<h4 class="sggrp g-${k}">${name}<span>${g.length}</span></h4>` + g.map(sigCard2).join('') : ''; }).join('');
