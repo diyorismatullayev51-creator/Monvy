@@ -209,7 +209,7 @@ button.md-exness{background:var(--acc-bg);color:var(--rose)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px}.days i{height:6px;border-radius:6px;background:var(--panel2)}.days .p{background:var(--up)}.days .m{background:var(--down)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 0!important}.three span{padding:0 14px}.three span+span{border-left:1px solid var(--line)}.three b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}.three small{color:var(--mute);font-size:13px}
 .smod summary{display:flex;align-items:center;gap:13px;list-style:none;cursor:pointer}.smod summary::-webkit-details-marker{display:none}.smod summary>span{flex:1;min-width:0}.smod summary b{font-size:17px}
-.smod summary small{display:block;margin-top:3px;color:var(--mute);font-size:13px}.smod summary small b{font-size:13px}.smod .chv{transform:rotate(90deg);transition:transform .2s}.smod[open] .chv{transform:rotate(-90deg)}
+.smod summary small{display:block;margin-top:3px;color:var(--mute);font-size:13px}.smod summary small b{font-size:13px}.smod .chv{transform:rotate(90deg);transition:transform .2s}.smod[open]>summary .chv{transform:rotate(-90deg)}
 .smod p{margin:10px 0 0;line-height:1.5;font-size:14.5px;color:var(--mute)}.smod.note p:first-child{margin-top:0}
 .nmb{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--panel2);color:var(--rose);font:700 15px var(--f)}
 .swr{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:10px 14px;border-radius:16px;background:var(--field);font-size:14px}
@@ -443,3 +443,6 @@ span.jd{background:none}span.jd b{color:var(--dim)}.jd.p{background:var(--up-bg)
 .jcd p{display:grid;grid-template-columns:1fr auto 48px;gap:10px;margin:4px 0;font-size:14px}.jcd p b{text-align:right}.jhint{margin:12px 0 0;text-align:center;font-size:13px;color:var(--dim)}
 @media (max-width:359px){.jd em{font-size:11px}.jd small{font-size:10px;gap:6px}.jd q{display:none}.jcal{padding:10px!important}.jcg{gap:3px}}
 @media (min-width:900px){.jd{height:62px}}
+/* «Все стратегии»: шесть стратегий внутри одной карточки */
+.sgrp>.smod{padding:14px 0;border-top:1px solid var(--line)}.sgrp>summary+.smod{margin-top:16px}.sgrp>.smod:last-child{padding-bottom:0}
+.sgrp>summary .nmb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
