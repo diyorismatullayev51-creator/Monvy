@@ -7,19 +7,16 @@ const ev=res=>({at,trade:{side:'SELL',entry:3595.19,stop:3617.3,lot:.01},result:
 function page(saved={}) {
   const store={v:JSON.stringify(saved)};
   const c={btoa,atob,journal:{events:[ev('open')]},localStorage:{getItem:()=>store.v,setItem:(k,v)=>{store.v=v;}},symOf:()=>'XAUUSD',safeTrade:t=>t,escH:v=>v,Date};
-  return {store,...vm.runInNewContext(block+';({withManual,packClosed,unpackClosed})',c)};
+  return {store,...vm.runInNewContext(block+';({withManual,manClosed})',c)};
 }
-test('manual closes move to another browser by code and count the same there',()=>{
-  const a=page({[K]:{at:T,px:3504}}), b=page();
-  assert.equal(b.withManual(ev('open')).result.res,'open');
-  assert.equal(b.unpackClosed(' '+a.packClosed()+'\n'),1);
-  assert.deepEqual(JSON.parse(b.store.v),JSON.parse(a.store.v));
-  const r=b.withManual(ev('open')).result;
-  assert.equal(r.res,'tp');assert.equal(+r.move.toFixed(2),91.19);
-  assert.equal(b.unpackClosed(a.packClosed()),0);
+const mine=[['h4-ema-1798423200000',3595.19],['h4-cvd-1798459200000',3577.71],['h4-brk-1798560000000',3546.01]].map(([id,entry])=>({...ev('open'),id,trade:{side:'SELL',entry,stop:entry+40,lot:.01}}));
+test('three owner closes are built in: an empty browser shows the same +207.06 $',()=>{
+  const p=page(), L=mine.map(e=>p.withManual(e).result);
+  assert.ok(L.every(r=>r.res==='tp'&&r.manual));assert.equal(+L.reduce((a,r)=>a+r.move,0).toFixed(2),207.06);
+  assert.equal(p.withManual(ev('open')).result.res,'open','чужие сделки не закрываются');
 });
-test('broken codes, unknown trades and impossible values are refused',()=>{
-  const p=page(), code=x=>'MONVY1.'+btoa(JSON.stringify(x));
-  for (const x of ['','abc','MONVY1.%%',code({a:1})]) assert.equal(p.unpackClosed(x),null,x);
-  for (const x of [[['__proto__',T,3504]],[['x|XAUUSD',T,3504]],[[K,T,1]],[[K,T,-5]],[[K,1,3504]],[[K,T,'<b>']],[null]]) assert.equal(p.unpackClosed(code(x)),0,JSON.stringify(x));
+test('a close saved on the phone wins over the built-in one and new closes still work',()=>{
+  const p=page({[mine[0].id]:{at:T,px:3500},[K]:{at:T,px:3504}});
+  assert.equal(p.withManual(mine[0]).result.px,3500);assert.equal(p.withManual(mine[1]).result.px,3503.95);
+  assert.equal(+p.withManual(ev('open')).result.move.toFixed(2),91.19);
 });

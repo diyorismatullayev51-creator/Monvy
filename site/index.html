@@ -362,7 +362,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .sclose{margin-top:8px;padding:7px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
 .sclose.sc-wait{border-color:var(--line2);background:rgba(255,255,255,.05);color:var(--mute)}
 .sres.man{color:#8fabf6}
-.sgmine{color:#8fabf6!important}html.light .sgmine{color:#2f5bd8!important}.minebar{display:block;padding:12px 0 0;font-size:14px;text-decoration:none}.minebar[hidden]{display:none}#st-mine{padding:0 4px}.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
+.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
 .sgmove button{padding:9px 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font:600 13px inherit;font-family:inherit;cursor:pointer}
 .mvrow{display:flex;gap:8px;margin-top:8px}.mvrow input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font-size:16px;font-family:inherit}
 .scard{position:relative;padding:12px 34px 12px 14px}
@@ -1186,12 +1186,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <p class="md-journal" role="status" hidden></p>
         <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p>
-          <p id="sg-mine" class="sgmine" hidden></p>
-          <details class="sgmove"><summary>Мои закрытия в Safari и в приложении</summary>
-            <p>Safari и приложение с иконки хранят их отдельно. Там, где закрывал: «Скопировать». Там, где их нет: вставь код и нажми «Добавить».</p>
-            <button type="button" id="mv-copy">Скопировать</button>
-            <div class="mvrow"><input id="mv-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Код"><button type="button" id="mv-add">Добавить</button></div>
-            <p id="mv-msg" role="status"></p></details><div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
+          <div class="sgact" id="sg-active" hidden></div><p class="btnote" id="sg-note" hidden></p></div>
       </div>
     </section>
 
@@ -1202,7 +1197,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <h2 id="st-head">Загружаю…</h2><div class="days" id="st-days" aria-hidden="true"></div>
           <a class="big-btn" href="#chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Смотреть на графике</span></a></div>
         <div class="card three"><span><b id="st-n">—</b><small>сделок закрыто</small></span><span><b id="st-w">—</b><small>винрейт</small></span><span><b id="st-u">—</b><small>итог на демо</small></span></div>
-        <a class="sgmine minebar" id="st-mine" href="#signals" hidden></a>
         <details class="card smod sgrp" id="st-all"><summary><i class="nmb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/></svg></i><span><b>Все стратегии</b><small id="st-on"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
           <details class="smod"><summary><i class="nmb">1</i><span><b>Smart Trend · ICT 15m</b><small data-st="ict"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
@@ -1274,7 +1268,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <a class="card pcard" href="#signals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b id="pf-j">—</b><small>Сделок в журнале</small></a></div>
         <div class="card plan"><div class="evh"><span><small class="cap">Баланс</small><b class="pbal" id="pf-bal">—</b></span><a class="spill" href="#stats"><span>Статистика</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
           <p><span>Цель дня</span><b id="pf-day">—</b></p><div class="pbar"><i id="pf-dayb"></i></div>
-          <p><span>Винрейт</span><b id="pf-win">—</b></p><div class="pbar"><i id="pf-winb"></i></div><a class="sgmine minebar" id="pf-mine" href="#signals" hidden></a></div>
+          <p><span>Винрейт</span><b id="pf-win">—</b></p><div class="pbar"><i id="pf-winb"></i></div></div>
         <div class="card list">
           <a href="#signals"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg></i><b>Журнал сделок</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
           <a href="#stats"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg></i><b>Статистика</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
@@ -1459,7 +1453,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="desk-math.js?v=3"></script>
 <script src="desk.js?v=5"></script>
 <script src="market-plus.js?v=4"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <script src="ios-haptics.js?v=2"></script>
 <script src="liquid-tab.js?v=2"></script>
 <script src="swipe.js?v=3"></script>
@@ -2175,7 +2169,10 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   });
   // Ручное закрытие сделок демо-счёта: хранится на этом телефоне (localStorage), бот об этом не знает
   const ekey = e => e.id || (e.at + '|' + symOf(e));
-  let manClosed = {}; try { manClosed = JSON.parse(localStorage.getItem('monvy-closed') || '{}'); } catch (e) { /* приватный режим */ }
+  // Три закрытия владельца 30.12.2026 записаны прямо здесь, чтобы баланс был одинаковым в Safari, приложении и на компьютере.
+  // Известна точная сумма (+207.06 $); цена и время выведены из неё: все три по 3503.95. Запись самого телефона важнее.
+  const OWNER_CLOSED = Object.fromEntries(['h4-ema-1798423200000', 'h4-cvd-1798459200000', 'h4-brk-1798560000000'].map(k => [k, { at: Date.UTC(2026, 11, 30, 17, 50), px: 3503.95 }]));
+  let manClosed = { ...OWNER_CLOSED }; try { manClosed = { ...OWNER_CLOSED, ...JSON.parse(localStorage.getItem('monvy-closed') || '{}') }; } catch (e) { /* приватный режим */ }
   const saveClosed = () => { try { localStorage.setItem('monvy-closed', JSON.stringify(manClosed)); } catch (e) {} };
   // Итог с учётом ручного закрытия: «в сделке» → закрыта по цене нажатия; «ждёт вход» → отменена.
   // Если бот успел увидеть TP/SL раньше нажатия — остаётся его итог.
@@ -2185,22 +2182,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     if (m.wait) return { ...e, result: { res: 'cancel', closedAt: m.at, manual: true } };
     const t = safeTrade(e.trade), move = (m.px - t.entry) * (t.side === 'BUY' ? 1 : -1);
     return { ...e, result: { res: move >= 0 ? 'tp' : 'sl', manual: true, closedAt: m.at, px: m.px, move, pips: symOf(e) === 'XAUUSD' ? Math.round(move / .1) : 0, r: t.entry !== t.stop ? move / Math.abs(t.entry - t.stop) : 0 } };
-  }
-  // Перенос закрытий между Safari и приложением с иконки: у них разная память, поэтому код копирует сам пользователь
-  const packClosed = () => 'MONVY1.' + btoa(JSON.stringify(Object.entries(manClosed).map(([k, m]) => [k, m.at, m.wait ? 0 : m.px])));
-  // null — код не подходит; иначе число добавленных. Берём только сделки из журнала бота, свои закрытия не перезаписываем
-  function unpackClosed(code) {
-    let rows; try { rows = JSON.parse(atob(String(code).trim().replace(/^MONVY1\./, ''))); } catch (e) { return null; }
-    if (!Array.isArray(rows)) return null;
-    let n = 0;
-    for (const row of rows) {
-      const [k, at, px] = Array.isArray(row) ? row : [];
-      const ev = (journal && journal.events || []).find(e => e.trade && +e.trade.entry && ekey(e) === k);
-      if (!ev || !(at > Date.parse(ev.at)) || at > Date.now() + 6e5 || !(px === 0 || (px > 0 && Math.abs(px / ev.trade.entry - 1) < .5)) || Object.hasOwn(manClosed, k)) continue;
-      manClosed[k] = px ? { at, px } : { at, wait: true }; n++;
-    }
-    if (n) saveClosed();
-    return n;
   }
   function closeBtn(ev) {
     const r = ev.result, st = r ? r.res : 'wait';
@@ -2383,17 +2364,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   $('tvt-live').onclick = () => { TradeView.close(); const b = tabs.querySelector(`[data-id="${tradeGo}"]`); if (b && tradeGo !== current.id) b.click(); location.hash = '#chart'; };
   let statsPair = '';
   const displayPair = sy => sy === 'XAUUSD' ? sy : SYMS[sy].bn;
-  $('mv-copy').onclick = async () => {
-    if (!Object.keys(manClosed).length) { $('mv-msg').textContent = 'Здесь ручных закрытий нет.'; return; }
-    const code = packClosed();
-    try { await navigator.clipboard.writeText(code); $('mv-msg').textContent = 'Код скопирован.'; }
-    catch (e) { $('mv-code').value = code; $('mv-code').select(); $('mv-msg').textContent = 'Скопируй код из поля.'; }
-  };
-  $('mv-add').onclick = () => {
-    const n = journal ? unpackClosed($('mv-code').value) : null;
-    $('mv-msg').textContent = !journal ? 'Данные ещё загружаются, подожди пару секунд.' : n === null ? 'Код не подходит. Скопируй его целиком.' : n ? `Добавлено закрытий: ${n}` : 'Новых закрытий в коде нет.';
-    if (n) { $('mv-code').value = ''; renderSignals(); }
-  };
   // Открытая или ожидающая позиция бота по золоту — линиями на графике
   let chartPos = null;
   let posKey = '', posFull = false;
@@ -2450,11 +2420,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       const goal = agentLast && /^Цель дня/.test(agentLast.head || '');
       $('sg-rules').textContent = `Цель дня +40 $ — потом до завтра без новых сделок · прибыль больше 1.5R → стоп в Б/У · прибыль от 60 $ → стоп на 40 $ ниже лучшей · у 4h, EMA, BANK и Liquidity свои правила. Сегодня: ${usdS(dayP)}` + (goal ? ' · цель взята ✓' : '');
       $('sg-stats').innerHTML = statBox([['Баланс', +(bal > 0 ? bal : 0).toFixed(2) + ' $'], ['Сделок', os.n], ['Винрейт', os.win], ['P&L', os.n ? (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + +Math.abs(pnl).toFixed(2) + ' $' : '—']]);
-      const mine = sig.filter(e => e.result && e.result.manual && e.result.res !== 'cancel'), raw = new Map((journal && journal.events || []).map(e => [ekey(e), e]));
-      const own = mine.reduce((a, e) => { const b = raw.get(ekey(e)); return a + money(e) - (['tp', 'sl'].includes(b.result && b.result.res) ? money(b) : 0); }, 0);
-      $('sg-mine').hidden = !mine.length;
-      $('sg-mine').textContent = `Закрыто тобой: ${mine.length} · баланс бота без них ${(bal - own).toFixed(2)} $`;
-      demoNow.mine = mine.length ? $('sg-mine').textContent : '';   // та же строка на «Профиле» и «Стратегиях»
       // Активные сделки бота: ждут вход по лимиту или уже в сделке (плавающий P&L по цене PAXG)
       const act = sig.filter(e => !e.result || e.result.res === 'open' || e.result.res === 'wait');
       $('sg-active').innerHTML = '<h4>Активные сделки бота</h4>' + (act.length ? act.map(e => {
