@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=38"></script>
+<script src="i18n.js?v=39"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Monvy AI Bot</title>
@@ -357,7 +357,7 @@ a.scard{display:block;color:inherit;text-decoration:none}
 .sclose{margin-top:8px;padding:7px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
 .sclose.sc-wait{border-color:var(--line2);background:rgba(255,255,255,.05);color:var(--mute)}
 .sres.man{color:#8fabf6}
-.sgmine{color:#8fabf6!important}.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
+.sgmine{color:#8fabf6!important}html.light .sgmine{color:#2f5bd8!important}.minebar{display:block;padding:12px 0 0;font-size:14px;text-decoration:none}.minebar[hidden]{display:none}#st-mine{padding:0 4px}.sgmove{margin-top:10px;font-size:13px}.sgmove summary{cursor:pointer;padding:6px 0;font-weight:600}
 .sgmove button{padding:9px 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font:600 13px inherit;font-family:inherit;cursor:pointer}
 .mvrow{display:flex;gap:8px;margin-top:8px}.mvrow input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:inherit;font-size:16px;font-family:inherit}
 .scard{position:relative;padding:12px 34px 12px 14px}
@@ -1199,6 +1199,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <h2 id="st-head">Загружаю…</h2><div class="days" id="st-days" aria-hidden="true"></div>
           <a class="big-btn" href="#chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Смотреть на графике</span></a></div>
         <div class="card three"><span><b id="st-n">—</b><small>сделок закрыто</small></span><span><b id="st-w">—</b><small>винрейт</small></span><span><b id="st-u">—</b><small>итог на демо</small></span></div>
+        <a class="sgmine minebar" id="st-mine" href="#signals" hidden></a>
         <details class="card smod" open><summary><i class="nmb">1</i><span><b>Smart Trend · ICT 15m</b><small data-st="ict"></small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
           <div class="swr"><b>Показывать сделки</b><button type="button" class="tgl on" id="ict-tgl" role="switch" aria-checked="true" aria-label="ICT включить или выключить"></button></div>
           <p class="btnote" id="ict-state"></p>
@@ -1248,7 +1249,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           <a class="card pcard" href="#signals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b id="pf-j">—</b><small>Сделок в журнале</small></a></div>
         <div class="card plan"><div class="evh"><span><small class="cap">Баланс</small><b class="pbal" id="pf-bal">—</b></span><a class="spill" href="#stats"><span>Статистика</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
           <p><span>Цель дня</span><b id="pf-day">—</b></p><div class="pbar"><i id="pf-dayb"></i></div>
-          <p><span>Винрейт</span><b id="pf-win">—</b></p><div class="pbar"><i id="pf-winb"></i></div></div>
+          <p><span>Винрейт</span><b id="pf-win">—</b></p><div class="pbar"><i id="pf-winb"></i></div><a class="sgmine minebar" id="pf-mine" href="#signals" hidden></a></div>
         <div class="card list">
           <a href="#signals"><i class="tile t2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg></i><b>Журнал сделок</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
           <a href="#stats"><i class="tile t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V8M15 20v-5M20 20V4"/></svg></i><b>Статистика</b><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
@@ -1432,8 +1433,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="deriv-nas.js?v=1"></script>
 <script src="desk-math.js?v=3"></script>
 <script src="desk.js?v=5"></script>
-<script src="market-plus.js?v=3"></script>
-<script src="app.js?v=6"></script>
+<script src="market-plus.js?v=4"></script>
+<script src="app.js?v=7"></script>
 <script src="ios-haptics.js?v=2"></script>
 <script src="liquid-tab.js?v=2"></script>
 <script src="swipe.js?v=3"></script>
@@ -2384,7 +2385,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     }));
     const inStats=e=>!statsPair || symOf(e)===statsPair;
     MonvyDesk.report(rowsForUI.map(x=>({...x,pair:x.key})),DEMO_START);
-    MarketPlus.report(rowsForUI.filter(x=>!statsPair||x.key===statsPair));
+    // Включённые стратегии видны и до первой закрытой сделки (бот торгует только золото)
+    MarketPlus.report(rowsForUI.filter(x=>!statsPair||x.key===statsPair), !statsPair||statsPair==='XAUUSD' ? IDEAS.map(([k])=>STRATS.find(x=>x[0]===k)[1]) : []);
     const candidates = ev.filter(e => e.trade && +e.trade.entry && e.result?.res !== 'dup');
     const available = [...new Set(candidates.map(symOf))];
     if (available.length < 2 || !available.includes(sigPair)) sigPair = 'all';
@@ -2423,7 +2425,8 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       const mine = sig.filter(e => e.result && e.result.manual && e.result.res !== 'cancel'), raw = new Map((journal && journal.events || []).map(e => [ekey(e), e]));
       const own = mine.reduce((a, e) => { const b = raw.get(ekey(e)); return a + money(e) - (['tp', 'sl'].includes(b.result && b.result.res) ? money(b) : 0); }, 0);
       $('sg-mine').hidden = !mine.length || sigPair !== 'all';
-      $('sg-mine').textContent = `Закрыто тобой: ${mine.length} · у бота без них ${(bal - own).toFixed(2)} $`;
+      $('sg-mine').textContent = `Закрыто тобой: ${mine.length} · баланс бота без них ${(bal - own).toFixed(2)} $`;
+      demoNow.mine = mine.length ? $('sg-mine').textContent : '';   // та же строка на «Профиле» и «Стратегиях»
       const single=sigPair!=='all';
       $('sg-demo').querySelector('.sghead b').textContent=single?displayPair(sigPair)+' · вклад с 16 декабря':'Демо-счёт · 100 $ · с 16 декабря';
       if(single) {

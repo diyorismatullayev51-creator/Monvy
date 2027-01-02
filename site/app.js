@@ -258,6 +258,7 @@ window.MonvyApp = (() => {
     document.querySelectorAll('[data-st]').forEach(e => { const s = r.by[e.dataset.st]; e.innerHTML = s ? `<span>Сделок: ${s.n} · винрейт ${s.win}</span> · <b class="${s.dol > 0 ? 'up' : s.dol < 0 ? 'down' : ''}">${s.usd}</b>` : ''; });
     $('st-open').textContent = 'В сделке: ' + r.open; $('st-head').textContent = r.head || 'Агент ещё не присылал данных.';
     $('st-days').innerHTML = r.days.map(d => `<i class="${d.v > 0 ? 'p' : d.v < 0 ? 'm' : ''}" title="${esc(d.d)} · ${d.v.toFixed(2)} $"></i>`).join('');
+    ['st-mine', 'pf-mine'].forEach(k => { $(k).hidden = !r.mine; $(k).textContent = r.mine || ''; });
     $('st-n').textContent = r.n; $('st-w').textContent = r.win; $('st-u').textContent = r.usd;
     $('pf-j').textContent = r.n; $('pf-bal').textContent = r.bal.toFixed(2) + ' $';
     $('pf-day').textContent = (r.day < 0 ? '−' : '') + Math.abs(r.day).toFixed(2) + ' / 40 $'; $('pf-dayb').style.width = Math.max(0, Math.min(100, r.day / 40 * 100)) + '%';

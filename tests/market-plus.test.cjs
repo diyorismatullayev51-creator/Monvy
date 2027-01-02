@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {stats,session,major,warning,closed,aggregate,analyze}=require('../site/market-plus.js');
+const {missing,stats,session,major,warning,closed,aggregate,analyze}=require('../site/market-plus.js');
 const now=Date.UTC(2026,11,24,12);
 function sample(minutes) {
   return Array.from({length:301},(_,i)=>[now+(i-300)*minutes*60000,100+i,100.5+i,99+i,100+i]);
@@ -40,4 +40,8 @@ test('Scanner ignores unfinished breakout reversal, stale bars and short history
 test('Daily market break keeps the last complete H4 candle usable',()=>{
   const m=sample(5), h=sample(60).filter(x=>x[0]!==now-7*3600000 && x[0]!==now-3*3600000);
   assert.match(analyze(m,h,now),/H4↑/);
+});
+test('strategies without closed trades are still listed',()=>{
+  assert.deepEqual(missing(['EMA 1h','BANK ENTRY 1h'],new Map([['EMA 1h',[]]])),['BANK ENTRY 1h']);
+  assert.deepEqual(missing([],new Map()),[]);
 });

@@ -73,8 +73,10 @@
     if (complete && dirs.every(x=>x==='↓') && c<Math.min(...prev.map(x=>x[3]))) label='Пробой вниз';
     return ['M5','M15','H1','H4'].map((tf,i)=>tf+dirs[i]).join('  ')+' · '+clock(end)+'\n'+label;
   }
+  // Стратегии без закрытых сделок: их строка тоже нужна, иначе кажется, что стратегии нет
+  const missing=(names,groups)=>names.filter(k=>!groups.has(k));
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports={stats,session,major,warning,closed,aggregate,analyze}; return;
+    module.exports={missing,stats,session,major,warning,closed,aggregate,analyze}; return;
   }
   const $=id=>document.getElementById(id);
   function node(tag,text,action) {
@@ -134,7 +136,7 @@
       lastScan=Date.now();
     } finally { scanning=false; $('mp-refresh').disabled=false; }
   }
-  let events=[], loaded=false;
+  let events=[], loaded=false, always=[];
   function summary(list) {
     const x=stats(list);
     const demo=list.some(e=>e.outcome);
@@ -144,8 +146,8 @@
     return x.n ? x.n+' сд. · выигрыш '+rate+' · итог $'+x.net.toFixed(2)+
       ' · макс. просадка $'+x.dd.toFixed(2)+' · убытков подряд '+x.run+' (макс. '+x.longest+')':'Нет закрытых сделок';
   }
-  function report(rows) {
-    if (rows) { events=rows; loaded=true; }
+  function report(rows,names) {
+    if (rows) { events=rows; loaded=true; always=names||[]; }
     if (!loaded) return;
     const key=$('mp-group').value, groups=new Map();
     for (const e of events) {
@@ -156,6 +158,7 @@
     const box=$('mp-report');
     box.replaceChildren(node('p',summary(events)),node('small','Винрейт = TP / (TP + SL). Просадка по накопленному P&L.'));
     for (const [k,v] of groups) box.append(node('h4',k),node('p',summary(v)));
+    if (key==='strategy') for (const k of missing(always,groups)) box.append(node('h4',k),node('p','Закрытых сделок пока нет'));
   }
   function notes() {
     const items=read('notes').filter(x=>x && Number.isFinite(x.pnl));
