@@ -103,6 +103,12 @@ async function execute(sig, journal) {
   return { done: ok, why: ok ? 'заявка принята' : `брокер отказал: ${res.stringCode || ''} ${res.message || ''}`.trim(), order, result: res };
 }
 
+// Сделки храним все: по ним считаются баланс и статистика. Ограничены только отметки «сетапа нет» — последние 500
+function trim(events, max = 500) {
+  let extra = events.filter(e => !e.trade).length - max;
+  return events.filter(e => e.trade || extra-- <= 0);
+}
+
 async function main() {
   // Нет цен Deriv — нет и сигнала ICT (подмены нет), но остальные стратегии и итоги сделок считаем дальше
   const out = await scan().catch(e => { console.log('ICT не проверен:', e.message);
@@ -178,8 +184,7 @@ async function main() {
   if (process.env.MONVY_EM !== '0') try { (await emRun(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
   catch (e) { console.log('EM 4h не проверен:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const tail = journal.events.length - 500;                       // открытые сделки 4h могут жить неделями — не теряем их
-  journal.events = journal.events.filter((e, i) => i >= tail || (e.h4 && e.result && e.result.res === 'open'));
+  journal.events = trim(journal.events);
   // Итоги сигналов (TP / SL / отменён) по реальным ценам — для статистики на сайте
   try { await settle(journal); } catch (e) { console.log('Итоги сигналов не обновлены:', e.message); }
   const cd = closeDay(journal);                                   // цель дня взята — снимаем неисполненные лимитки
@@ -197,5 +202,5 @@ async function main() {
   if (action.order) console.log('Заявка:', JSON.stringify(action.order));
 }
 
-module.exports = { execute, cfg };
+module.exports = { execute, cfg, trim };
 if (require.main === module) main().catch(e => { console.error('Ошибка агента:', e.message); process.exit(1); });
