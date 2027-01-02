@@ -25,6 +25,7 @@ const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
 const { h4Run } = require('./h4sig.js');
 const { bankRun } = require('./banksig.js');
+const { nasRun } = require('./nassig.js');
 const { marketClosed } = require('./market.js');
 const { newsScan } = require('./news.js');
 const { fxQuote } = require('./fxquote.js');
@@ -173,6 +174,10 @@ async function main() {
   journal.days = Object.fromEntries(keep.map(k => [k, journal.days[k]]));
   writeJson(path.join(DATA, 'journal.json'), journal);
   try { console.log('Новости FF:', await newsScan(DATA)); } catch (e) { console.error('Новости FF не обновились:', e.message); }
+
+  // NAS100: только сигналы в отдельный nas.json, журнал и баланс не трогает. Выключить: MONVY_NAS=0
+  if (process.env.MONVY_NAS !== '0') try { (await nasRun(DATA)).forEach(s => console.log(`NAS100 сигнал: ${s.side} ${s.strat} ${s.tf} вход ${s.entry} стоп ${s.stop}`)); }
+  catch (e) { console.log('Сигналы NAS100 не проверены:', e.message); }
 
   console.log(`\nДЕЙСТВИЕ: ${action.done ? 'сделка открыта' : 'без сделки'} — ${action.why}`);
   if (action.order) console.log('Заявка:', JSON.stringify(action.order));
