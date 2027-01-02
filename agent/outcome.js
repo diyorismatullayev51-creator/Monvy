@@ -11,7 +11,7 @@
 
 const { candles } = require('./feed.js');
 const { marketClosed } = require('./market.js');
-const TF = 3e5, WAIT = 6 * 36e5, KEEP = 14 * 864e5;
+const TF = 3e5, WAIT = 6 * 36e5;
 const FINAL = new Set(['tp', 'sl', 'be', 'cancel', 'dup']);
 // Правила демо-счёта (лот 0.04, как на сайте по умолчанию):
 //   • прибыль в сделке больше BE_R × риск → стоп переносится в безубыток (на вход): в минус сделка уже не уйдёт, итог «Б/У» 0 $;
@@ -72,24 +72,33 @@ function judge(ev, bs, now, from = 0) {
 }
 
 // Обновляет ev.result у сигналов журнала. Ошибка сети — не страшно: досчитаем в следующий запуск.
+// Готовый итог (tp, sl, be, cancel) не меняется никогда. 01.01.2027 бот переписал 21 старую сделку: исходная вышла из окна 14 дней,
+// а её «повтор» был пересчитан на свечах другой, новой сделки. Поэтому в цепочке участвуют все сделки журнала, без окна по времени.
+const DONE = new Set(['tp', 'sl', 'be', 'cancel']);
+const RECHECK = 864e5;   // «повтор» можно пересмотреть только первые сутки: прошлая сделка могла закрыться в той же свече чуть раньше него
 async function settle(journal, now = Date.now()) {
-  const ev = journal.events.filter(e => e.trade && !e.h4 && +e.trade.entry && now - Date.parse(e.at) < KEEP);
-  const todo = ev.filter(e => !e.result || !FINAL.has(e.result.res));
-  if (!todo.length) return;
+  const time = e => Date.parse(e.at), res = e => e.result && e.result.res;
+  const ev = journal.events.filter(e => e.trade && !e.h4 && +e.trade.entry).sort((p, q) => time(p) - time(q));
+  const live = e => !FINAL.has(res(e)), fresh = e => res(e) === 'dup' && now - time(e) < RECHECK;
+  if (!ev.some(live)) return;
   // Сделки с графика 1m проверяем по свечам 1m (за последние 2 дня), остальные — по 5m
-  const bkey = e => (e.src || 'binance') + '|' + (e.tf === '1m' && now - Date.parse(e.at) < 2 * 864e5 ? '1m' : '5m');
-  const cache = {};
-  for (const k of new Set(todo.map(bkey))) {
+  const bkey = e => (e.src || 'binance') + '|' + (e.tf === '1m' && now - time(e) < 2 * 864e5 ? '1m' : '5m');
+  const need = ev.filter(e => live(e) || fresh(e)), cache = {};
+  for (const k of new Set(need.map(bkey))) {
     const [src, tf] = k.split('|');
-    const from = Math.min(...todo.filter(e => bkey(e) === k).map(e => Date.parse(e.at))) - TF;
+    const from = Math.min(...need.filter(e => bkey(e) === k).map(time)) - TF;
     try { cache[k] = await bars(from, now, src, tf); } catch (e) { console.log('Нет свечей', k, e.message); }
   }
   // Повторы считаем отдельно для бота и для сделок с графика, и по каждому инструменту
-  const activeUntil = {};                          // до этого времени держится предыдущий сигнал
-  for (const e of [...ev].sort((p, q) => Date.parse(p.at) - Date.parse(q.at))) {
-    const at = Date.parse(e.at), key = (e.sym || 'XAUUSD') + '|' + (e.origin || 'bot') + '|' + (e.tf || '');
-    if (at < (activeUntil[key] ?? -Infinity)) { e.result = { res: 'dup' }; continue; }
-    if (!e.result || !FINAL.has(e.result.res) || e.result.res === 'dup') { const bs = cache[bkey(e)]; if (!bs) continue; e.result = judge(e, bs, now, trailFrom(journal, now)); }
+  const activeUntil = {};                          // до этого времени держится предыдущий сигнал; null — неизвестно, нет свечей
+  for (const e of ev) {
+    const at = time(e), key = (e.sym || 'XAUUSD') + '|' + (e.origin || 'bot') + '|' + (e.tf || ''), until = key in activeUntil ? activeUntil[key] : -Infinity;
+    if (DONE.has(res(e))) { if (until !== null) activeUntil[key] = Math.max(until, e.result.closedAt || at); continue; }
+    if (until === null || (res(e) === 'dup' && !fresh(e))) continue;
+    if (at < until) { e.result = { res: 'dup' }; continue; }
+    const bs = cache[bkey(e)];
+    if (!bs) { if (live(e)) activeUntil[key] = null; continue; }
+    e.result = judge(e, bs, now, trailFrom(journal, now));
     activeUntil[key] = e.result.closedAt || Infinity;
   }
 }
