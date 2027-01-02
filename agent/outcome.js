@@ -20,6 +20,8 @@ const LOT = 0.04, BE_USD = 5, BE_R = 1.5, DAY_TARGET = 40;                     /
 const CONTRACT = { XAUUSD: 100, BTCUSD: 1, ETHUSD: 1 };             // $ = путь цены × контракт × лот (Exness)
 const lotOf = e => (e.trade && +e.trade.lot) || LOT;
 const usdOf = (e, move) => move * (CONTRACT[e.sym] || 100) * lotOf(e);
+// Итог закрытой сделки в $ с расходами (trade.cost $ за унцию есть только у сделок с 02.01.2027)
+const netOf = e => { const r = e.result || {}; return ['tp', 'sl', 'be'].includes(r.res) ? usdOf(e, (r.res === 'sl' ? -1 : 1) * Math.abs(+r.move || 0) - (+e.trade.cost || 0)) : 0; };
 // Лот новой сделки: 0.02; если стоп широкий и при 0.02 убыток был бы больше 5 $ — 0.01
 const LOT_MAX = 0.02, LOT_MIN = 0.01, LOT_RISK = 5;
 const lotFor = (sym, entry, stop) => Math.abs(entry - stop) * (CONTRACT[sym] || 100) * LOT_MAX > LOT_RISK ? LOT_MIN : LOT_MAX;
@@ -44,9 +46,14 @@ async function bars(from, to, src, tf = '5m') {
 // Прогон одного сигнала по свечам. now — текущее время (незакрытая свеча тоже идёт в расчёт).
 function judge(ev, bs, now, from = 0) {
   const t = ev.trade, d = t.side === 'BUY' ? 1 : -1, at = Date.parse(ev.at);
+  const risk = Math.abs(t.entry - t.stop);
+  // Стоп при разрыве — по открытию свечи, если цена открылась уже за ним. Если цена прошла стоп ещё в свече входа, разрыва не было — по стопу
+  let first = null;                                                          // свеча, внутри которой был вход по рынку
+  const exit = (stop, x) => { const px = x.t === fillAt || (first && (d > 0 ? first.low <= stop : first.high >= stop)) ? stop : d > 0 ? Math.min(stop, x.open ?? stop) : Math.max(stop, x.open ?? stop); return { px, m: +((px - t.entry) * d).toFixed(2) }; };
   let filled = !!t.inZone, fillAt = filled ? at : null, be = false, best = 0, lock = null;   // lock — стоп в плюсе
   const beMove = BE_R * Math.abs(t.entry - t.stop);                          // сколько цене пройти в плюс, чтобы стоп ушёл на вход (1.5R)
   for (const x of bs) {
+    if (x.t < at && x.t + TF > at) first = x;
     if (x.t < at || marketClosed(x.t)) continue;
     if (!filled) {
       if (x.t - at > WAIT) return { res: 'cancel', closedAt: x.t };
@@ -60,8 +67,14 @@ function judge(ev, bs, now, from = 0) {
       return { res: m > 0 ? 'tp' : 'sl', closedAt: x.t, fillAt, pips: Math.round(m / 0.1), r: +(m / Math.abs(t.entry - t.stop)).toFixed(2), move: m, px: +px.toFixed(2), why: 'trail' };
     }
     // Стоп уже в безубытке: цена вернулась на вход — закрыто в 0
-    if (be && (d > 0 ? x.low <= t.entry : x.high >= t.entry)) return { res: 'be', closedAt: x.t, fillAt, pips: 0, r: 0, move: 0 };
-    if (!be && (d > 0 ? x.low <= t.stop : x.high >= t.stop)) return { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1, move: -Math.abs(t.entry - t.stop) };
+    if (be && (d > 0 ? x.low <= t.entry : x.high >= t.entry)) {
+      const { px, m } = exit(t.entry, x);
+      return m < 0 ? { res: 'sl', closedAt: x.t, fillAt, pips: Math.round(m / 0.1), r: +(m / risk).toFixed(2), move: m, px: +px.toFixed(2), why: 'gap' } : { res: 'be', closedAt: x.t, fillAt, pips: 0, r: 0, move: 0 };
+    }
+    if (!be && (d > 0 ? x.low <= t.stop : x.high >= t.stop)) {
+      const { px, m } = exit(t.stop, x);
+      return m < -risk - 0.005 ? { res: 'sl', closedAt: x.t, fillAt, pips: Math.round(m / 0.1), r: +(m / risk).toFixed(2), move: m, px: +px.toFixed(2), why: 'gap' } : { res: 'sl', closedAt: x.t, fillAt, pips: -t.stopPips, r: -1, move: -risk };
+    }
     if (d > 0 ? x.high >= t.target : x.low <= t.target) return { res: 'tp', closedAt: x.t, fillAt, pips: t.targetPips, r: t.rr, move: Math.abs(t.target - t.entry) };
     // Прибыль в этой свече дошла до 5 $ → со следующей свечи стоп на входе (внутри свечи порядок цен неизвестен — честнее со следующей)
     if (!be && (d > 0 ? x.high - t.entry : t.entry - x.low) > beMove) be = true;
@@ -108,7 +121,7 @@ function dayPnl(journal, now = Date.now()) {
   const k = dayKey(now);
   return journal.events.reduce((a, e) => {
     const r = e.result;
-    return r && !e.h4 && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && dayKey(r.closedAt) === k ? a + usdOf(e, (r.res === 'sl' ? -1 : 1) * Math.abs(+r.move || 0)) : a;
+    return r && !e.h4 && ['tp', 'sl', 'be'].includes(r.res) && r.closedAt && dayKey(r.closedAt) === k ? a + netOf(e) : a;
   }, 0);
 }
 
@@ -121,4 +134,4 @@ function closeDay(journal, now = Date.now()) {
   return { done: true, pnl };
 }
 
-module.exports = { trailStop, trailFrom, TRAIL, settle, judge, dayPnl, closeDay, lotFor, DAY_TARGET, BE_USD, LOT };
+module.exports = { netOf, usdOf, dayKey, trailStop, trailFrom, TRAIL, settle, judge, dayPnl, closeDay, lotFor, DAY_TARGET, BE_USD, LOT };

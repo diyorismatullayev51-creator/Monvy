@@ -279,14 +279,18 @@ class PaperBroker:
         """Проверяем по минутным свечам, не задело ли цену стоп или тейк."""
         changed = False
         for pos in list(self.s["positions"]):
-            bars = [b for b in self.candles(pos["symbol"], "1m", 120) if b["time"] + 60 > pos["time"]]
+            # Смотрим всё время с прошлой проверки: бот мог простоять дольше двух часов. Вдали хватает свечей крупнее
+            since = max(pos["time"], pos.get("checked", 0))
+            tf = next((t for t in ("1m", "5m", "15m", "1h") if (time.time() - since) / TF_SEC[t] < 990), "4h")
+            count = min(1000, max(120, int((time.time() - since) / TF_SEC[tf]) + 3))
+            bars = [b for b in self.candles(pos["symbol"], tf, count) if b["time"] + TF_SEC[tf] > since]
             hit = None
             for b in bars:
                 if pos["side"] == "buy":
-                    if b["low"] <= pos["sl"]: hit = (pos["sl"], "стоп")
+                    if b["low"] <= pos["sl"]: hit = (min(pos["sl"], b["open"]) if b["time"] > pos["time"] else pos["sl"], "стоп")
                     elif b["high"] >= pos["tp"]: hit = (pos["tp"], "тейк")
                 else:
-                    if b["high"] >= pos["sl"]: hit = (pos["sl"], "стоп")
+                    if b["high"] >= pos["sl"]: hit = (max(pos["sl"], b["open"]) if b["time"] > pos["time"] else pos["sl"], "стоп")
                     elif b["low"] <= pos["tp"]: hit = (pos["tp"], "тейк")
                 if hit:
                     break
@@ -294,6 +298,7 @@ class PaperBroker:
                 self._finish(pos, hit[0], hit[1])
             elif bars:
                 pos["price"] = bars[-1]["close"]
+                pos["checked"] = bars[-1]["time"]
                 pos["profit"] = self._mark(pos, pos["price"])
             changed = True
         if changed:

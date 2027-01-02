@@ -84,6 +84,8 @@ class Bot:
         rec = dict(strategy=name, symbol=symbol, timeframe=tf, side=sig.side, sl=sig.sl, tp=sig.tp, reason=sig.reason)
         if self.j.data.get("paused"):
             return self.j.signal(**rec, status="пропущен", note="бот на паузе")
+        if self.broker.kind == "mt5" and account.get("mode") != "demo":
+            return self.j.signal(**rec, status="пропущен", note="счёт не демо: бот торгует только на демо")
         why = risk.check_entry(symbol, positions, self.cfg.get("risk", {}), self.j.data.get("day_equity"), account["equity"])
         if why:
             return self.j.signal(**rec, status="пропущен", note=why)
