@@ -33,7 +33,7 @@
   const usd = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' $';
   const short = v => { const a = Math.abs(v); return (v > 0 ? '+' : v < 0 ? '−' : '') + (a >= 9.95 ? Math.round(a) : +a.toFixed(1)); };
   const now = dayOf(Date.now()), t0 = new Date(now * D);
-  let y = t0.getUTCFullYear(), mo = t0.getUTCMonth(), pick = null, first = true, data = new Map(), card = () => '', last = '';
+  let y = t0.getUTCFullYear(), mo = t0.getUTCMonth(), pick = null, first = true, data = new Map(), last = '';
   const ym = k => { const d = new Date(k * D); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
   function cell(k) {
     if (k === null) return '<i></i>';
@@ -53,19 +53,18 @@
       `<div class="jcg">${Array.from({ length: 7 }, (_, i) => `<small>${date(4 + i, { weekday: 'short' })}</small>`).join('')}${cells.map(cell).join('')}</div>` +
       (x ? `<div class="jcd"><h4>${date(pick, { day: 'numeric', month: 'long' })}<b class="${x.net > 0 ? 'up' : x.net < 0 ? 'down' : ''}">${usd(x.net)}</b></h4>${x.pct === null ? '' : `<div class="jbar"><i style="width:${x.pct}%"></i></div>`}` +
         row('up', 'В плюс', x.win, x.up, x.pct) + row('down', 'В минус', x.loss, -x.down, 100 - x.pct) + (x.zero ? `<p><span>${say('Б/У')}: ${x.zero}</span><span>0.00 $</span></p>` : '') + '</div>'
-        : `<p class="jhint">${say(mine.length ? 'Нажми на день, чтобы увидеть его сделки' : 'В этом месяце закрытых сделок нет')}</p>`);
-    const cards = x ? x.rows.map(card).join('') : '';
-    if (html + cards === last) return;
-    last = html + cards;
-    box.querySelector('.jcal').innerHTML = html; box.querySelector('.jcl').innerHTML = cards;
+        : `<p class="jhint">${say(mine.length ? 'Нажми на день, чтобы увидеть его итог' : 'В этом месяце закрытых сделок нет')}</p>`);
+    if (html === last) return;
+    last = html;
+    box.querySelector('.jcal').innerHTML = html;
   }
   box.addEventListener('click', e => {
     const g = e.target.closest('.jch [data-go]'), d = e.target.closest('[data-day]');
     if (g) { const m = y * 12 + mo + +g.dataset.go; y = Math.floor(m / 12); mo = m % 12; pick = null; draw(); }
     else if (d) { const k = +d.dataset.day; pick = pick === k ? null : k; draw(); }
   });
-  root.JournalCal = { render(rows, cardOf) {
-    data = days(rows); card = cardOf;
+  root.JournalCal = { render(rows) {
+    data = days(rows);
     // Первый показ: в начале месяца сделок ещё нет — открываем последний месяц со сделками
     if (first && data.size) { first = false; const m = Math.max(...[...data.keys()].map(ym)); y = Math.floor(m / 12); mo = m % 12; }
     draw(); } };
