@@ -23,3 +23,12 @@ test('кривой код, кривая идея и разметка откло�
   for (const c of ['', 'MONVY1.abc', 'MONVY2.%%%', raw([]), raw({ 'monvy-lock-XAUUSD': '{"trade":{}}' }), raw({ 'monvy-name': '"<img src=x>"' })]) assert.equal(unpack(c, b), null);
   assert.equal(b.length, 0);
 });
+test('моя ссылка: закрытия и вид, без имени, идей и ключа MT5', () => {
+  const { link, LINK } = require('../site/move.js');
+  const a = mem({ 'monvy-lock-XAUUSD': lock, 'monvy-closed': '{"x":{"at":5,"px":3500}}', 'monvy-name': '"Имя"', 'monvy-theme': 'dark', 'monvy.bot': '{"key":"secret"}' });
+  const url = link(a, 'https://x/site/'), code = decodeURIComponent(url.split('#my=')[1]), b = mem({});
+  assert.equal(unpack(code, b, k => LINK.has(k)), 2);
+  assert.deepEqual(Object.fromEntries(b.m), { 'monvy-closed': '{"x":{"at":5,"px":3500}}', 'monvy-theme': 'dark' });
+  const c = mem({}); assert.equal(unpack(raw({ 'monvy-name': '"Чужой"', 'mp.risk': '5' }), c, k => LINK.has(k)), null); assert.equal(c.length, 0);
+  assert.equal(link(mem({}), 'https://x/'), null);
+});

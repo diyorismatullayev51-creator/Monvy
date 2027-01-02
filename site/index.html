@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="i18n.js?v=38"></script>
+<script src="i18n.js?v=39"></script>
 <meta charset="utf-8">
+<script>(()=>{const f=()=>{if(!location.hash.startsWith('#my='))return;try{window.MonvyLink=decodeURIComponent(location.hash.slice(4))}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#profile');if(window.MonvyLinkApply)setTimeout(MonvyLinkApply)};f();addEventListener('hashchange',f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Monvy AI Bot</title>
 <link rel="manifest" href="manifest.json?v=3">
@@ -1336,7 +1337,9 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 
         <h2 class="cap out"><span>Перенести всё</span></h2>
         <p class="hsub">Идеи с графика, твои закрытия, имя и настройки одним кодом. Скопируй до удаления иконки или смены телефона. Подключение MT5 не переносится.</p>
-        <div class="card sgmove mall"><button type="button" id="mall-copy">Скопировать всё</button>
+        <div class="card sgmove mall"><button type="button" id="mall-link">Скопировать мою ссылку</button>
+          <p>По ней Monvy откроется с твоим балансом и темой в любом окне. Никому её не отправляй.</p>
+          <button type="button" id="mall-copy">Скопировать всё</button>
           <div class="mvrow"><input id="mall-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Код" aria-label="Код"><button type="button" id="mall-add">Вставить всё</button></div>
           <p id="mall-msg" role="status"></p></div>
 
@@ -1437,11 +1440,11 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
 <script src="ios-haptics.js?v=2"></script>
 <script src="liquid-tab.js?v=2"></script>
 <script src="swipe.js?v=3"></script>
-<script src="chart.js?v=62"></script>
+<script src="chart.js?v=63"></script>
 <script src="trade-view.js?v=3"></script>
 <script src="bank-rule.js?v=1"></script>
 <script src="why.js?v=2"></script>
-<script src="move.js?v=1"></script>
+<script src="move.js?v=2"></script>
 <script src="nas-demo.js?v=1"></script>
 
 <script>

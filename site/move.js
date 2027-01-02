@@ -6,9 +6,12 @@
   const json = v => { try { return JSON.parse(v); } catch (e) { return null; } };
   const num = Number.isFinite;
 
-  function pack(store) {
+  // «Моя ссылка»: только то, что нужно для такого же баланса и вида. Имени и идей в ней нет, чтобы ссылка была короткой.
+  const LINK = new Set(['monvy-closed', 'monvy-theme', 'monvy-lang', 'monvy-ict-off', 'monvy-cvd-off']);
+  const link = (store, base) => { const c = pack(store, k => LINK.has(k)); return c && base + '#my=' + encodeURIComponent(c); };
+  function pack(store, only = () => true) {
     const o = {};
-    for (let i = 0; i < store.length; i++) { const k = store.key(i), v = store.getItem(k); if (fine(k, v)) o[k] = v; }
+    for (let i = 0; i < store.length; i++) { const k = store.key(i), v = store.getItem(k); if (fine(k, v) && only(k)) o[k] = v; }
     if (!Object.keys(o).length) return null;
     return HEAD + btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)), c => String.fromCharCode(c)).join(''));
   }
@@ -22,7 +25,7 @@
     return JSON.stringify({ ...Object.fromEntries(ok), ...a });
   }
   // null — код не подходит, иначе число записей
-  function unpack(code, store) {
+  function unpack(code, store, only = () => true) {
     let o;
     try {
       const s = String(code).replace(/\s+/g, ''); if (!s.startsWith(HEAD)) return null;
@@ -31,14 +34,27 @@
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
     let n = 0;
     for (const [k, raw] of Object.entries(o).slice(0, MAX)) {
-      if (!fine(k, raw) || (k.startsWith('monvy-lock-') && !idea(raw))) continue;
+      if (!fine(k, raw) || !only(k) || (k.startsWith('monvy-lock-') && !idea(raw))) continue;
       const v = k === 'monvy-closed' ? closes(store.getItem(k), raw) : raw;
       if (v === null) continue;
       store.setItem(k, v); n++;
     }
     return n || null;
   }
-  if (typeof module !== 'undefined') { module.exports = { pack, unpack }; return; }
+  if (typeof module !== 'undefined') { module.exports = { pack, unpack, link, LINK }; return; }
+
+  // Открыли «мою ссылку»: код из адреса уже снят в шапке страницы (MonvyLink). Спрашиваем, потому что ссылка меняет память этого окна.
+  window.MonvyLinkApply = () => {
+    if (!window.MonvyLink) return;
+    const code = window.MonvyLink; window.MonvyLink = '';
+    const say = window.MonvyLang ? t => MonvyLang.t(t) : t => t;
+    if (confirm(say('Добавить сюда твои закрытия сделок и вид?'))) {
+      let n = null; try { n = unpack(code, localStorage, k => LINK.has(k)); } catch (e) { /* память недоступна */ }
+      if (n) return location.reload();
+      alert(say('Ссылка не подошла. Скопируй её заново.'));
+    }
+  };
+  MonvyLinkApply();
 
   const $ = id => document.getElementById(id), msg = t => { $('mall-msg').textContent = t; };
   if (!$('mall-copy')) return;
@@ -47,6 +63,12 @@
     if (!code) return msg('Переносить пока нечего.');
     try { await navigator.clipboard.writeText(code); msg('Код скопирован. Сохрани его в Заметки.'); }
     catch (e) { $('mall-code').value = code; $('mall-code').select(); msg('Скопируй код из поля.'); }
+  };
+  $('mall-link').onclick = async () => {
+    let url = null; try { url = link(localStorage, location.origin + location.pathname); } catch (e) { /* память недоступна */ }
+    if (!url) return msg('Переносить пока нечего.');
+    try { await navigator.clipboard.writeText(url); msg('Ссылка скопирована. Открой её там, где нужен твой баланс.'); }
+    catch (e) { $('mall-code').value = url; $('mall-code').select(); msg('Скопируй ссылку из поля.'); }
   };
   $('mall-add').onclick = () => {
     let n = null; try { n = unpack($('mall-code').value, localStorage); } catch (e) { return msg('Память телефона недоступна или заполнена.'); }
