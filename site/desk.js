@@ -273,7 +273,7 @@ window.MonvyDesk = (() => {
     set($('nw-next'),'🔴 '+hi.cur+' · через '+left);
   }
   let reportRows=[], capital=0, pair='',period='day',month='',cacheKey='',volumeTime;
-  const names={XAUUSD:'XAUUSD · PAXG',BTCUSD:'BTCUSDT',ETHUSD:'ETHUSDT'};
+  const names={XAUUSD:'XAUUSD',BTCUSD:'BTCUSDT',ETHUSD:'ETHUSDT'};
   function renderReport() {
     const h=M.history(reportRows,pair,period,pair?0:capital);
     const line=$('md-line'),card=$('md-balance');

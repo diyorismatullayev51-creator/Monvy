@@ -129,7 +129,7 @@ fetch('backtest.json?v=' + Date.now()).then(r => r.json()).then(d => {
   };
   const f = (v, p = 1) => (v > 0 ? '+' : '') + v.toFixed(p), c = v => v > 0 ? 'p' : v < 0 ? 'm' : '';
   const a = st(R), b = st(R, 'rb');
-  document.getElementById('sub').textContent = `PAXG ${d.tf} · стоп ≤ ${d.maxsl}$ · ${R[0].at.slice(0, 10)} — ${R[R.length - 1].at.slice(0, 10)} · посчитано ${d.made}`;
+  document.getElementById('sub').textContent = `Золото ${d.tf} · стоп ≤ ${d.maxsl}$ · ${R[0].at.slice(0, 10)} — ${R[R.length - 1].at.slice(0, 10)} · посчитано ${d.made}`;
   // кривая накопленного результата
   let e = 0, eb = 0; const pa = R.map(x => (e += x.r)), pb = R.map(x => (eb += x.rb));
   const W = 340, H = 170, mx = Math.max(...pa, ...pb, 1), mn = Math.min(0, ...pa, ...pb), X = i => 8 + i * (W - 16) / (R.length - 1), Y = v => H - 10 - (v - mn) * (H - 20) / (mx - mn);
