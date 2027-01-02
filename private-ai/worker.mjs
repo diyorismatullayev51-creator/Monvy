@@ -1,4 +1,4 @@
-import {timingSafeEqual} from 'node:crypto';
+import {timingSafeEqual,createHmac} from 'node:crypto';
 import page from './page.mjs';
 const root='https://raw.githubusercontent.com/diyorismatullayev51-creator/Monvy/refs/heads/';
 const site='https://diyorismatullayev51-creator.github.io';
@@ -111,6 +111,17 @@ async function answer(env,question,previous,reply,quotes){
   return {at:Date.now(),text:text.trim().slice(0,3000),data:{...brief(data),...(missing.length?{missing}:{})}};
 }
 function configured(env){return /^[a-f0-9]{64}$/.test(env.OWNER_KEY||'');}
+// Пропуск: срок и подпись ключом владельца. iPhone стирает память встроенного чата при закрытии приложения, поэтому пропуск хранит сам сайт.
+// Ключа в нём нет, восстановить ключ по нему нельзя. Даёт только чат и разборы. Смена OWNER_KEY сразу отменяет все пропуска.
+const passLife=60*24*hour;
+const same=(a,b)=>{const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);return x.length===y.length&&timingSafeEqual(x,y);};
+const sign=(env,until)=>createHmac('sha256',env.OWNER_KEY).update('monvy-pass|'+until).digest('hex');
+const pass=(env,now)=>{const until=now+passLife;return until+'.'+sign(env,until);};
+function allowed(env,head,now){
+  if(/^Bearer [a-f0-9]{64}$/.test(head))return same(head.slice(7),env.OWNER_KEY);
+  const m=/^Pass (\d{13})\.([a-f0-9]{64})$/.exec(head);
+  return !!m&&+m[1]>now&&+m[1]<=now+passLife&&same(m[2],sign(env,m[1]));
+}
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export default {
   async fetch(req,env){
@@ -121,10 +132,9 @@ export default {
     }});
     if(req.method!=='POST'||!['/chat','/reports'].includes(u.pathname))return reply({},404);
     if(req.headers.get('origin')!==u.origin||!configured(env))return reply({},403);
-    const key=req.headers.get('authorization')||'';
-    if(!/^Bearer [a-f0-9]{64}$/.test(key)||!timingSafeEqual(new TextEncoder().encode(key.slice(7)),new TextEncoder().encode(env.OWNER_KEY)))return reply({},401);
+    if(!allowed(env,req.headers.get('authorization')||'',Date.now()))return reply({},401);
     try{
-      if(u.pathname==='/reports')return reply({reports:(await env.BRIEFS.get('last','json')||[]).filter(x=>fresh(x?.at,Date.now(),24*hour)).slice(0,3)});
+      if(u.pathname==='/reports')return reply({pass:pass(env,Date.now()),reports:(await env.BRIEFS.get('last','json')||[]).filter(x=>fresh(x?.at,Date.now(),24*hour)).slice(0,3)});
       if(Number(req.headers.get('content-length'))>8192)return reply({},413);
       const j=await req.json().catch(()=>null);
       const question=clip(j?.question,601)?.trim();

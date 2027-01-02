@@ -1041,10 +1041,20 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
               addEventListener('message',got);ask();
             });
           }
+          // Пропуск чата на 60 дней: iPhone стирает память встроенного окна, а память сайта сохраняет. Сам ключ сюда не попадает
+          const passKey='monvy.ai.pass.v1';
+          addEventListener('message',e=>{
+            const frame=box?.querySelector('iframe'),d=e.data;
+            if(!frame||e.source!==frame.contentWindow||e.origin!==address||!d)return;
+            try{
+              if(d.type==='monvy:need'){const v=localStorage.getItem(passKey);if(v)e.source.postMessage({type:'monvy:pass',value:v},address);}
+              else if(d.type==='monvy:pass'&&typeof d.value==='string'){if(/^\d{13}\.[a-f0-9]{64}$/.test(d.value))localStorage.setItem(passKey,d.value);else localStorage.removeItem(passKey);}
+            }catch{}
+          });
           let leaving=false;
           async function disconnect(){
             if(leaving||!confirm('Отключить Monvy DY на этом устройстве? Адрес сервиса и ключ придётся ввести снова.'))return;
-            leaving=true;const ok=await forget();leaving=false;
+            leaving=true;try{localStorage.removeItem(passKey);}catch{}const ok=await forget();leaving=false;
             if(!ok&&!confirm('Сервис не ответил, ключ на устройстве не стёрт. Всё равно отключить?'))return;
             hide();box?.remove();box=null;address='';form.reset();try{localStorage.removeItem(key);}catch{}mount();
           }

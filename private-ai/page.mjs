@@ -72,6 +72,9 @@ let token='',previous='',answer='',busy=false,session=0;
 const store='monvy.owner.v1',good=s=>/^[a-f0-9]{64}$/.test(s);
 const saved=()=>{try{return localStorage.getItem(store)||'';}catch{return '';}};
 const keep=s=>{try{s?localStorage.setItem(store,s):localStorage.removeItem(store);}catch{}};
+// iPhone стирает память встроенного окна при закрытии приложения. Поэтому сайту отдаём не ключ, а пропуск на 60 дней (worker.mjs)
+const site='https://diyorismatullayev51-creator.github.io',ticket=s=>typeof s==='string'&&/^\\d{13}\\.[a-f0-9]{64}$/.test(s);
+const tell=(type,value)=>{if(parent!==window)parent.postMessage({type,value},site);};
 function lock(){
  session++;token='';previous=answer='';busy=false;el('secret').value=el('q').value=el('status').textContent='';
  el('ask').hidden=el('lot').hidden=true;el('gate').hidden=false;el('new').open=false;
@@ -81,8 +84,9 @@ function welcome(){el('ttl').hidden=true;}
 // Слово «новый чат» очищает переписку
 function fresh(){previous=answer='';el('log').replaceChildren();el('lot').hidden=true;el('status').textContent='';talk(false);welcome();}
 // Выход: слово «выйти» в чате или «Отключить Monvy DY» в настройках сайта
-function forget(){keep('');lock();}
+function forget(){keep('');tell('monvy:pass','');lock();}
 addEventListener('message',e=>{if(parent!==window&&e.source===parent&&e.data==='monvy:forget'){forget();e.source.postMessage('monvy:forgotten',e.origin);}});
+addEventListener('message',e=>{if(parent!==window&&e.source===parent&&e.origin===site&&e.data?.type==='monvy:pass'&&ticket(e.data.value)&&!token&&!busy&&!el('secret').value){token=e.data.value;run('');}});
 window.addEventListener('pagehide',lock);window.addEventListener('pageshow',enter);
 function add(t,me=false){
  const node=document.createElement('article');node.textContent=t;if(me)node.className='me';
@@ -123,12 +127,12 @@ async function run(question){
  let dots;if(!login){add(question||'Разборы',true);dots=document.createElement('div');dots.className='dots';dots.setAttribute('aria-label','Сверяю данные');dots.append(...[0,1,2].map(()=>document.createElement('i')));el('log').append(dots);down();}
  try{
  const live=question?await quotes():null;if(session!==rev)return;
- const r=await fetch(question?'/chat':'/reports',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({question,previous,reply:answer.slice(0,1200),quotes:live}),signal:AbortSignal.timeout(45000)});
+ const r=await fetch(question?'/chat':'/reports',{method:'POST',headers:{Authorization:(good(token)?'Bearer ':'Pass ')+token,'Content-Type':'application/json'},body:JSON.stringify({question,previous,reply:answer.slice(0,1200),quotes:live}),signal:AbortSignal.timeout(45000)});
  if(session!==rev)return;
- if(r.status===401||r.status===403){keep('');lock();el('status').textContent='Проверь личный ключ и настройку сервиса.';return;}
+ if(r.status===401||r.status===403){const old=ticket(token);keep('');tell('monvy:pass','');lock();el('status').textContent=old?'Вход устарел, введи личный ключ ещё раз.':'Проверь личный ключ и настройку сервиса.';return;}
  if(!r.ok)throw Error();
  const j=await r.json();if(session!==rev)return;
- dots?.remove();el('ask').hidden=false;el('gate').hidden=true;if(login)keep(el('remember').checked?token:'');
+ dots?.remove();el('ask').hidden=false;el('gate').hidden=true;if(login){const on=el('remember').checked;if(good(token))keep(on?token:'');tell('monvy:pass',on&&ticket(j.pass)?j.pass:'');}
  el('status').textContent='';
  if(login)welcome();
  else if(question){show(j,false);previous=question;answer=j.text;}
@@ -136,13 +140,13 @@ async function run(question){
  if(!j.reports.length)add('Пока нет разборов. Расписание — 09:00, 14:00, 20:00. Можно задать вопрос сейчас.');
  for(const item of j.reports.slice().reverse())show(item,true);
  }
- }catch{if(session===rev){if(login)token='';el('status').textContent='Нет ответа. Проверь соединение, источники или лимит ИИ.';}}
+ }catch{if(session===rev){if(login){token='';setTimeout(enter,8000);}el('status').textContent='Нет ответа. Проверь соединение, источники или лимит ИИ.';}}
  finally{if(session===rev){busy=false;dots?.remove();document.body.classList.remove('busy');if(!login)down();}}
 }
 el('login').onsubmit=e=>{e.preventDefault();if(busy)return;const s=el('secret').value.trim();el('secret').value='';
  if(!good(s)){el('status').textContent='Это не ключ: нужны 64 символа из «Паролей», а вставлено '+s.length+'.';return;}
  token=s;run('');};
-function enter(){const s=saved();if(token||busy||!good(s))return;token=s;run('');}
+function enter(){if(token||busy||el('secret').value)return;const s=saved();if(good(s)){token=s;run('');}else tell('monvy:need');}
 el('make').onsubmit=async e=>{
  e.preventDefault();
  const key=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');

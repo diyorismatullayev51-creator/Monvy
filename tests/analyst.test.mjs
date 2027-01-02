@@ -70,7 +70,7 @@ test('Owner key is created on the device in the format the service accepts',asyn
 });
 test('Remembered key stays on the service address and logout deletes it',async()=>{
   const html=await (await worker.fetch(new Request(site),{})).text();
-  assert.match(html,/function forget\(\)\{keep\(''\);lock\(\);\}/);assert.match(html,/parent!==window&&e\.source===parent&&e\.data==='monvy:forget'/);
+  assert.match(html,/function forget\(\)\{keep\(''\);tell\('monvy:pass',''\);lock\(\);\}/);assert.match(html,/parent!==window&&e\.source===parent&&e\.data==='monvy:forget'/);
   const {readFile}=await import('node:fs/promises');
   assert.ok(!(await readFile(new URL('../site/index.html',import.meta.url),'utf8')).includes('monvy.owner.v1'));
 });
@@ -132,4 +132,16 @@ test('The page script is valid and shows a readable summary instead of raw data'
   new Function(js);const facts=new Function(js.match(/function facts\(d\)\{[\s\S]*?\n\}/)[0]+';return facts')();
   const s=facts({prices:{'XAUUSD Deriv':{price:3577.76,at:'2027-01-01 08:59',market:'закрыт'}},bot:null,highImpact48h:[],journal7d:[{}],missing:['XAUUSD: HTTP 429, взято с телефона','NAS100: HTTP 429']});
   assert.match(s,/Золото: 3577.76 · рынок закрыт · 2027-01-01 08:59\n/);assert.match(s,/NAS100: нет цены/);assert.match(s,/Цена с телефона: XAUUSD/);assert.match(s,/Не ответили: NAS100/);assert.doesNotMatch(s,/[{}]|null|undefined/);
+});
+test('Pass signs in without the key, expires, and dies with the key',async t=>{
+  const env=fixture(),use=(p,path='/reports')=>{const r=req(path);r.headers.set('authorization','Pass '+p);return r;};
+  const code=async(p,e=env,path)=>(await worker.fetch(use(p,path),e)).status;
+  const {pass}=await (await worker.fetch(req('/reports'),env)).json();
+  assert.match(pass,/^\d{13}\.[a-f0-9]{64}$/);assert.ok(!pass.includes(key));
+  assert.equal(await code(pass),200);assert.equal(await code(pass,env,'/trade'),404);
+  const [until,mac]=pass.split('.');
+  assert.equal(await code((+until+1)+'.'+mac),401);assert.equal(await code(until+'.'+'0'.repeat(64)),401);
+  assert.equal(await code(pass,{...env,OWNER_KEY:'b'.repeat(64)}),401);
+  const far=new Request(use(pass));far.headers.set('origin','https://example.org');assert.equal((await worker.fetch(far,env)).status,403);
+  const now=Date.now();t.mock.method(Date,'now',()=>now+61*864e5);assert.equal(await code(pass),401);
 });
