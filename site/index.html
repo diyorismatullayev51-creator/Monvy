@@ -335,6 +335,7 @@ body.home .sessions,body.home .clock{display:none}
 .sghead .blogo{width:24px;height:20px}
 .sgstat .statrow{border-top:1px solid var(--line);padding:10px 0 4px}
 #sg-stats b{white-space:nowrap;font-size:18px}
+#stat-kpi b{white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
 .btnote{margin:6px 10px 4px;font-size:12px;line-height:1.4;color:var(--mute)}
 .nd{margin:12px 0 0}.nd div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.nd dt{color:var(--mute)}.nd dd{margin:0;font-weight:600;white-space:nowrap}
 .nd-list{list-style:none;margin:6px 0 0;padding:0}.nd-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.nd-list .up{color:var(--up)}.nd-list .dn{color:var(--down)}
@@ -1304,8 +1305,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
           </form><div id="mp-notes"></div></details>
         <div class="card statrow" id="stat-kpi"></div>
         <p class="hsub">Демо с 16 декабря по выбранному инструменту, без спреда. Реальных сделок в MT5 нет. По каждой стратегии отдельно — в «Стратегиях».</p>
-        <h3 class="htitle">История</h3>
-        <div class="sigcards" id="stat-list"></div>
       </div>
     </section>
 
@@ -2230,12 +2229,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const sg = x => (x > 0 ? '+' : '') + x;
     return { n: c.length, win: ws ? Math.round(100 * w / ws) + '%' : '—', pips: c.length ? sg(Math.round(pips)) + 'п' : '—', r: c.length ? sg(+r.toFixed(2)) + 'R' : '—', usd: c.length ? usdS(dol) : '—', dol };
   }
-  function sigCard(ev) {
-    const t = safeTrade(ev.trade), a = ev.action || {};
-    if (!t) return `<div class="scard"><div class="top"><b>XAUUSD</b><small>${escH(tz(ev.at))}</small></div><p>${escH(ev.head || 'Сигнала нет')}</p></div>`;
-    return `<div class="scard"><div class="top"><b>${displayPair(symOf(ev))}</b><span class="sbadge ${t.side.toLowerCase()}">${t.side}</span>${chartTag(ev)}<small>${escH(tz(ev.at))}</small></div>` +
-      (t.entry ? etl(t) : '') + `<p>${t.stopPips ? `стоп ${t.stopPips}п · ${t.target ? `тейк ${t.targetPips}п` : 'выход по сигналу'} · ` : ''}${t.target ? `R:R ${t.rr} · ` : ''}${a.done ? 'сделка открыта' : escH(a.why || 'без сделки')}</p></div>`;
-  }
   function counts(ev) {
     const sig = ev.filter(e => e.trade), done = ev.filter(e => e.action && e.action.done);
     return { checks: ev.length, sig: sig.length, done: done.length, buy: sig.filter(e => e.trade.side === 'BUY').length };
@@ -2451,7 +2444,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       return `<span>${STRATS.find(x => x[0] === k)[1]}${op ? `<i>в сделке: ${op}</i>` : ''}</span><b>${o.n}</b><b>${o.win}</b><b class="${o.dol > 0 ? 'up' : o.dol < 0 ? 'down' : ''}">${o.usd}</b>`; }).join('');
     $('hm-strat').innerHTML = strt(STRATS.map(x => x[0]).filter(k => k !== 'other' || byS.other.length));
     $('hm-open').innerHTML = $('sg-active').innerHTML.replace(/^<h4>.*?<\/h4>/, '');
-    put('stat-list', week.filter(e => e.trade && inStats(e) && e.result?.res!=='dup').slice(0, 50).map(sigCard).join('') || '<p class="sig-empty">Сигналов пока не было.</p>');
     // Обзор: последний сигнал агента
     const bot = ev.filter(e => !e.origin), last = bot[0], lastSig = bot.find(e => e.trade);
     paintIct(); paintCvd(); paintTgl();
