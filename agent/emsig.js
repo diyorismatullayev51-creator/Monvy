@@ -1,7 +1,7 @@
-// EM 4h (модели SN и X3 Third) по золоту XAUUSD (с 02.01.2027) — только демо-учёт, ордеров брокеру не шлёт. Правила — site/em-rule.js, цены Deriv.
+// BANK ENTRY, вход EM 4h (модели SN и X3 Third) по золоту XAUUSD (с 02.01.2027) — только демо-учёт, ордеров брокеру не шлёт. Правила — site/em-rule.js, цены Deriv.
 // Включена по решению владельца, чтобы проверить вживую. История с расходом 0.4 $ на сделку: 2023–2025 (PAXG) — 114 сделок, 41% в плюс, +21R;
 // 2026 (XAUUSD Deriv) — 41 сделка, 34% в плюс, −3R. Вариант лучший из многих, преимущество не доказано.
-// Метка h4: true — «свои правила»: без безубытка и цели дня. Одна сделка за раз. Выключить: MONVY_EM=0
+// Метка h4: true — «свои правила»: без безубытка и цели дня. На сайте это часть BANK ENTRY. Одна сделка EM за раз, вход 1h (banksig.js) ведётся отдельно. Выключить: MONVY_EM=0
 'use strict';
 const L = require('../site/liq-rule.js'), R = require('../site/em-rule.js'), { judge, load, fine } = require('./banksig.js');
 const { marketClosed } = require('./market.js');
@@ -23,9 +23,9 @@ async function emRun(journal, now = Date.now(), get = load) {
   if (!s || mine.some(e => e.id === id || isOpen(e) || e.result.closedAt >= s.at)) return [];
   const name = s.kind === 'sn' ? 'SN' : 'X3 Third', ev = {
     id, at: new Date(s.at).toISOString(), sym: 'XAUUSD', origin: 'em', strat: 'em', h4: true, tf: '4h', src: 'deriv',
-    head: `${s.d > 0 ? 'LONG' : 'SHORT'} · EM ${name} (4h)`,
+    head: `${s.d > 0 ? 'LONG' : 'SHORT'} · BANK ENTRY ${name} (4h)`,
     trade: { side: s.d > 0 ? 'BUY' : 'SELL', entry: rd(s.entry), stop: rd(s.stop), target: rd(s.target), rr: R.RR, inZone: true, lot: LOT, stopPips: Math.round(s.risk / 0.1), targetPips: Math.round(s.risk * R.RR / 0.1) },
-    action: { done: false, why: `EM ${name} (4h), демо` }, result: { res: 'open', fillAt: s.at },
+    action: { done: false, why: `BANK ENTRY EM ${name} (4h), демо` }, result: { res: 'open', fillAt: s.at },
   };
   journal.events.push(ev);
   return [ev];

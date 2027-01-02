@@ -34,10 +34,10 @@ test('EM: бот ставит одну демо-сделку на сигнал, 
   const bank = { id: 'b', at: new Date(now - 864e5).toISOString(), origin: 'bank', trade: { side: 'BUY', entry: 3000, stop: 1, target: 9999 }, result: { res: 'open' } }, was = JSON.stringify(bank), j = { events: [bank] };
   await assert.rejects(emRun(j, now, async () => { throw Error('429'); })); assert.equal(j.events.length, 1);
   assert.equal((await emRun(j, now, src)).length, 1); const e = j.events[1];
-  assert.deepEqual([e.origin, e.src, e.h4, e.tf, e.head, e.trade.side, e.trade.lot, e.trade.stopPips, e.trade.targetPips, e.action.done], ['em', 'deriv', true, '4h', 'LONG · EM SN (4h)', 'BUY', .01, 90, 180, false]);
+  assert.deepEqual([e.origin, e.src, e.h4, e.tf, e.head, e.trade.side, e.trade.lot, e.trade.stopPips, e.trade.targetPips, e.action.done], ['em', 'deriv', true, '4h', 'LONG · BANK ENTRY SN (4h)', 'BUY', .01, 90, 180, false]);
   await emRun(j, now + 3e5, src); delete j.em; e.result = { res: 'sl', closedAt: now - 864e5, move: -9 }; await emRun(j, now + 6e5, src);
   assert.equal(j.events.length, 2); assert.equal(JSON.stringify(j.events[0]), was);
-  const s = { events: [] }, sell = await emRun(s, now + 2 * H4, feed(m15(THIRD, true))); assert.deepEqual([sell[0].trade.side, sell[0].head], ['SELL', 'SHORT · EM X3 Third (4h)']);
+  const s = { events: [] }, sell = await emRun(s, now + 2 * H4, feed(m15(THIRD, true))); assert.deepEqual([sell[0].trade.side, sell[0].head], ['SELL', 'SHORT · BANK ENTRY X3 Third (4h)']);
 });
 test('EM: не входит при открытой сделке, с опозданием, внутри 4h, в выходные и без новой свечи', async () => {
   const old = result => ({ events: [{ id: 'x', at: new Date(now - 864e5).toISOString(), origin: 'em', h4: true, trade: { side: 'BUY', entry: 3000, stop: 1, target: 9999 }, result }] });
@@ -50,5 +50,4 @@ test('сайт: объяснение входа и ожидание без вы�
   for (const r of [SN, THIRD]) for (const f of [false, true]) assert.equal(W.emWhy(sig(r, f)).filter(x => x.ok).length, 2);
   const seen = []; for (const f of [false, true]) for (const rows of [SN, THIRD]) for (let n = 3; n <= rows.length; n++) { const b = bars([...CALM, ...rows.slice(0, n)], f), t = b[b.length - 1].t + H4, w = W.emWait([{ close: 4000 }], b, t); assert.equal(w.plan, null); assert.ok(w.levels.every(Number.isFinite)); seen.push(...w.lines.map(l => l.text)); }
   for (const s of ['Ждём X3', 'Для BUY', 'Для SELL', 'Проколов вниз после X3: 2 из 3', 'Проколов вверх после X3: 1 из 3', 'Ждём третий']) assert.ok(seen.some(x => x.startsWith(s)), s);
-  globalThis.EMSEEN = seen;
 });
