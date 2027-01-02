@@ -1182,7 +1182,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
       <div class="hwrap">
         <div class="hrow"><h1 class="htitle big">Журнал сделок</h1><span class="online" id="sg-online">Проверка…</span></div>
         <p class="hsub">Демо · расчёт золота по Binance PAXGUSDT, BANK ENTRY и ICT Liquidity по Deriv</p>
-        <div id="jcal"><div class="card jcal" data-noi18n></div></div>
+        <div id="jcal"><div class="card jcal" data-noi18n></div><div class="sigcards" id="jday"></div></div>
         <div class="sigcards" id="sig-list"><p class="sig-empty">Загружаю…</p></div>
         <p class="md-journal" role="status" hidden></p>
         <div class="card sgstat" id="sg-demo"><div class="sghead"><svg class="blogo" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="14" width="6" height="9" rx="2"/><rect x="11" y="8" width="6" height="15" rx="2"/><rect x="21" y="1" width="6" height="22" rx="2"/></svg><b>Демо-счёт · 100 $ · с 16 декабря</b></div><div class="statrow" id="sg-stats"></div><p class="btnote" id="sg-rules"></p>
@@ -2238,13 +2238,6 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
   const statBox = (pairs) => pairs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   const STRATS = [['ict', 'ICT 15m и старые 5m'], ['chart', 'Идеи 1m (выключены)'], ['cvd1h', 'CVD 1h'], ['cvd4h', 'CVD 4h'], ['brk', 'Пробой 4h'], ['ema', 'EMA 1h'], ['bank', 'BANK ENTRY 1h'], ['liq', 'ICT Liquidity 15m'], ['cvd15m', 'CVD 15m (выключен)'], ['other', 'Другие']];
   const stratOf = e => { const k = !e.origin ? 'ict' : e.origin === 'cvd' ? 'cvd' + (e.tf || '1h') : e.origin; return STRATS.some(x => x[0] === k) ? k : 'other'; };
-  // Строка сделки для списка дня в календаре журнала
-  function dayDeal(e) {
-    const t = safeTrade(e.trade), sy = symOf(e), r = e.result, px = r.res === 'be' ? +t.entry : +r.px || +t.entry + (+(r.move ?? r.pips * .1) || 0) * (t.side === 'BUY' ? 1 : -1), a = +r.fillAt || Date.parse(e.at), z = +r.closedAt;
-    const at = x => dDay(x) === dDay(z || a) ? dTime(x) : `${dShort(x)}, ${dTime(x)}`;
-    return { ev: ekey(e), go: SYMS[sy].id, side: t.side, name: (STRATS.find(x => x[0] === stratOf(e)) || [, 'Другие'])[1].replace(/ (\(|15m и ).*$/, ''),
-      time: z ? `${at(a)} → ${at(z)}` : at(a), path: `${fmt(t.entry)} → ${fmt(px)}` };
-  }
   const tapTrade = e => {
     const cb = e.target.closest('[data-close]');
     if (cb) {
@@ -2408,7 +2401,7 @@ input[type=checkbox]{accent-color:#3a6aed;width:16px;height:16px}
     const candidates = ev.filter(e => e.trade && +e.trade.entry && e.result?.res !== 'dup');
     const os = outcomeStats(week), oa = outcomeStats(week.filter(inStats));
     const rs = e => (e.result && e.result.res) || 'wait';
-    if (journal && window.JournalCal) JournalCal.render(candidates.filter(e => new Date(e.at) >= STAT_FROM && ['tp', 'sl', 'be'].includes(rs(e))).map(e => ({ end: +e.result.closedAt || Date.parse(e.at), pnl: e.result.res === 'be' ? 0 : money(e), t: dayDeal(e) })));
+    if (journal && window.JournalCal) JournalCal.render(candidates.filter(e => new Date(e.at) >= STAT_FROM && ['tp', 'sl', 'be'].includes(rs(e))).map(e => ({ end: +e.result.closedAt || Date.parse(e.at), pnl: e.result.res === 'be' ? 0 : money(e), card: () => sigCard2(e) })));
     // Под календарём — только то, чего в нём нет: сделки, которые ещё идут или ждут вход (с кнопкой «Закрыть»)
     const going = [['open', 'Активные'], ['wait', 'Ожидание']].map(([k, name]) => { const g = candidates.filter(e => rs(e) === k);
       return g.length ? `<h4 class="sggrp g-${k}">${name}<span>${g.length}</span></h4>` + g.map(sigCard2).join('') : ''; }).join('');

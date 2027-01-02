@@ -16,7 +16,7 @@ test('сетка месяца начинается с понедельника',
   const j = grid(2027, 0), f = grid(2028, 1);
   assert.equal(j.indexOf(Date.UTC(2027, 0, 1) / D), 4); assert.equal(j.filter(x => x !== null).length, 31); assert.equal(f.filter(x => x !== null).length, 29);
 });
-test('подписи сделки доходят до списка дня, строка собирается из тех же сделок, что и итог', () => {
-  const t = at('2026-12-30T17:50:00Z'), x = days([{ end: t, pnl: 91.24, t: { ev: 'a' } }, { end: t + 1, pnl: -3, t: { ev: 'b' } }]).get(dayOf(t));
-  assert.deepEqual(x.rows.map(r => r.t.ev), ['a', 'b']); assert.equal(+x.rows.reduce((s, r) => s + r.pnl, 0).toFixed(2), +x.net.toFixed(2));
+test('сделки дня — те же, из которых сложен его итог', () => {
+  const t = at('2026-12-30T17:50:00Z'), card = () => '', x = days([{ end: t, pnl: 91.24, card }, { end: t + 1, pnl: -3, card }]).get(dayOf(t));
+  assert.equal(x.rows.filter(r => r.card).length, 2); assert.equal(+x.rows.reduce((s, r) => s + r.pnl, 0).toFixed(2), +x.net.toFixed(2));
 });

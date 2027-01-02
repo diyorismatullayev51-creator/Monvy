@@ -3,7 +3,7 @@
 (root => {
   'use strict';
   const D = 864e5, TZ = 5 * 36e5, dayOf = ms => Math.floor((ms + TZ) / D);
-  // rows = [{ end: мс, pnl: $, t }]; t — готовые подписи сделки для списка дня (ev, go, side, name, time, path) → Map(день → { win, loss, zero, up, down, net, pct, rows })
+  // rows = [{ end: мс, pnl: $, card: () => html }] → Map(день → { win, loss, zero, up, down, net, pct, rows })
   function days(rows) {
     const m = new Map();
     for (const r of rows) {
@@ -43,10 +43,11 @@
     return `<button type="button" class="jd ${cls}${today}" data-day="${k}" aria-pressed="${k === pick}" aria-label="${date(k, { day: 'numeric', month: 'long' })}: ${usd(x.net)}"${mix ? ` style="--g:${x.pct}%"` : ''}>` +
       `<b>${n}</b><em class="${x.net > 0 ? 'up' : x.net < 0 ? 'down' : ''}">${short(x.net)}</em>${mix ? `<small><u>${x.pct}<q>%</q></u><s>${100 - x.pct}<q>%</q></s></small>` : ''}</button>`;
   }
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  // Сделки выбранного дня, свежие сверху. Нажатие открывает сделку на графике (обработчик в index.html)
-  const deals = x => x.rows.filter(r => r.t).sort((a, b) => b.end - a.end).map(({ t, pnl }) => { const v = Math.abs(pnl) < .005 ? 0 : pnl;
-    return `<a class="jt" href="#chart" data-go="${esc(t.go)}" data-ev="${esc(t.ev)}"><span class="sbadge ${t.side === 'BUY' ? 'buy' : 'sell'}">${t.side === 'BUY' ? 'BUY' : 'SELL'}</span><span class="jtm"><b>${say(esc(t.name))}</b><small>${esc(t.time)}</small><small>${esc(t.path)}</small></span><em class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v ? usd(v) : say('Б/У')}</em></a>`; }).join('');
+  // Карточки сделок выбранного дня под календарём, свежие сверху. Саму карточку рисует index.html
+  function cards(x) {
+    const el = box.querySelector('#jday'), html = x ? x.rows.filter(r => r.card).sort((a, b) => b.end - a.end).map(r => r.card()).join('') : '';
+    if (el && el.jhtml !== html) { el.innerHTML = el.jhtml = html; }
+  }
   function draw() {
     const cells = grid(y, mo), cur = cells.find(k => k !== null), mine = [...data].filter(([k]) => ym(k) === ym(cur)).map(([, x]) => x);
     const min = Math.min(ym(dayOf(Date.now())), ...[...data.keys()].map(ym)), net = mine.reduce((a, x) => a + x.net, 0);
@@ -56,8 +57,9 @@
       `<div class="jcs"><b class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${usd(net)}</b><span>${say('Дней в плюс')}: ${mine.filter(x => x.net > 0).length}</span><span>${say('Дней в минус')}: ${mine.filter(x => x.net < 0).length}</span></div>` +
       `<div class="jcg">${Array.from({ length: 7 }, (_, i) => `<small>${date(4 + i, { weekday: 'short' })}</small>`).join('')}${cells.map(cell).join('')}</div>` +
       (x ? `<div class="jcd"><h4>${date(pick, { day: 'numeric', month: 'long' })}<b class="${x.net > 0 ? 'up' : x.net < 0 ? 'down' : ''}">${usd(x.net)}</b></h4>${x.pct === null ? '' : `<div class="jbar"><i style="width:${x.pct}%"></i></div>`}` +
-        row('up', 'В плюс', x.win, x.up, x.pct) + row('down', 'В минус', x.loss, -x.down, 100 - x.pct) + (x.zero ? `<p><span>${say('Б/У')}: ${x.zero}</span><span>0.00 $</span></p>` : '') + `<div class="jts">${deals(x)}</div></div>`
+        row('up', 'В плюс', x.win, x.up, x.pct) + row('down', 'В минус', x.loss, -x.down, 100 - x.pct) + (x.zero ? `<p><span>${say('Б/У')}: ${x.zero}</span><span>0.00 $</span></p>` : '') + '</div>'
         : `<p class="jhint">${say(mine.length ? 'Нажми на день, чтобы увидеть сделки' : 'В этом месяце закрытых сделок нет')}</p>`);
+    cards(x);
     if (html === last) return;
     last = html;
     box.querySelector('.jcal').innerHTML = html;
