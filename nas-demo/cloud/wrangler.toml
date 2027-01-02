@@ -1,0 +1,17 @@
+# Отдельный Worker для демо NAS100. С private-ai и золотом не связан.
+name = "monvy-nas-demo"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+# Переменные из кабинета при новом развёртывании сохраняются. NAS_DEMO_ENABLED здесь нет: по умолчанию расчёт выключен
+keep_vars = true
+# Расписание намеренно не указано: его добавляет владелец в кабинете, и развёртывание его не меняет
+
+[[d1_databases]]
+binding = "DB"
+database_name = "monvy-nas-demo"
+# id не нужен: при первом развёртывании Wrangler создаёт базу, потом находит её сам
+
+[observability]
+enabled = true
