@@ -1,4 +1,4 @@
-/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js; BANK ENTRY — общий файл bank-rule.js
+/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js; BANK ENTRY и ICT Liquidity — общие файлы bank-rule.js и liq-rule.js
    (сверку с ними делает tests/why.test.cjs). Только показ: в журнал, сделки и работу бота ничего не пишет. */
 (root => {
   'use strict';
@@ -8,6 +8,7 @@
   const marketClosed = ms => { const d = new Date(ms), w = d.getUTCDay(), h = d.getUTCHours(); return (w === 5 && h >= 22) || w === 6 || (w === 0 && h < 23); };
   const f = v => (+v).toFixed(2);
   const BR = typeof require === 'function' && typeof module !== 'undefined' ? require('./bank-rule.js') : root.BankRule;
+  const LR = typeof require === 'function' && typeof module !== 'undefined' ? require('./liq-rule.js') : root.LiqRule;
 
   // ── Свечи ──
   const bar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], n: +k[8], buy: +k[9] });
@@ -124,6 +125,10 @@
       const b = await bankHours(at, at + 9e5), i = b.findIndex(x => x.t === at) - 1, s = i > 0 && BR.signal(b, i);
       return s && s.d === d && near(s.entry, t.entry) ? bankWhy(b, i, s) : null;
     }
+    if (ev.origin === 'liq') {
+      const { b, h4 } = await liqBars(at, at + 9e5), i = b.findIndex(x => x.t === at) - 1, s = i > 0 && LR.signal(b, h4, i);
+      return s && s.d === d && near(s.entry, t.entry) ? liqWhy(b, i, s) : null;
+    }
     if (ev.h4) {
       const h1 = (await history()).filter(x => x.t <= at), b = ev.tf === '4h' ? toH4(h1) : toH1(h1), i = b.findIndex(x => x.start === at) - 1;
       if (i < 210) return null;
@@ -161,6 +166,30 @@
   }
   const bankNone = () => ({ kind: 'bank', src: 'deriv', tf: '1h', bars: null, plan: null, levels: [], lines: [info('Нет свечей Deriv. Попробую ещё раз через минуту.')] });
 
+  // ── ICT Liquidity: цены Deriv XAUUSD, 15m и уровни 4h ──
+  async function liqBars(at, to) {
+    const w = LR.from(at), one = async (tf, a, z) => (await root.GoldFeed.candles(tf, 1400, 'frxXAUUSD', { start: a / 1000, end: Math.floor(Math.min(z, Date.now()) / 1000) })).map(k => ({ t: k[0], open: k[1], high: k[2], low: k[3], close: k[4] })).filter(x => !marketClosed(x.t));
+    const [h1, b] = await Promise.all([one('1h', w.h1, w.m15 - 1), one('15m', w.m15, to)]);
+    return { b, h4: LR.join(h1, b) };
+  }
+  function liqWhy(b, i, s) {
+    const c = f(b[i].close);
+    return [ok(s.d > 0 ? 'Тренд 4h вверх' : 'Тренд 4h вниз'),
+      ok(s.d > 0 ? `Цена проколола старый минимум 4h ${f(s.level)} и вернулась выше` : `Цена проколола старый максимум 4h ${f(s.level)} и вернулась ниже`),
+      ok(s.d > 0 ? `Слом структуры: 15m закрылась по ${c}, выше ${f(s.line)}` : `Слом структуры: 15m закрылась по ${c}, ниже ${f(s.line)}`), info('Стоп 30 пипсов, тейк 90 пипсов')];
+  }
+  function liqWait(all, h4, now) {
+    const b = all.filter(x => x.t + LR.M15 <= now); if (!b.length || h4.length < 50) return liqNone();
+    const z = LR.scan(b, h4), px = all[all.length - 1].close, base = { kind: 'liq', src: 'deriv', tf: '15m', bars: all.slice(-90), price: px, plan: null, levels: [] };
+    if (!z.d) return { ...base, lines: [no('Нет ясного тренда 4h')] };
+    const way = ok(z.d > 0 ? 'Тренд 4h вверх' : 'Тренд 4h вниз'), stop = info('Стоп 30 пипсов, тейк 90 пипсов'), p = z.pend[z.pend.length - 1];
+    if (p) return { ...base, d: p.d, levels: [p.p, p.line], lines: [way, ok(p.d > 0 ? `Минимум 4h ${f(p.p)} проколот` : `Максимум 4h ${f(p.p)} проколот`), no(p.d > 0 ? `Ждём закрытие 15m выше ${f(Math.max(p.p, p.line))}` : `Ждём закрытие 15m ниже ${f(Math.min(p.p, p.line))}`), stop] };
+    const lv = z.levels.filter(x => x.d === z.d).map(x => x.p).sort((a, c) => Math.abs(a - px) - Math.abs(c - px))[0];
+    if (!lv) return { ...base, d: z.d, lines: [way, no('Рядом нет нетронутого уровня 4h')] };
+    return { ...base, d: z.d, levels: [lv], lines: [way, no(z.d > 0 ? `Для BUY: прокол минимума 4h ${f(lv)} и слом вверх на 15m` : `Для SELL: прокол максимума 4h ${f(lv)} и слом вниз на 15m`), stop] };
+  }
+  const liqNone = () => ({ kind: 'liq', src: 'deriv', tf: '15m', bars: null, plan: null, levels: [], lines: [info('Нет свечей Deriv. Попробую ещё раз через минуту.')] });
+
   // ── Чего стратегии ждут сейчас ──
   function wait(kind, all, tf, now) {
     const b = all.filter(x => x.t + MS[tf] <= now), i = b.length - 1, q = prep(b), px = all[all.length - 1].close;
@@ -185,11 +214,12 @@
   }
   async function ideas(now = Date.now()) {
     const bank = root.GoldFeed ? bankHours(now, now).then(b => bankWait(b, now)).catch(bankNone) : bankNone();
+    const liq = root.GoldFeed ? liqBars(now, now).then(x => liqWait(x.b, x.h4, now)).catch(liqNone) : liqNone();
     const h1 = (await history(now)).filter(x => x.t <= now), a = toH1(h1), h4 = toH4(h1);
     // CVD 1h бот считает по всем часам, включая выходные, как и здесь
-    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now), bank: await bank };
+    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now), bank: await bank, liq: await liq };
   }
 
-  const api = { basis, ideas, wait, bankWait, bankWhy, toH4, toH1, prep, signal, swings, marketClosed };
+  const api = { basis, ideas, wait, bankWait, bankWhy, liqWait, liqWhy, toH4, toH1, prep, signal, swings, marketClosed };
   if (typeof module !== 'undefined') module.exports = api; else root.Why = api;
 })(typeof window === 'undefined' ? globalThis : window);

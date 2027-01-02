@@ -25,6 +25,7 @@ const { chartScan } = require('./chartsig.js');
 const { cvdScan } = require('./cvdsig.js');
 const { h4Run } = require('./h4sig.js');
 const { bankRun } = require('./banksig.js');
+const { liqRun } = require('./liqsig.js');
 const { nasRun } = require('./nassig.js');
 const { marketClosed } = require('./market.js');
 const { newsScan } = require('./news.js');
@@ -163,6 +164,9 @@ async function main() {
   // BANK ENTRY 1h по ценам XAUUSD (Deriv), демо, banksig.js: стоп 4.5 $, тейк 9 $, лот 0.01. Выключить: MONVY_BANK=0
   if (process.env.MONVY_BANK !== '0') try { (await bankRun(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
   catch (e) { console.log('BANK ENTRY 1h не проверен:', e.message); }
+  // ICT Liquidity 15m по ценам XAUUSD (Deriv), демо, liqsig.js: стоп 3 $, тейк 9 $, лот 0.01. Выключить: MONVY_LIQ=0
+  if (process.env.MONVY_LIQ !== '0') try { (await liqRun(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
+  catch (e) { console.log('ICT Liquidity 15m не проверен:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const tail = journal.events.length - 500;                       // открытые сделки 4h могут жить неделями — не теряем их
   journal.events = journal.events.filter((e, i) => i >= tail || (e.h4 && e.result && e.result.res === 'open'));
