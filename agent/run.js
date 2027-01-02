@@ -164,7 +164,7 @@ async function main() {
   // BANK ENTRY 1h по ценам XAUUSD (Deriv), демо, banksig.js: стоп 4.5 $, тейк 9 $, лот 0.01. Выключить: MONVY_BANK=0
   if (process.env.MONVY_BANK !== '0') try { (await bankRun(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
   catch (e) { console.log('BANK ENTRY 1h не проверен:', e.message); }
-  // ICT Liquidity 15m по ценам XAUUSD (Deriv), демо, liqsig.js: стоп 3 $, тейк 9 $, лот 0.01. Выключить: MONVY_LIQ=0
+  // ICT Liquidity 15m по ценам XAUUSD (Deriv), демо, liqsig.js: стоп 10 $, тейк 10 $, лот 0.01. Выключить: MONVY_LIQ=0
   if (process.env.MONVY_LIQ !== '0') try { (await liqRun(journal)).forEach(e => console.log(`${e.tf}: ${e.head} вход ${e.trade.entry} стоп ${e.trade.stop} тейк ${e.trade.target}`)); }
   catch (e) { console.log('ICT Liquidity 15m не проверен:', e.message); }
   journal.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));

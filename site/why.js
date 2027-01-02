@@ -176,13 +176,13 @@
     const c = f(b[i].close);
     return [ok(s.d > 0 ? 'Тренд 4h вверх' : 'Тренд 4h вниз'),
       ok(s.d > 0 ? `Цена проколола старый минимум 4h ${f(s.level)} и вернулась выше` : `Цена проколола старый максимум 4h ${f(s.level)} и вернулась ниже`),
-      ok(s.d > 0 ? `Слом структуры: 15m закрылась по ${c}, выше ${f(s.line)}` : `Слом структуры: 15m закрылась по ${c}, ниже ${f(s.line)}`), info('Стоп 30 пипсов, тейк 90 пипсов')];
+      ok(s.d > 0 ? `Слом структуры: 15m закрылась по ${c}, выше ${f(s.line)}` : `Слом структуры: 15m закрылась по ${c}, ниже ${f(s.line)}`), info('Стоп 100 пипсов, тейк 100 пипсов')];
   }
   function liqWait(all, h4, now) {
     const b = all.filter(x => x.t + LR.M15 <= now); if (!b.length || h4.length < 50) return liqNone();
     const z = LR.scan(b, h4), px = all[all.length - 1].close, base = { kind: 'liq', src: 'deriv', tf: '15m', bars: all.slice(-90), price: px, plan: null, levels: [] };
     if (!z.d) return { ...base, lines: [no('Нет ясного тренда 4h')] };
-    const way = ok(z.d > 0 ? 'Тренд 4h вверх' : 'Тренд 4h вниз'), stop = info('Стоп 30 пипсов, тейк 90 пипсов'), p = z.pend[z.pend.length - 1];
+    const way = ok(z.d > 0 ? 'Тренд 4h вверх' : 'Тренд 4h вниз'), stop = info('Стоп 100 пипсов, тейк 100 пипсов'), p = z.pend[z.pend.length - 1];
     if (p) return { ...base, d: p.d, levels: [p.p, p.line], lines: [way, ok(p.d > 0 ? `Минимум 4h ${f(p.p)} проколот` : `Максимум 4h ${f(p.p)} проколот`), no(p.d > 0 ? `Ждём закрытие 15m выше ${f(Math.max(p.p, p.line))}` : `Ждём закрытие 15m ниже ${f(Math.min(p.p, p.line))}`), stop] };
     const lv = z.levels.filter(x => x.d === z.d).map(x => x.p).sort((a, c) => Math.abs(a - px) - Math.abs(c - px))[0];
     if (!lv) return { ...base, d: z.d, lines: [way, no('Рядом нет нетронутого уровня 4h')] };

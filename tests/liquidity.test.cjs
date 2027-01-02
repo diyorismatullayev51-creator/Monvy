@@ -22,13 +22,13 @@ const SIDES = [false, true].map(f => { const B = market(f), H4 = L.agg(B, L.H4),
   return { B, H4, ALL, late, src: async (ms, from, now) => L.agg(B, ms).filter(x => x.t >= from && x.t <= now), at: s => B[s.i + 1].t }; });
 const { B, H4, late, src, at } = SIDES[0];
 
-test('ICT Liquidity: прокол по тренду, возврат за уровень и слом структуры, стоп 30 и тейк 90 пипсов', () => {
+test('ICT Liquidity: прокол по тренду, возврат за уровень и слом структуры, стоп и тейк по 100 пипсов', () => {
   SIDES.forEach((x, k) => assert.ok(x.late.length && x.ALL.every(s => s.d === (k ? -1 : 1)), 'сигналов ' + x.late.length));
   for (const { B, H4, ALL, at } of SIDES) for (const s of ALL) {
     const x = B[s.i], k = B.findIndex(b => b.t === s.sweep), q = B[k];
     assert.ok(s.d > 0 ? x.close > s.level && x.close > s.line : x.close < s.level && x.close < s.line);
     assert.ok(s.d > 0 ? q.low < s.level : q.high > s.level); assert.ok(s.i - k <= 24);
-    const e = L.signal(B, H4, s.i); assert.equal(e.at, at(s)); assert.ok(Math.abs((e.entry - e.stop) * s.d - 3) < 1e-9 && Math.abs((e.target - e.entry) * s.d - 9) < 1e-9);
+    const e = L.signal(B, H4, s.i); assert.equal(e.at, at(s)); assert.ok(Math.abs((e.entry - e.stop) * s.d - 10) < 1e-9 && Math.abs((e.target - e.entry) * s.d - 10) < 1e-9);
   }
 });
 test('ICT Liquidity: уровень — экстремум 4h, до прокола его никто не трогал', () => {
@@ -42,8 +42,8 @@ test('ICT Liquidity: будущие свечи сигнал не меняют, �
 test('ICT Liquidity: одна демо-сделка на сигнал, и после перезапуска тоже', async () => {
   const s = late[0], j = { events: [] }, now = at(s) + 15e3, a = await liqRun(j, now, src);
   assert.equal(a.length, 1); const e = j.events[0];
-  assert.deepEqual([e.origin, e.src, e.h4, e.tf, e.sym, e.trade.lot, e.trade.stopPips, e.trade.targetPips, e.action.done], ['liq', 'deriv', true, '15m', 'XAUUSD', .01, 30, 90, false]);
-  await liqRun(j, now + 3e5, src); delete j.liq; e.result = { res: 'sl', closedAt: now - D, move: -3 }; await liqRun(j, now + 6e5, src); assert.equal(j.events.length, 1);
+  assert.deepEqual([e.origin, e.src, e.h4, e.tf, e.sym, e.trade.lot, e.trade.stopPips, e.trade.targetPips, e.action.done], ['liq', 'deriv', true, '15m', 'XAUUSD', .01, 100, 100, false]);
+  await liqRun(j, now + 3e5, src); delete j.liq; e.result = { res: 'sl', closedAt: now - D, move: -10 }; await liqRun(j, now + 6e5, src); assert.equal(j.events.length, 1);
 });
 test('ICT Liquidity: не входит при открытой сделке, с опозданием, в выходные и без новой свечи', async () => {
   const s = late[0], now = at(s) + 15e3, old = result => ({ events: [{ id: 'x', at: new Date(now - D).toISOString(), origin: 'liq', h4: true, trade: { side: 'BUY', entry: 3000, stop: 1, target: 9999 }, result }] });
