@@ -104,7 +104,9 @@ async function execute(sig, journal) {
 }
 
 async function main() {
-  const out = await scan();
+  // Нет цен Deriv — нет и сигнала ICT (подмены нет), но остальные стратегии и итоги сделок считаем дальше
+  const out = await scan().catch(e => { console.log('ICT не проверен:', e.message);
+    return { at: new Date().toISOString(), symbol: 'XAUUSD', src: 'deriv', settings: {}, frames: [{ tf: '15m', error: e.message, head: 'Нет цен Deriv, жду' }], signal: null, fail: true }; });
   print(out);
   const journal = readJson(path.join(DATA, 'journal.json'), { days: {}, events: [] });
   // Сделки, добавленные вручную с графика сайта (agent/manual.json): один раз попадают в журнал, итог считается как у бота
@@ -151,7 +153,7 @@ async function main() {
   const sameSig = ev.trade && lastSig && lastSig.trade.side === ev.trade.side && Math.abs(lastSig.trade.entry - ev.trade.entry) < 0.5 &&
     (!lastSig.result || !['tp', 'sl', 'cancel'].includes(lastSig.result.res));
   const quiet = prev && !ev.trade && !prev.trade && prev.head === ev.head && Date.parse(ev.at) - Date.parse(prev.at) < 36e5;
-  if (!sameSig && !quiet) journal.events.push(ev);
+  if (!sameSig && !quiet && !out.fail) journal.events.push(ev);
   // Сетапы с графика сайта (золото 1m, BTC и ETH 1m/5m/15m) — каждый идёт в демо-счёт: стоп — минус, тейк — плюс
   // Идеи с графика золота 1m идут в демо-журнал как сделки (виртуально, без ордеров), чтобы видеть их итог.
   // На истории стабильного плюса не было. Выключить: переменная MONVY_CHART=0.

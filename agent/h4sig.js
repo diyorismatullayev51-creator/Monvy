@@ -12,13 +12,14 @@
 'use strict';
 const { candles } = require('./feed.js');
 const { marketClosed } = require('./market.js');
-const { trailStop, trailFrom } = require('./outcome.js');
+const { trailStop, trailFrom } = require('./outcome.js'), G = require('../site/gold-bars.js');
 
 const H4 = 144e5, H1 = 36e5, LOT = 0.01, MIN = 1.5, WARM = 210;
 const LATE = 2 * 36e5;                       // опоздали с проверкой больше чем на 2 часа — сигнал пропускаем
 const HIST = 300 * 864e5;                    // истории 1h для EMA200 на 4h
 const NAMES = { brk: 'Пробой 20 (4h)', cvd: 'CVD-дивергенция (4h)', ema: 'EMA 20/100 (1h)' };
-const GROUPS = [{ tf: '4h', ms: H4, key: 'h4', kinds: ['brk', 'cvd'] }, { tf: '1h', ms: H1, key: 'h1', kinds: ['ema'] }];
+// Пробой и EMA — по XAUUSD Deriv (с 02.01.2027), CVD — по Binance: ей нужен объём, а Deriv его по золоту не даёт
+const KINDS = [{ kind: 'brk', tf: '4h', ms: H4, key: 'brk4h', src: 'deriv' }, { kind: 'cvd', tf: '4h', ms: H4, key: 'h4', src: 'binance' }, { kind: 'ema', tf: '1h', ms: H1, key: 'ema1h', src: 'deriv' }];
 const isOpen = e => !e.result || e.result.res === 'open';
 
 // 4h из часовых свечей без выходных (как в бэктесте). start — время первой часовой свечи внутри бара.
@@ -114,44 +115,58 @@ function judge(ev, bs, b, q, ms, done, from = 0) {
   return exit ? end(exit.px, exit.t, 'signal') : { res: 'open', fillAt: at, ...(lock !== null ? { lock: +lock.toFixed(2) } : {}) };
 }
 
-// Обновляет открытые сделки и добавляет новые. Меняет journal.events и journal.h4 / journal.h1 (какую свечу уже проверили).
-async function h4Run(journal, now = Date.now()) {
-  const closed = marketClosed(now), openAll = journal.events.filter(e => e.h4 && e.trade && isOpen(e));
-  const start = g => Math.floor(now / g.ms) * g.ms, fresh = g => !closed && journal[g.key] !== start(g);
-  if (!openAll.length && !GROUPS.some(fresh)) return [];
-  const h1 = (await candles('1h', { from: Math.floor((now - HIST) / H1) * H1 }, 'binance')).bars.filter(x => x.t <= now);
-  const bs = openAll.length ? (await candles('5m', { from: Math.min(...openAll.map(e => Date.parse(e.at))) }, 'binance')).bars.filter(x => x.t <= now) : [];
-  const added = [], rd = x => +x.toFixed(2);
-  for (const g of GROUPS) {
-    const open = openAll.filter(e => g.kinds.includes(e.strat));
-    if (!open.length && !fresh(g)) continue;
-    const b = g.tf === '4h' ? toH4(h1) : h1.filter(x => !marketClosed(x.t)).map(x => ({ ...x, start: x.t }));
-    if (b.length < WARM + 20) throw new Error('мало истории ' + g.tf);
-    const q = prep(b), done = i => i < b.length - 1 || b[i].t + g.ms <= now || closed;
-    for (const e of open) e.result = judge(e, bs, b, q, g.ms, done, trailFrom(journal, now));
-    if (!fresh(g) || b[b.length - 1].t !== start(g)) continue;               // новая свеча ещё не появилась — проверим в следующий раз
-    for (const kind of g.kinds) {
-      if (journal.events.some(e => e.h4 && e.strat === kind && isOpen(e))) continue;
-      for (const i of [b.length - 3, b.length - 2]) {
-        const s = signal(kind, b, q, i);
+// Свечи одного источника: { h4, h1 } без закрытых часов рынка. Binance — 300 дней 1h с объёмом; Deriv — 280 дней готовых 4h, 57 дней 1h, свежая часть из 15m.
+async function series(src, now, get) {
+  if (src !== 'deriv') {
+    const h1 = (await get('1h', { from: Math.floor((now - HIST) / H1) * H1 }, 'binance')).bars.filter(x => x.t <= now);
+    return { h4: toH4(h1), h1: h1.filter(x => !marketClosed(x.t)).map(x => ({ ...x, start: x.t })) };
+  }
+  const one = async (tf, d) => (await get(tf, { from: G.from(now, G.DAYS[d]), to: now }, 'deriv')).bars;
+  const [m15, h4, h1] = await Promise.all([one('15m', 'm15'), one('4h', 'h4long'), one('1h', 'h1')]);
+  return { h4: G.join(h4, m15, H4), h1: G.join(h1, m15, H1) };
+}
+const small = age => age < 4 * 864e5 ? '5m' : age < 14 * 864e5 ? '15m' : '1h';   // мельче свечи — точнее порядок событий
+
+// Обновляет открытые сделки и добавляет новые. Каждую сделку доводим по её источнику (src), даже если стратегия перешла на другой.
+// Меняет journal.events и journal[key] (какую свечу стратегия уже проверила). Сбой одного источника не мешает второму.
+async function h4Run(journal, now = Date.now(), get = candles) {
+  const closed = marketClosed(now), added = [], rd = x => +x.toFixed(2), cache = {}, fails = [];
+  const load = src => cache[src] || (cache[src] = series(src, now, get));
+  for (const g of KINDS) {
+    const start = Math.floor(now / g.ms) * g.ms, fresh = !closed && journal[g.key] !== start;
+    const open = journal.events.filter(e => e.h4 && e.strat === g.kind && e.trade && isOpen(e));
+    try {
+      for (const e of open) {
+        const src = e.src === 'deriv' ? 'deriv' : 'binance', b = (await load(src))[g.tf === '4h' ? 'h4' : 'h1'], at = Date.parse(e.at);
+        if (b.length < WARM + 20) throw new Error('мало истории ' + g.tf);
+        const bs = (await get(src === 'deriv' ? small(now - at) : '5m', { from: at, to: now }, src)).bars.filter(x => x.t <= now);
+        e.result = judge(e, bs, b, prep(b), g.ms, i => i < b.length - 1 || b[i].t + g.ms <= now || closed, trailFrom(journal, now));
+      }
+      if (!fresh) continue;
+      const b = (await load(g.src))[g.tf === '4h' ? 'h4' : 'h1'], q = b.length && prep(b);
+      if (b.length < WARM + 20) throw new Error('мало истории ' + g.tf);
+      if (b[b.length - 1].t !== start) continue;                               // новая свеча ещё не появилась — проверим в следующий раз
+      for (const i of journal.events.some(e => e.h4 && e.strat === g.kind && isOpen(e)) ? [] : [b.length - 3, b.length - 2]) {
+        const s = signal(g.kind, b, q, i);
         if (!s || now - s.at > LATE) continue;
-        const id = `h4-${kind}-${s.at}`;
+        const id = `h4-${g.kind}-${s.at}`;
         // Прошлая сделка этой стратегии ещё шла, когда закрылась сигнальная свеча
-        if (journal.events.some(e => e.id === id || (e.h4 && e.strat === kind && e.result && e.result.closedAt > s.at))) continue;
+        if (journal.events.some(e => e.id === id || (e.h4 && e.strat === g.kind && e.result && e.result.closedAt > s.at))) continue;
         added.push({
-          id, at: new Date(s.at).toISOString(), sym: 'XAUUSD', origin: kind, strat: kind, h4: true, tf: g.tf, src: 'binance',
-          head: `${s.d > 0 ? 'LONG' : 'SHORT'} · ${NAMES[kind]}`,
+          id, at: new Date(s.at).toISOString(), sym: 'XAUUSD', origin: g.kind, strat: g.kind, h4: true, tf: g.tf, src: g.src,
+          head: `${s.d > 0 ? 'LONG' : 'SHORT'} · ${NAMES[g.kind]}`,
           trade: { side: s.d > 0 ? 'BUY' : 'SELL', entry: rd(s.entry), stop: rd(s.stop), target: s.target ? rd(s.target) : null, rr: s.target ? 2 : 0, inZone: true, lot: LOT,
             stopPips: Math.round(s.risk / 0.1), targetPips: s.target ? Math.round(2 * s.risk / 0.1) : 0 },
-          action: { done: false, why: `${NAMES[kind]}, демо` }, result: { res: 'open', fillAt: s.at },
+          action: { done: false, why: `${NAMES[g.kind]}, демо` }, result: { res: 'open', fillAt: s.at },
         });
         break;
       }
-    }
-    journal[g.key] = start(g);
+      journal[g.key] = start;
+    } catch (e) { fails.push(`${NAMES[g.kind]}: ${e.message}`); }
   }
   journal.events.push(...added);
+  if (fails.length) console.log('Не проверены:', fails.join('; '));
   return added;
 }
 
-module.exports = { h4Run, toH4, prep, signal, judge };
+module.exports = { h4Run, toH4, prep, signal, judge, series };

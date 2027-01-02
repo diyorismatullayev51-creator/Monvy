@@ -3,9 +3,11 @@
 //     Ключ OANDA в код не пишем: его подставляет сетевой прокси облачного окружения (секрет для api-fxpractice.oanda.com)
 //     или переменная OANDA_TOKEN на своём сервере.
 //   • Binance PAXGUSDT (токен золота) — по умолчанию и как запасной, если OANDA не ответил.
+//   • Deriv XAUUSD ('deriv') — ICT 15m, Пробой 4h и EMA 1h с 02.01.2027; CVD остаётся на Binance: ей нужен объём.
 // Формат свечи: { t, time, open, high, low, close, vol, buy, n }. У OANDA нет объёма покупок — buy = половина объёма.
 'use strict';
 
+const { marketClosed } = require('./market.js');
 const BINANCE = 'https://data-api.binance.vision/api/v3', PAXG = 'PAXGUSDT';
 const OANDA = process.env.MONVY_OANDA_HOST || 'https://api-fxpractice.oanda.com';
 const GRAN = { '1m': 'M1', '5m': 'M5', '15m': 'M15', '1h': 'H1', '4h': 'H4', '1d': 'D' };
@@ -66,9 +68,17 @@ async function oanda(interval, { limit = 1000, from } = {}) {
   return out;
 }
 
+// ── Deriv XAUUSD (без ключа) ── объёма нет; страница не больше 1400 свечей (1700 мест по 15m и старше с выходными и перерывами в неё влезают). Нет ответа — ошибка: подменять цены другим источником нельзя
+async function deriv(interval, { from, to = Date.now() }, get = require('./banksig.js').load) {
+  const ms = MS[interval], step = (ms < 9e5 ? 1300 : 1700) * ms, out = new Map();
+  for (let a = Math.floor(from / ms) * ms; a <= to; a += step) for (const x of await get(ms, a, Math.min(to, a + step - 1))) if (ms === 864e5 || ms === 144e5 || !marketClosed(x.t)) out.set(x.t, x);
+  return [...out.values()].sort((p, q) => p.t - q.t);
+}
+
 // Свечи: OANDA, если включён, иначе/при ошибке — Binance PAXG. Возвращает { bars, src }.
 // Последняя свеча у обоих источников может быть ещё не закрыта.
 async function candles(interval, opts = {}, src) {
+  if (src === 'deriv') return { bars: await deriv(interval, opts), src };
   // 'binance:BTCUSDT' — другой инструмент Binance (для сделок, добавленных с графика сайта)
   if (src && src.startsWith('binance:')) return { bars: await binance(interval, opts, src.slice(8)), src };
   const want = src || (wantOanda() ? 'oanda' : 'binance');
@@ -79,5 +89,5 @@ async function candles(interval, opts = {}, src) {
   return { bars: await binance(interval, opts), src: 'binance' };
 }
 
-const SRC_NAME = { oanda: 'XAUUSD · OANDA', binance: 'PAXGUSDT · Binance' };
+const SRC_NAME = { oanda: 'XAUUSD · OANDA', binance: 'PAXGUSDT · Binance', deriv: 'XAUUSD · Deriv' };
 module.exports = { candles, SRC_NAME };
