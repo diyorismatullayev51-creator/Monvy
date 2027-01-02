@@ -7,7 +7,7 @@
   const num = Number.isFinite;
 
   // «Моя ссылка»: только то, что нужно для такого же баланса и вида. Имени и идей в ней нет, чтобы ссылка была короткой.
-  const LINK = new Set(['monvy-closed', 'monvy-theme', 'monvy-lang', 'monvy-ict-off', 'monvy-cvd-off', 'monvy-cvd4h-off', 'monvy-brk-off', 'monvy-ema-off', 'monvy-bank-off', 'monvy-liq-off', 'monvy-mss-off']);
+  const LINK = new Set(['monvy-closed', 'monvy-theme', 'monvy-lang', 'monvy-ict-off', 'monvy-cvd-off', 'monvy-cvd4h-off', 'monvy-brk-off', 'monvy-ema-off', 'monvy-bank-off', 'monvy-liq-off', 'monvy-mss-off', 'monvy-em-off']);
   const link = (store, base) => { const c = pack(store, k => LINK.has(k)); return c && base + '#my=' + encodeURIComponent(c); };
   function pack(store, only = () => true) {
     const o = {};

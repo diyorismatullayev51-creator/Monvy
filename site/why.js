@@ -1,4 +1,4 @@
-/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js; BANK ENTRY, ICT Liquidity и MSS — общие файлы bank-rule.js, liq-rule.js и mss-rule.js
+/* Почему бот вошёл и чего он ждёт сейчас. Те же правила, что в agent/h4sig.js, agent/cvdsig.js и agent/signal.js; BANK ENTRY, ICT Liquidity, MSS и EM — общие файлы bank-rule.js, liq-rule.js, mss-rule.js и em-rule.js
    (сверку с ними делает tests/why.test.cjs). Только показ: в журнал, сделки и работу бота ничего не пишет. */
 (root => {
   'use strict';
@@ -10,6 +10,7 @@
   const BR = typeof require === 'function' && typeof module !== 'undefined' ? require('./bank-rule.js') : root.BankRule;
   const LR = typeof require === 'function' && typeof module !== 'undefined' ? require('./liq-rule.js') : root.LiqRule;
   const MR = typeof require === 'function' && typeof module !== 'undefined' ? require('./mss-rule.js') : root.MssRule;
+  const ER = typeof require === 'function' && typeof module !== 'undefined' ? require('./em-rule.js') : root.EmRule;
 
   // ── Свечи ──
   const bar = k => ({ t: k[0], time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5], n: +k[8], buy: +k[9] });
@@ -134,6 +135,10 @@
       const { b, h4 } = await liqBars(at, at + 9e5), i = b.findIndex(x => x.t === at) - 1, s = i > 0 && MR.signal(b, h4, i);
       return s && s.d === d && near(s.entry, t.entry) ? mssWhy(s) : null;
     }
+    if (ev.origin === 'em') {
+      const { b, h4 } = await liqBars(at, at + 9e5), q = h4.filter(x => x.t < at), s = ER.signal(q, q.length - 1, b.find(x => x.t === at));
+      return s && s.d === d && near(s.entry, t.entry) ? emWhy(s) : null;
+    }
     if (ev.h4) {
       const h1 = (await history()).filter(x => x.t <= at), b = ev.tf === '4h' ? toH4(h1) : toH1(h1), i = b.findIndex(x => x.start === at) - 1;
       if (i < 210) return null;
@@ -208,6 +213,19 @@
   }
   const mssNone = () => ({ ...liqNone(), kind: 'mss' });
 
+  // ── EM 4h: модели SN и X3 Third на тех же свечах ──
+  const emX3 = () => ok('Свеча X3 на 4h пробила максимум и минимум прошлой свечи'), emEnd = () => info('Стоп на true stop, тейк 2R');
+  const emWhy = s => [emX3(), ok(s.kind === 'sn' ? (s.d > 0 ? `SN: минимум ${f(s.stop)} устоял, следующая свеча закрылась вверх` : `SN: максимум ${f(s.stop)} устоял, следующая свеча закрылась вниз`)
+    : (s.d > 0 ? `Third: третий прокол вниз до ${f(s.stop)}, свеча закрылась обратно` : `Third: третий прокол вверх до ${f(s.stop)}, свеча закрылась обратно`)), emEnd()];
+  function emWait(all, h4, now) {
+    const b = h4.filter(x => x.t + ER.H4 <= now), i = b.length - 1; if (i < 5 || !all.length) return emNone();
+    const s = ER.live(b, i), base = { kind: 'em', src: 'deriv', tf: '4h', bars: h4.slice(-90), price: all[all.length - 1].close, plan: null, levels: [] };
+    if (!s) return { ...base, levels: [b[i].high, b[i].low], lines: [no('Прошлая свеча ещё не X3'), no(`Ждём X3 свечу 4h: пробой ${f(b[i].high)} и ${f(b[i].low)}`), emEnd()] };
+    const hold = no(s.d > 0 ? `Для BUY: 4h держит минимум ${f(s.level)} и закрывается вверх` : `Для SELL: 4h держит максимум ${f(s.level)} и закрывается вниз`);
+    return { ...base, d: s.d, levels: [s.level], lines: [emX3(), ...(s.n ? [info(s.d > 0 ? `Проколов вниз после X3: ${s.n} из 3` : `Проколов вверх после X3: ${s.n} из 3`)] : [hold]), ...(s.n === 2 ? [no(`Ждём третий прокол ${f(s.level)} и закрытие 4h обратно`)] : []), emEnd()] };
+  }
+  const emNone = () => ({ ...liqNone(), kind: 'em', tf: '4h' });
+
   // ── Чего стратегии ждут сейчас ──
   function wait(kind, all, tf, now) {
     const b = all.filter(x => x.t + MS[tf] <= now), i = b.length - 1, q = prep(b), px = all[all.length - 1].close;
@@ -233,12 +251,12 @@
   async function ideas(now = Date.now()) {
     const bank = root.GoldFeed ? bankHours(now, now).then(b => bankWait(b, now)).catch(bankNone) : bankNone();
     const m15 = root.GoldFeed ? liqBars(now, now) : Promise.reject(new Error('нет Deriv'));
-    const liq = m15.then(x => liqWait(x.b, x.h4, now)).catch(liqNone), mss = m15.then(x => mssWait(x.b, x.h4, now)).catch(mssNone);
+    const liq = m15.then(x => liqWait(x.b, x.h4, now)).catch(liqNone), mss = m15.then(x => mssWait(x.b, x.h4, now)).catch(mssNone), em = m15.then(x => emWait(x.b, x.h4, now)).catch(emNone);
     const h1 = (await history(now)).filter(x => x.t <= now), a = toH1(h1), h4 = toH4(h1);
     // CVD 1h бот считает по всем часам, включая выходные, как и здесь
-    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now), bank: await bank, liq: await liq, mss: await mss };
+    return { cvd1h: wait('cvd', h1.slice(-400), '1h', now), cvd4h: wait('cvd', h4, '4h', now), brk: wait('brk', h4, '4h', now), ema: wait('ema', a, '1h', now), bank: await bank, liq: await liq, mss: await mss, em: await em };
   }
 
-  const api = { basis, ideas, wait, bankWait, bankWhy, liqWait, liqWhy, mssWait, mssWhy, toH4, toH1, prep, signal, swings, marketClosed };
+  const api = { basis, ideas, wait, bankWait, bankWhy, liqWait, liqWhy, mssWait, mssWhy, emWait, emWhy, toH4, toH1, prep, signal, swings, marketClosed };
   if (typeof module !== 'undefined') module.exports = api; else root.Why = api;
 })(typeof window === 'undefined' ? globalThis : window);
