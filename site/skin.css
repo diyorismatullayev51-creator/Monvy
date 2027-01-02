@@ -426,7 +426,7 @@ button.md-exness,.mchip.add,.spill{border-radius:999px;background:var(--gl-t),va
 .alr.new::before{content:"";position:absolute;left:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--rose)}
 
 /* Календарь журнала: зелёный день — плюс, красный — минус, смешанный делится по долям денег (--g) */
-#jcal{display:grid;gap:12px;margin-bottom:12px}#jcal[hidden]{display:none}.jcal{padding:14px!important}.jcl:empty{display:none}
+#jcal{display:grid;gap:12px;margin-bottom:12px}#jcal[hidden]{display:none}.jcal{padding:14px!important}
 .jch{display:flex;align-items:center;justify-content:space-between}.jch b{font-size:17px}.jch b::first-letter{text-transform:uppercase}
 .jch button{width:44px;height:44px;border:0;border-radius:50%;background:var(--panel2);color:var(--ink);font-size:22px;line-height:1}.jch button:disabled{opacity:.3}
 .jcs{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:10px 0 12px;font-size:13px;color:var(--mute)}.jcs b{font-size:20px;color:var(--ink)}
